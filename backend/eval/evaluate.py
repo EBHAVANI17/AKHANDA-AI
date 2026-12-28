@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.schemas import NutritionFacts, ProductData, UserProfile
 from app.services.open_food_facts import fetch_product_by_barcode
 from app.services.risk_analyzer import analyze_product_risk
-from app.services.rule_engine import RULE_ENGINE_VERSION, evaluate_deterministic_rules
+from app.services.rule_engine import RULE_ENGINE_VERSION, evaluate_deterministic_rules, is_product_incomplete
 from app.services.sarvam_vision import parse_label_image
 
 DEFAULT_ANNOTATIONS = Path(__file__).resolve().parent.parent.parent / "dataset" / "annotations" / "products.json"
@@ -97,16 +97,6 @@ def _load_product_from_annotation(ann: dict[str, Any]) -> ProductData:
     )
 
 
-def _is_product_incomplete(product: ProductData) -> bool:
-    """True when an Open Food Facts record lacks ingredients or >=4/7 core nutrition fields."""
-    if not (product.ingredients_text or "").strip():
-        return True
-    key_fields = ("energy_kcal", "carbohydrates_g", "sugars_g", "protein_g", "fat_g", "saturated_fat_g", "sodium_mg")
-    n_dict = product.nutrition.model_dump()
-    present = sum(1 for k in key_fields if n_dict.get(k) is not None)
-    return present < 4
-
-
 def _offline_verdict(score: int) -> str:
     if score < 40:
         return "high_risk"
@@ -137,6 +127,7 @@ async def evaluate(
     additive_recalls: list[float] = []
     additive_precisions: list[float] = []
     per_item: list[dict[str, Any]] = []
+    abstained: list[str] = []
 
     for item in items:
         profile = UserProfile(**item.get("profile", {}))
@@ -158,7 +149,7 @@ async def evaluate(
             detail_warnings = len(warnings)
         else:
             product = await fetch_product_by_barcode(barcode) if barcode else None
-            if product is not None and _is_product_incomplete(product) and image_path.exists():
+            if product is not None and is_product_incomplete(product) and image_path.exists():
                 print(
                     f"[FALLBACK] {item['id']}: incomplete OFF record "
                     f"(ingredients_len={len((product.ingredients_text or '').strip())}) -> Sarvam Vision"
@@ -180,6 +171,11 @@ async def evaluate(
                 print(f"[SKIP] {item['id']} ({item['name']}): no barcode hit and image not found at {image_path}")
                 continue
             report = await analyze_product_risk(product, profile)
+            if report.overall_verdict == "insufficient_data":
+                # An abstention is neither right nor wrong; count it separately from accuracy.
+                abstained.append(item["id"])
+                print(f"[ABSTAIN] {item['id']} ({item['name']}): label data too incomplete to score")
+                continue
             score = report.health_score
             verdict = report.overall_verdict
             source_label = product.source
@@ -240,7 +236,7 @@ async def evaluate(
     total = tp + fp + tn + fn
     if total == 0:
         print("\nNo items evaluated. Add barcodes or photos to your dataset JSON first.")
-        return {"evaluated": 0, "items": []}
+        return {"evaluated": 0, "abstained": abstained, "items": []}
 
     accuracy = (tp + tn) / total
     precision = tp / (tp + fp) if (tp + fp) else 0.0
@@ -253,6 +249,7 @@ async def evaluate(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "dataset": str(dataset_path),
         "evaluated": total,
+        "abstained": abstained,
         "confusion_matrix": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         "classification": {
             "accuracy": round(accuracy, 3),
@@ -270,6 +267,7 @@ async def evaluate(
     print("\n=== Classification Metrics (High Risk / Avoid) ===")
     print(f"Mode            : {summary['mode']}")
     print(f"Evaluated Packs : {total}")
+    print(f"Abstained       : {len(abstained)}")
     print(f"Accuracy        : {accuracy:.3f}")
     print(f"Precision       : {precision:.3f}")
     print(f"Recall          : {recall:.3f}")

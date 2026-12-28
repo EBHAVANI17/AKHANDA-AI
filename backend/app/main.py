@@ -8,7 +8,15 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
 
 from app.config import settings
-from app.schemas import AnalysisResponse, BarcodeAnalyzeRequest, ManualAnalyzeRequest, TTSRequest, UserProfile
+from app.schemas import (
+    AnalysisResponse,
+    BarcodeAnalyzeRequest,
+    ManualAnalyzeRequest,
+    ProductData,
+    RiskReport,
+    TTSRequest,
+    UserProfile,
+)
 from app.services.open_food_facts import fetch_product_by_barcode
 from app.services.risk_analyzer import analyze_product_risk
 from app.services.sarvam_vision import parse_label_image
@@ -100,6 +108,22 @@ def _extract_user(authorization: Optional[str]) -> Optional[dict]:
     return get_user_by_token(token)
 
 
+def _record_scan(product: ProductData, report: RiskReport, authorization: Optional[str]) -> None:
+    user = _extract_user(authorization)
+    scan = {
+        "product_name": product.product_name,
+        "brand": product.brand,
+        "source": product.source,
+        "verdict": report.overall_verdict,
+        # scan_history.health_score is NOT NULL; the insufficient_data verdict marks this 0 as "no score"
+        "health_score": report.health_score if report.health_score is not None else 0,
+        "llm_provider": report.llm_provider_used,
+    }
+    log_scan(user_email=user["email"] if user else None, **scan)
+    if report.health_score is not None:
+        mirror_scan_to_neon(**scan)
+
+
 def _require_admin(authorization: Optional[str]) -> dict:
     user = _extract_user(authorization)
     if not user or user.get("role") != "admin":
@@ -167,24 +191,7 @@ async def analyze_barcode(
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    user = _extract_user(authorization)
-    log_scan(
-        user_email=user["email"] if user else None,
-        product_name=product.product_name,
-        brand=product.brand,
-        source=product.source,
-        verdict=report.overall_verdict,
-        health_score=report.health_score,
-        llm_provider=report.llm_provider_used,
-    )
-    mirror_scan_to_neon(
-        product_name=product.product_name,
-        brand=product.brand,
-        source=product.source,
-        verdict=report.overall_verdict,
-        health_score=report.health_score,
-        llm_provider=report.llm_provider_used,
-    )
+    _record_scan(product, report, authorization)
     return AnalysisResponse(product=product, report=report)
 
 
@@ -215,24 +222,7 @@ async def analyze_label(
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    user = _extract_user(authorization)
-    log_scan(
-        user_email=user["email"] if user else None,
-        product_name=product.product_name,
-        brand=product.brand,
-        source=product.source,
-        verdict=report.overall_verdict,
-        health_score=report.health_score,
-        llm_provider=report.llm_provider_used,
-    )
-    mirror_scan_to_neon(
-        product_name=product.product_name,
-        brand=product.brand,
-        source=product.source,
-        verdict=report.overall_verdict,
-        health_score=report.health_score,
-        llm_provider=report.llm_provider_used,
-    )
+    _record_scan(product, report, authorization)
     return AnalysisResponse(product=product, report=report)
 
 
@@ -247,24 +237,7 @@ async def analyze_manual(
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    user = _extract_user(authorization)
-    log_scan(
-        user_email=user["email"] if user else None,
-        product_name=req.product.product_name,
-        brand=req.product.brand,
-        source=req.product.source,
-        verdict=report.overall_verdict,
-        health_score=report.health_score,
-        llm_provider=report.llm_provider_used,
-    )
-    mirror_scan_to_neon(
-        product_name=req.product.product_name,
-        brand=req.product.brand,
-        source=req.product.source,
-        verdict=report.overall_verdict,
-        health_score=report.health_score,
-        llm_provider=report.llm_provider_used,
-    )
+    _record_scan(req.product, report, authorization)
     return AnalysisResponse(product=req.product, report=report)
 
 

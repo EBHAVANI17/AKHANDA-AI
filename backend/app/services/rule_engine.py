@@ -1,5 +1,5 @@
 """
-Versioned Deterministic FSSAI / WHO / INS Additive & Nutrition Rule Engine (v2.2.0).
+Versioned Deterministic FSSAI / WHO / INS Additive & Nutrition Rule Engine (v2.4.0).
 Grounds LLM reasoning in verifiable thresholds, regulatory sources,
 parenthetical Indian INS codes (e.g. '(508, 635)', '(627 & 631)'),
 named additive aliases (e.g. 'Citric Acid' -> INS 330, 'Steviol Glycosides' -> INS 960),
@@ -14,7 +14,7 @@ import re
 from datetime import date, datetime
 from app.schemas import AdditiveFlag, OriginAndFreshness, ProductData, UserProfile
 
-RULE_ENGINE_VERSION = "2.3.0"
+RULE_ENGINE_VERSION = "2.4.0"
 RULE_EFFECTIVE_DATE = "2026-12-28"
 
 # Verified FSSAI 14-digit licence state/central prefix mapping (digits 2-3)
@@ -365,6 +365,71 @@ INGREDIENT_KEYWORDS: list[tuple[str, str, str, str]] = [
 ]
 
 
+CORE_NUTRITION_FIELDS: tuple[str, ...] = (
+    "energy_kcal",
+    "carbohydrates_g",
+    "sugars_g",
+    "protein_g",
+    "fat_g",
+    "saturated_fat_g",
+    "sodium_mg",
+)
+MIN_CORE_NUTRITION_FIELDS = 4
+
+_UNIT = r"(?:kcal|cal|kj|mcg|mg|kg|gm|gms|g|ml|l|iu|ppm|%)"
+# "INS 330", "E-150d", "ins 503 ii" - but not "serve 150" or "Vitamin E 500 mg"
+_EXPLICIT_CODE_RE = re.compile(rf"(?<![a-z0-9])(?:ins|e)\s*[-:.]?\s*(\d{{3,4}})(?!\d)(?!\s*{_UNIT}(?![a-z]))")
+# One comma/&-separated token of an Indian-style list, e.g. "508", "150d", "500 ii"
+_BARE_CODE_RE = re.compile(r"(\d{3,4})\s*[a-f]?\s*(?:i{1,3}|iv|v)?")
+
+_NEGATED_BEFORE_RE = re.compile(
+    r"(?:\b(?:no|non|not|without|zero|free\s+(?:from|of)))[\s-]+(?:(?:added|artificial|refined|any)\s+)*$"
+)
+_NEGATED_AFTER_RE = re.compile(r"^[\s-]*free\b(?![\s-]*flow)")
+
+
+def _is_negated(text: str, start: int, end: int) -> bool:
+    """True for "no palm oil", "non-hydrogenated", "free from MSG", "caffeine-free".
+
+    Only directly attached negations count: a missed negation is a false alarm,
+    but an over-eager one would hide a real ingredient.
+    """
+    return bool(_NEGATED_BEFORE_RE.search(text[max(0, start - 40) : start]) or _NEGATED_AFTER_RE.match(text[end:]))
+
+
+def _mentions(pattern: str, text: str) -> bool:
+    """True when `pattern` occurs at least once without being negated."""
+    return any(not _is_negated(text, m.start(), m.end()) for m in re.finditer(pattern, text))
+
+
+def _find_additive_codes(text: str) -> set[str]:
+    codes = {m.group(1) for m in _EXPLICIT_CODE_RE.finditer(text) if not _is_negated(text, m.start(), m.end())}
+    # Drop "(ii)" suffixes first so "[503(ii), 500(ii)]" is read as one flat list
+    flat = re.sub(r"\(\s*(?:i{1,3}|iv|v)\s*\)", "", text)
+    # No closing bracket required: OCR often loses it
+    for group in re.findall(r"[(\[]([^()\[\]]+)", flat):
+        for token in re.split(r"[,&;/]|\band\b", group):
+            m = _BARE_CODE_RE.fullmatch(token.strip())
+            if m:
+                codes.add(m.group(1))
+    return codes
+
+
+def nutrition_completeness(product: ProductData) -> tuple[int, list[str]]:
+    """Returns (percent of core nutrition fields present, missing field names)."""
+    missing = [f for f in CORE_NUTRITION_FIELDS if getattr(product.nutrition, f) is None]
+    total = len(CORE_NUTRITION_FIELDS)
+    return round((total - len(missing)) / total * 100), missing
+
+
+def is_product_incomplete(product: ProductData) -> bool:
+    """True when ingredients are missing or fewer than 4 of 7 core nutrition fields are known."""
+    if not product.ingredients_text.strip():
+        return True
+    _, missing = nutrition_completeness(product)
+    return len(CORE_NUTRITION_FIELDS) - len(missing) < MIN_CORE_NUTRITION_FIELDS
+
+
 def _parse_pack_date(raw: str | None) -> date | None:
     if not raw:
         return None
@@ -463,7 +528,8 @@ def build_diet_pros_cons(
     if "rice bran oil" in text and "palm" not in text:
         pros.append("Uses rice bran oil instead of palm oil (better fatty-acid profile than palmolein).")
 
-    if not matched_flags and n.added_sugars_g in (None, 0.0):
+    incomplete = is_product_incomplete(product)
+    if not incomplete and not matched_flags and not warnings and n.added_sugars_g in (None, 0.0):
         pros.append("Clean minimal ingredient label with no flagged chemical additives.")
 
     # Cons
@@ -487,12 +553,17 @@ def build_diet_pros_cons(
     if any("sensitivity match" in w.lower() for w in warnings):
         cons.append("Triggers one or more of your personal diet sensitivities.")
 
-    if not pros:
+    if incomplete:
+        cons.append("Too little label data was read to judge this product. Scan the ingredients and nutrition panel.")
+
+    if not pros and not incomplete:
         pros.append("Convenient packaged option for occasional energy when fresh whole food isn't available.")
     if not cons:
         cons.append("Minimal red flags on the available label — still watch portion size and missing fields.")
 
-    if len(high_risk_adds) == 0 and (n.added_sugars_g or 0) < 10 and (n.sodium_mg or 0) < 600:
+    if incomplete:
+        helpful = "Cannot tell yet: the ingredients list or most nutrition values are missing."
+    elif len(high_risk_adds) == 0 and (n.added_sugars_g or 0) < 10 and (n.sodium_mg or 0) < 600:
         helpful = "Useful as a regular or controlled-portion staple that supports your stated diet profile when paired with whole foods."
     elif (n.protein_g or 0) >= 6 or (n.fiber_g or 0) >= 5:
         helpful = "Helpful mainly as an occasional energy/protein bridge, though sugar, fat, or additives mean you should cap portions."
@@ -533,26 +604,20 @@ def evaluate_deterministic_rules(
             penalty += 12 if info["risk"] == "high" else (6 if info["risk"] == "moderate" else 1)
 
     # 1a. Detect INS/E-numbers AND parenthetical Indian additive numbers like "(508, 635)" or "(415 & 412)"
-    explicit_nums = set(re.findall(r"(?:ins|e)\s*[-:]?\s*(\d{3,4})(?:\s*[a-d]|(?:\s+i{1,3}))?\b", text_blob))
-    paren_groups = re.findall(r"\(([^)]+)\)", text_blob)
-    paren_nums: set[str] = set()
-    for grp in paren_groups:
-        paren_nums.update(re.findall(r"\b(\d{3,4})(?:\s*[a-d]|(?:\s+i{1,3}))?\b", grp))
-
-    for num in sorted(explicit_nums | paren_nums):
+    for num in sorted(_find_additive_codes(text_blob)):
         _add_flag(num)
 
     # 1b. Detect named additives (e.g. "Citric Acid" -> INS 330, "Steviol Glycosides" -> INS 960)
     for alias, num in ADDITIVE_NAME_ALIASES:
-        if alias in text_blob:
+        if _mentions(re.escape(alias), text_blob):
             _add_flag(num)
     for pattern, num in SHORT_ADDITIVE_ALIASES:
-        if re.search(pattern, text_blob):
+        if _mentions(pattern, text_blob):
             _add_flag(num)
 
     # 2. Detect high-concern ingredients
     for kw, level, source, msg in INGREDIENT_KEYWORDS:
-        if kw in text_blob:
+        if _mentions(re.escape(kw), text_blob):
             if kw == "potato" and not any("potato" in s.lower() for s in profile.sensitivities):
                 continue
             warnings.append(f"[{source}] {kw.title()}: {msg}")
@@ -564,8 +629,8 @@ def evaluate_deterministic_rules(
         if not s_clean:
             continue
         candidates = SENSITIVITY_SYNONYMS.get(s_clean, (s_clean,))
-        matched_term = next((term for term in candidates if term in text_blob), None)
-        if matched_term is None and s_clean == "msg" and re.search(r"\bmsg\b", text_blob):
+        matched_term = next((term for term in candidates if _mentions(re.escape(term), text_blob)), None)
+        if matched_term is None and s_clean == "msg" and _mentions(r"\bmsg\b", text_blob):
             matched_term = "msg"
         if matched_term is not None:
             note = f" (via '{matched_term}')" if matched_term != s_clean else ""
