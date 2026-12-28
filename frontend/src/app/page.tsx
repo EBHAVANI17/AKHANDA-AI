@@ -48,7 +48,7 @@ export default function LandingPage() {
         </h1>
         <p className="mx-auto mb-8 max-w-2xl text-base text-slate-400 sm:text-lg">
           Scan any packaged food from Rs. 1 chocolates to imported snacks. Get instant preservative analysis, skin &amp;
-          hormonal triggers, gut/addiction risks, company track records, and voice reports in Telugu, Hindi, or English.
+          hormonal triggers, gut/addiction risks, company track records, and summaries in 22 Indian languages plus English.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-4">
@@ -108,7 +108,7 @@ export default function LandingPage() {
           <Volume2 className="mb-3 h-6 w-6 text-indigo-400" />
           <h3 className="mb-2 text-base font-semibold text-white">Bulbul Voice Reports</h3>
           <p className="text-xs leading-relaxed text-slate-400">
-            Listen to personalized health &amp; future-risk summaries aloud in Telugu, Hindi, or Indian English.
+            Listen to personalized health &amp; future-risk summaries aloud, or read them, in 22 Indian languages plus English.
           </p>
         </div>
 

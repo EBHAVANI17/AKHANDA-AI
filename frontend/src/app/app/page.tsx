@@ -31,6 +31,7 @@ import {
   AnalysisResponse,
   AuthUser,
   HealthGoal,
+  LANGUAGES,
   LLMProvider,
   LanguageCode,
   UserProfile,
@@ -53,11 +54,7 @@ const GOAL_OPTIONS: { id: HealthGoal; label: string }[] = [
   { id: "general_wellness", label: "General Health" },
 ];
 
-const LANGUAGE_OPTIONS: { code: LanguageCode; label: string }[] = [
-  { code: "en-IN", label: "English" },
-  { code: "hi-IN", label: "हिन्दी (Hindi)" },
-  { code: "te-IN", label: "తెలుగు (Telugu)" },
-];
+const languageLabel = (code: LanguageCode) => LANGUAGES.find((l) => l.code === code)?.label ?? code;
 
 const LLM_OPTIONS: { id: LLMProvider; label: string }[] = [
   { id: "sarvam", label: "Sarvam 105B (Default)" },
@@ -72,6 +69,7 @@ const VERDICT_STYLES: Record<string, string> = {
   moderate_caution: "bg-amber-500/15 text-amber-300 border-amber-500/40",
   avoid_regularly: "bg-orange-500/15 text-orange-300 border-orange-500/40",
   high_risk: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+  insufficient_data: "bg-slate-500/15 text-slate-300 border-slate-500/40",
 };
 
 export default function ScannerAppPage() {
@@ -171,7 +169,7 @@ export default function ScannerAppPage() {
     setTtsLoading(true);
     setError(null);
     try {
-      const url = await fetchVoiceAudio(result.report.voice_summary_script, language);
+      const url = await fetchVoiceAudio(result.report.voice_summary_script, result.report.language);
       setAudioUrl(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Voice synthesis failed.");
@@ -308,24 +306,24 @@ export default function ScannerAppPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-400">
-              Personal Sensitivities (comma-separated)
+              Allergies &amp; Sensitivities (comma-separated)
             </label>
             <input
               type="text"
               value={sensitivitiesText}
               onChange={(e) => setSensitivitiesText(e.target.value)}
-              placeholder="e.g. potato, palm oil, INS 211"
+              placeholder="e.g. peanut, milk, palm oil, INS 211"
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-400">Voice Report Language</label>
+            <label className="mb-1 block text-xs font-medium text-slate-400">Summary Language</label>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
             >
-              {LANGUAGE_OPTIONS.map((l) => (
+              {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.label}
                 </option>
@@ -480,7 +478,7 @@ export default function ScannerAppPage() {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <div className="text-xs text-slate-400">Health Score</div>
-                      <div className="text-2xl font-bold text-white">{result.report.health_score}/100</div>
+                      <div className="text-2xl font-bold text-white">{result.report.health_score === null ? "Not scored" : `${result.report.health_score}/100`}</div>
                     </div>
                     <span
                       className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${
@@ -492,7 +490,27 @@ export default function ScannerAppPage() {
                   </div>
                 </div>
 
+                {(result.report.allergen_alerts?.length ?? 0) > 0 && (
+                  <div
+                    role="alert"
+                    className="mb-3 flex items-start gap-2 rounded-xl border border-rose-500/60 bg-rose-500/15 p-3 text-sm text-rose-100"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                    <div>
+                      <strong>Allergy warning</strong>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
+                        {result.report.allergen_alerts?.map((alert) => <li key={alert}>{alert}</li>)}
+                      </ul>
+                    </div>
+                  </div>
+                )}
                 <p className="mb-3 text-sm leading-relaxed text-slate-200">{result.report.executive_summary}</p>
+                {(result.report.allergens_not_found?.length ?? 0) > 0 && (
+                  <p className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                    Not found in the text we could read: <strong>{result.report.allergens_not_found?.join(", ")}</strong>.
+                    This does not mean the product is free of it. Always check the allergen statement on the pack.
+                  </p>
+                )}
                 {result.product.source === "open_food_facts" &&
                   (!result.product.ingredients_text.trim() ||
                     (result.report.data_completeness_pct ?? 100) < 60) && (
@@ -515,6 +533,14 @@ export default function ScannerAppPage() {
                   </p>
                 )}
 
+                <p
+                  lang={result.report.language}
+                  dir="auto"
+                  className="mb-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-sm leading-relaxed text-slate-100"
+                >
+                  {result.report.voice_summary_script}
+                </p>
+
                 <div className="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-4">
                   <button
                     type="button"
@@ -523,8 +549,13 @@ export default function ScannerAppPage() {
                     className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-50"
                   >
                     {ttsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
-                    Listen to Report ({language})
+                    Listen in {languageLabel(result.report.language)}
                   </button>
+                  {result.report.closest_voice && (
+                    <span className="text-xs text-slate-400">
+                      Read by the closest available voice, so the accent may differ.
+                    </span>
+                  )}
                   {audioUrl && <audio controls autoPlay src={audioUrl} className="h-10 max-w-full" />}
                 </div>
               </div>
@@ -754,7 +785,7 @@ export default function ScannerAppPage() {
               <div className="rounded-2xl border border-indigo-500/30 bg-slate-900/70 p-5 space-y-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-indigo-300">
                   <Mic className="h-4 w-4" />
-                  Ask Follow-Up Questions About This Food (Voice or Text in {language})
+                  Ask Follow-Up Questions About This Food (Voice or Text in {languageLabel(language)})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -793,7 +824,7 @@ export default function ScannerAppPage() {
                     <div className="text-xs text-slate-400">
                       Q: <span className="text-slate-200">{qaResult.question}</span>
                     </div>
-                    <p className="text-sm text-white">{qaResult.answer_text}</p>
+                    <p dir="auto" className="text-sm text-white">{qaResult.answer_text}</p>
                     {qaResult.audio_base64 && (
                       <audio
                         controls

@@ -6,7 +6,34 @@ export type HealthGoal =
   | "diabetes_metabolic"
   | "general_wellness";
 
-export type LanguageCode = "en-IN" | "hi-IN" | "te-IN";
+// English plus the 22 Eighth Schedule languages. Keep in step with backend/app/services/languages.py
+export const LANGUAGES = [
+  { code: "en-IN", label: "English" },
+  { code: "hi-IN", label: "हिन्दी (Hindi)" },
+  { code: "bn-IN", label: "বাংলা (Bengali)" },
+  { code: "te-IN", label: "తెలుగు (Telugu)" },
+  { code: "mr-IN", label: "मराठी (Marathi)" },
+  { code: "ta-IN", label: "தமிழ் (Tamil)" },
+  { code: "ur-IN", label: "اردو (Urdu)" },
+  { code: "gu-IN", label: "ગુજરાતી (Gujarati)" },
+  { code: "kn-IN", label: "ಕನ್ನಡ (Kannada)" },
+  { code: "ml-IN", label: "മലയാളം (Malayalam)" },
+  { code: "od-IN", label: "ଓଡ଼ିଆ (Odia)" },
+  { code: "pa-IN", label: "ਪੰਜਾਬੀ (Punjabi)" },
+  { code: "as-IN", label: "অসমীয়া (Assamese)" },
+  { code: "mai-IN", label: "मैथिली (Maithili)" },
+  { code: "sat-IN", label: "ᱥᱟᱱᱛᱟᱲᱤ (Santali)" },
+  { code: "ks-IN", label: "کٲشُر (Kashmiri)" },
+  { code: "ne-IN", label: "नेपाली (Nepali)" },
+  { code: "sd-IN", label: "सिन्धी (Sindhi)" },
+  { code: "kok-IN", label: "कोंकणी (Konkani)" },
+  { code: "doi-IN", label: "डोगरी (Dogri)" },
+  { code: "mni-IN", label: "ꯃꯩꯇꯩꯂꯣꯟ (Manipuri)" },
+  { code: "brx-IN", label: "बर' (Bodo)" },
+  { code: "sa-IN", label: "संस्कृतम् (Sanskrit)" },
+] as const;
+
+export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 export type LLMProvider = "sarvam" | "groq" | "ollama" | "openrouter" | "neon_ai_gateway";
 
 export interface AuthUser {
@@ -49,10 +76,10 @@ export interface VisionSegment {
     | "ingredients_list"
     | "preservatives_additives"
     | "manufacturer_company"
-    | "fssai_regulatory";
+    | "fssai_regulatory"
+    | "other_text";
   extracted_text: string;
-  confidence: number;
-  bbox_norm: number[];
+  bbox_norm?: number[] | null;
 }
 
 export interface ProductData {
@@ -66,6 +93,7 @@ export interface ProductData {
   expiry_date?: string | null;
   fssai_license?: string | null;
   ingredients_text: string;
+  allergen_statement?: string;
   additives_tags: string[];
   nutrition: NutritionFacts;
   raw_ocr_text?: string | null;
@@ -104,8 +132,8 @@ export interface CompanyHealthIntelligence {
 
 export interface RiskReport {
   llm_provider_used: string;
-  overall_verdict: "safe" | "moderate_caution" | "avoid_regularly" | "high_risk";
-  health_score: number;
+  overall_verdict: "safe" | "moderate_caution" | "avoid_regularly" | "high_risk" | "insufficient_data";
+  health_score: number | null;
   data_completeness_pct?: number;
   missing_nutrition_fields?: string[];
   evidence_disclaimer?: string;
@@ -116,6 +144,8 @@ export interface RiskReport {
   origin_and_freshness?: OriginAndFreshness | null;
   macro_breakdown_notes: string;
   preservatives_and_additives: AdditiveFlag[];
+  allergen_alerts?: string[];
+  allergens_not_found?: string[];
   deterministic_rule_flags: string[];
   skin_and_hormonal_impact: string;
   future_health_risks: string;
@@ -123,6 +153,8 @@ export interface RiskReport {
   company_intelligence?: CompanyHealthIntelligence | null;
   personalized_recommendations: string[];
   voice_summary_script: string;
+  language: LanguageCode;
+  closest_voice: boolean;
 }
 
 export interface AnalysisResponse {
