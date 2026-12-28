@@ -50,7 +50,7 @@ Command: `cd backend && .\.venv\Scripts\python.exe eval\evaluate.py --dataset ev
 - **Diet-Focused Balanced Report:** Shows *How it helps*, *Diet Pros*, *Diet Cons*, macro breakdown, skin/hormonal & gut-microbiome associations, and company pros/cons — grounded in deterministic FSSAI/WHO thresholds and Evidence KB citations.
 - **Plain-English Chemical / INS Decoder (`v2.3.0`, 28 additives):** Explains each code's **functional role**, **why manufacturers add it (how it's useful in food)**, and **how it affects the body** (handles parenthetical codes like `(508, 635)`, named aliases like `Citric Acid` / `Steviol Glycosides`, and sensitivity synonyms like `palm oil` ↔ `palmolein`).
 - **Vision AI Studio & OCR Correction:** Bounding-box label region inspection + human-in-the-loop editing (including origin area, MFG, and expiry dates) with live re-analysis.
-- **Multilingual Voice & Follow-Up Q&A:** Listen to reports or ask voice/text follow-up questions in **English (`en-IN`)**, **Hindi (`hi-IN`)**, or **Telugu (`te-IN`)**.
+- **Multilingual Voice & Follow-Up Q&A:** Listen to reports or ask voice/text follow-up questions in English and all 22 scheduled Indian languages. Every language has text and voice. Bulbul officially speaks 11; the other 12 are read by its closest voice, so the accent may differ.
 - **Product Review & Flag-Label Loop:** Star ratings, *Accurate / Needs Fix* votes, *Flag wrong/missing label data* checkbox, and comments persisted to SQLite & surfaced in `/admin`.
 - **Admin Console & Evaluation Harness:** KPI overview, dataset benchmark stats, front/back product photo collector, Eval JSON export, and `--offline` / live `evaluate.py`.
 - **Cloud & Enterprise DB Foundation (Optional):**

@@ -17,6 +17,7 @@ from app.schemas import (
     TTSRequest,
     UserProfile,
 )
+from app.services.languages import LANGUAGES, detect_language, llm_language, translate
 from app.services.open_food_facts import fetch_product_by_barcode
 from app.services.risk_analyzer import analyze_product_risk
 from app.services.sarvam_vision import parse_label_image
@@ -281,20 +282,31 @@ async def voice_food_qa(
         raise HTTPException(status_code=400, detail="Provide a text question or audio recording.")
 
     profile = UserProfile(**(json.loads(profile_json) if profile_json else {}))
+    answer_language = llm_language(profile.language)
+    question_language = detect_language(q, profile.language)
+    question = q
+    if llm_language(question_language) != question_language:
+        question = await translate(q, question_language, "en-IN") or q
     prompt = (
-        f"User Question: {q}\n"
-        f"User Profile: goals={profile.goals}, sensitivities={profile.sensitivities}, language={profile.language}\n"
+        f"User Question: {question}\n"
+        f"User Profile: goals={profile.goals}, sensitivities={profile.sensitivities}, language={LANGUAGES[answer_language].english_name}\n"
         f"Scanned Product Data: {product_json[:4000]}\n\n"
         "Answer concisely in 2-4 sentences in the user's preferred language. "
         "Base your answer strictly on the product data above; never invent missing nutrition values or diagnose diseases."
     )
-    answer_text, provider_used = await call_chat_completion(
-        provider=profile.llm_provider,
-        system_prompt="You are a concise, evidence-grounded food & nutrition assistant.",
-        user_prompt=prompt,
-        temperature=0.2,
-        max_tokens=400,
-    )
+    try:
+        answer_text, provider_used = await call_chat_completion(
+            provider=profile.llm_provider,
+            system_prompt="You are a concise, evidence-grounded food & nutrition assistant.",
+            user_prompt=prompt,
+            temperature=0.2,
+            max_tokens=2000,  # includes the model's hidden reasoning, not just the short answer
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Could not answer right now. Please try again.") from exc
+
+    if answer_language != profile.language:
+        answer_text = await translate(answer_text, answer_language, profile.language) or answer_text
 
     audio_b64 = None
     try:

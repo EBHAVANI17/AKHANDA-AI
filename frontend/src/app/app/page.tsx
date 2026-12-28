@@ -31,6 +31,7 @@ import {
   AnalysisResponse,
   AuthUser,
   HealthGoal,
+  LANGUAGES,
   LLMProvider,
   LanguageCode,
   UserProfile,
@@ -53,11 +54,7 @@ const GOAL_OPTIONS: { id: HealthGoal; label: string }[] = [
   { id: "general_wellness", label: "General Health" },
 ];
 
-const LANGUAGE_OPTIONS: { code: LanguageCode; label: string }[] = [
-  { code: "en-IN", label: "English" },
-  { code: "hi-IN", label: "हिन्दी (Hindi)" },
-  { code: "te-IN", label: "తెలుగు (Telugu)" },
-];
+const languageLabel = (code: LanguageCode) => LANGUAGES.find((l) => l.code === code)?.label ?? code;
 
 const LLM_OPTIONS: { id: LLMProvider; label: string }[] = [
   { id: "sarvam", label: "Sarvam 105B (Default)" },
@@ -172,7 +169,7 @@ export default function ScannerAppPage() {
     setTtsLoading(true);
     setError(null);
     try {
-      const url = await fetchVoiceAudio(result.report.voice_summary_script, language);
+      const url = await fetchVoiceAudio(result.report.voice_summary_script, result.report.language);
       setAudioUrl(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Voice synthesis failed.");
@@ -320,13 +317,13 @@ export default function ScannerAppPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-400">Voice Report Language</label>
+            <label className="mb-1 block text-xs font-medium text-slate-400">Summary Language</label>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
             >
-              {LANGUAGE_OPTIONS.map((l) => (
+              {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.label}
                 </option>
@@ -536,6 +533,14 @@ export default function ScannerAppPage() {
                   </p>
                 )}
 
+                <p
+                  lang={result.report.language}
+                  dir="auto"
+                  className="mb-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-sm leading-relaxed text-slate-100"
+                >
+                  {result.report.voice_summary_script}
+                </p>
+
                 <div className="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-4">
                   <button
                     type="button"
@@ -544,8 +549,13 @@ export default function ScannerAppPage() {
                     className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-50"
                   >
                     {ttsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
-                    Listen to Report ({language})
+                    Listen in {languageLabel(result.report.language)}
                   </button>
+                  {result.report.closest_voice && (
+                    <span className="text-xs text-slate-400">
+                      Read by the closest available voice, so the accent may differ.
+                    </span>
+                  )}
                   {audioUrl && <audio controls autoPlay src={audioUrl} className="h-10 max-w-full" />}
                 </div>
               </div>
@@ -775,7 +785,7 @@ export default function ScannerAppPage() {
               <div className="rounded-2xl border border-indigo-500/30 bg-slate-900/70 p-5 space-y-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-indigo-300">
                   <Mic className="h-4 w-4" />
-                  Ask Follow-Up Questions About This Food (Voice or Text in {language})
+                  Ask Follow-Up Questions About This Food (Voice or Text in {languageLabel(language)})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -814,7 +824,7 @@ export default function ScannerAppPage() {
                     <div className="text-xs text-slate-400">
                       Q: <span className="text-slate-200">{qaResult.question}</span>
                     </div>
-                    <p className="text-sm text-white">{qaResult.answer_text}</p>
+                    <p dir="auto" className="text-sm text-white">{qaResult.answer_text}</p>
                     {qaResult.audio_base64 && (
                       <audio
                         controls

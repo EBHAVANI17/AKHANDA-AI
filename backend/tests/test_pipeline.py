@@ -33,6 +33,7 @@ from app.services.rule_engine import (
     decode_origin_and_freshness,
     evaluate_deterministic_rules,
 )
+from app.services.languages import LANGUAGES, detect_language, fixed_message, uses_closest_voice
 from app.services.store import _hash_password, _verify_password
 
 
@@ -296,7 +297,7 @@ class TestAkhandaPipeline(unittest.TestCase):
 
     def test_unread_label_is_not_scored_and_skips_llm(self) -> None:
         llm = AsyncMock()
-        for language in ("en-IN", "hi-IN", "te-IN"):
+        for language in LANGUAGES:
             report = self._analyze({"ingredients_text": ""}, llm, language)
             self.assertEqual(report["overall_verdict"], "insufficient_data")
             self.assertIsNone(report["health_score"])
@@ -403,6 +404,82 @@ class TestAkhandaPipeline(unittest.TestCase):
         with patch("httpx.AsyncClient.get", new=AsyncMock(return_value=reply)):
             product = asyncio.run(fetch_product_by_barcode("1"))
         self.assertEqual(product.allergen_statement, "Contains: milk. May contain: sesame seeds")
+
+    def test_every_language_is_complete(self) -> None:
+        from typing import get_args
+        from app.schemas import LanguageCode
+
+        self.assertEqual(list(LANGUAGES), list(get_args(LanguageCode)))
+        self.assertEqual(len(LANGUAGES), 23)
+        self.assertEqual(sum(uses_closest_voice(code) for code in LANGUAGES), 12)
+        for code in LANGUAGES:
+            for key in ("insufficient", "allergen", "degraded"):
+                self.assertTrue(fixed_message(key, code).strip(), (key, code))
+        api_ts = (Path(__file__).resolve().parents[2] / "frontend/src/lib/api.ts").read_text(encoding="utf-8")
+        for code in LANGUAGES:
+            self.assertIn(f'code: "{code}"', api_ts)
+
+    def test_smaller_language_is_translated_and_spoken(self) -> None:
+        reply = json.dumps({
+            "overall_verdict": "safe", "health_score": 90, "executive_summary": "", "macro_breakdown_notes": "",
+            "skin_and_hormonal_impact": "", "future_health_risks": "", "addiction_and_gut_microbiome_impact": "",
+            "voice_summary_script": "Good choice.",
+        })
+        product = {"ingredients_text": "Oats", "nutrition": self.FULL_NUTRITION}
+        for translated, expected in (("SANTALI", "SANTALI"), (None, "Good choice.")):
+            llm = AsyncMock(return_value=(reply, "x"))
+            with patch("app.services.risk_analyzer.translate", new=AsyncMock(return_value=translated)):
+                report = self._analyze(product, llm, "sat-IN")
+            self.assertIn("written in English", llm.call_args.kwargs["user_prompt"])
+            self.assertEqual(report["voice_summary_script"], expected)
+            self.assertTrue(report["closest_voice"])
+
+    def test_every_language_is_spoken_in_a_script_bulbul_accepts(self) -> None:
+        from unittest.mock import MagicMock
+
+        bulbul_codes = {code for code in LANGUAGES if not uses_closest_voice(code)}
+        client = MagicMock()
+        client.text_to_speech.convert.return_value = MagicMock(audios=["UklGRg=="])
+        with patch("app.services.tts_service._get_client", return_value=client):
+            for code in LANGUAGES:
+                resp = self.client.post("/api/tts", json={"text": fixed_message("allergen", code), "language_code": code})
+                self.assertEqual(resp.status_code, 200, code)
+                sent = client.text_to_speech.convert.call_args.kwargs
+                self.assertIn(sent["language_code"], bulbul_codes)
+                self.assertNotRegex(sent["text"], r"[\u1c50-\u1c7f\uabc0-\uabff]")
+
+    def test_allergen_typed_in_another_script(self) -> None:
+        self.assertEqual(detect_language("வேர்க்கடலை", "en-IN"), "ta-IN")
+        self.assertEqual(detect_language("शेंगदाणे", "mr-IN"), "mr-IN")
+        noisy = 'The translation of the given Tamil text to English is:\n\n"Peanuts"'
+        for translated, verdict, missing in ((noisy, "high_risk", []), (None, "insufficient_data", ["வேர்க்கடலை"])):
+            with patch("app.services.languages.translate", new=AsyncMock(return_value=translated)):
+                with patch("app.services.risk_analyzer.call_chat_completion", new=AsyncMock(side_effect=RuntimeError("down"))):
+                    resp = self.client.post("/api/analyze/manual", json={
+                        "product": {"source": "sarvam_vision", "ingredients_text": "Groundnut"},
+                        "profile": {"sensitivities": ["வேர்க்கடலை"]},
+                    })
+            report = resp.json()["report"]
+            self.assertEqual(report["overall_verdict"], verdict)
+            self.assertEqual(report["allergens_not_found"], missing)
+
+    def test_malformed_company_section_does_not_discard_report(self) -> None:
+        reply = json.dumps({
+            "overall_verdict": "safe", "health_score": 90, "executive_summary": "Kept.", "macro_breakdown_notes": "",
+            "skin_and_hormonal_impact": "", "future_health_risks": "", "addiction_and_gut_microbiome_impact": "",
+            "voice_summary_script": "", "company_intelligence": {"company_name": "X", "notable_health_reports_and_cases": None},
+        })
+        report = self._analyze({"ingredients_text": "Oats", "nutrition": self.FULL_NUTRITION}, AsyncMock(return_value=(reply, "x")))
+        self.assertEqual(report["executive_summary"], "Kept.")
+        self.assertIsNone(report["company_intelligence"])
+
+    def test_empty_llm_answer_is_an_error_not_a_blank_reply(self) -> None:
+        with (
+            patch("app.services.llm_client._call_single_provider", new=AsyncMock(return_value=("", "x"))),
+            patch("app.services.llm_client.record_llm_trace"),
+        ):
+            resp = self.client.post("/api/voice-qa", data={"question_text": "Daily?", "product_json": "{}"})
+        self.assertEqual(resp.status_code, 503)
 
     def test_vision_segments_use_ocr_boxes_and_survive_llm_failure(self) -> None:
         import asyncio

@@ -25,7 +25,8 @@ def _words(*terms: str) -> str:
 
 
 _PEANUT = _words(
-    "peanuts?", r"ground[\s-]?nuts?", "arachis", "m[ou]+ng?ph?f?ali", "verkadalai", "palli(?:lu)?"
+    "peanuts?", r"ground[\s-]?nuts?", "arachis", "m[ou]+ng?ph?f?ali", "verkadalai", "nilakkadalai", "palli(?:lu)?",
+    "sh?engdana", "sing?dana", "kappalandi", "kadalekai", r"chh?ee?na\s?badam"
 ) + "|मूंगफली|मूँगफली|వేరుశనగ|వేరుశెనగ"
 # "Nuts" on its own is ambiguous on Indian packs, so it alerts for peanut and tree-nut users alike
 _GENERIC_NUT = r"(?<!ground )(?<!ground-)(?<!cashew )(?<!pine )(?<!brazil )(?<!tree )(?<!betel )\bnuts?\b"
