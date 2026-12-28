@@ -17,9 +17,11 @@ from app.services.store import (
     get_admin_overview,
     get_user_by_token,
     init_db,
+    list_product_reviews,
     log_scan,
     register_user,
     save_collected_product,
+    save_product_review,
 )
 from app.services.tts_service import synthesize_speech
 from app.services.neon_integration import check_neon_services_status, mirror_scan_to_neon
@@ -54,6 +56,15 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class ReviewCreateRequest(BaseModel):
+    product_name: str
+    barcode: Optional[str] = None
+    rating: int
+    report_accurate: bool = True
+    flag_wrong_label: bool = False
+    comment: str = ""
 
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
@@ -325,6 +336,33 @@ async def voice_food_qa(
         "audio_base64": audio_b64,
         "mime_type": "audio/wav" if audio_b64 else None,
     }
+
+
+@app.post("/api/reviews")
+async def create_review(
+    req: ReviewCreateRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> dict[str, object]:
+    if not req.product_name.strip():
+        raise HTTPException(status_code=400, detail="Product name is required.")
+    if req.rating < 1 or req.rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5.")
+    user = _extract_user(authorization)
+    saved = save_product_review(
+        user_email=user["email"] if user else None,
+        product_name=req.product_name,
+        barcode=req.barcode,
+        rating=req.rating,
+        report_accurate=req.report_accurate,
+        flag_wrong_label=req.flag_wrong_label,
+        comment=req.comment,
+    )
+    return {"status": "saved", "review": saved}
+
+
+@app.get("/api/reviews")
+async def get_reviews(product_name: Optional[str] = None) -> dict[str, object]:
+    return {"reviews": list_product_reviews(product_name=product_name, limit=20)}
 
 
 @app.get("/api/admin/overview")

@@ -210,6 +210,29 @@ class TestAkhandaPipeline(unittest.TestCase):
         conn.close()
         self.assertTrue(new_hash.startswith("pbkdf2_sha256$"))
 
+    def test_product_reviews_submit_and_fetch(self) -> None:
+        bad = self.client.post("/api/reviews", json={"product_name": "Unibic Kaju Biskut", "rating": 9})
+        self.assertEqual(bad.status_code, 400)
+
+        created = self.client.post(
+            "/api/reviews",
+            json={
+                "product_name": "Unibic Kaju Biskut",
+                "barcode": "8906188960636",
+                "rating": 5,
+                "report_accurate": True,
+                "flag_wrong_label": True,
+                "comment": "Caught INS 124 after back-label scan.",
+            },
+        )
+        self.assertEqual(created.status_code, 200)
+        fetched = self.client.get("/api/reviews", params={"product_name": "Unibic Kaju Biskut"})
+        self.assertEqual(fetched.status_code, 200)
+        rows = fetched.json()["reviews"]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["flag_wrong_label"])
+        self.assertEqual(rows[0]["rating"], 5)
+
 
 if __name__ == "__main__":
     unittest.main()

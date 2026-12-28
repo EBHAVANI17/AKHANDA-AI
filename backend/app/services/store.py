@@ -101,6 +101,21 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS product_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT,
+                product_name TEXT NOT NULL,
+                barcode TEXT,
+                rating INTEGER NOT NULL CHECK(rating >= 1 AND rating <= 5),
+                report_accurate INTEGER NOT NULL DEFAULT 1,
+                flag_wrong_label INTEGER NOT NULL DEFAULT 0,
+                comment TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
 
         # Seed default admin & demo user if not present
         now = datetime.now(timezone.utc).isoformat()
@@ -257,6 +272,79 @@ def save_collected_product(
         return {"id": cur.lastrowid, "name": name, "front_image_path": front_rel, "back_image_path": back_rel}
 
 
+def save_product_review(
+    user_email: Optional[str],
+    product_name: str,
+    barcode: Optional[str],
+    rating: int,
+    report_accurate: bool,
+    flag_wrong_label: bool,
+    comment: str,
+) -> dict[str, Any]:
+    init_db()
+    now = datetime.now(timezone.utc).isoformat()
+    with _connect() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO product_reviews
+            (user_email, product_name, barcode, rating, report_accurate, flag_wrong_label, comment, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_email,
+                product_name.strip(),
+                barcode.strip() if barcode else None,
+                int(rating),
+                1 if report_accurate else 0,
+                1 if flag_wrong_label else 0,
+                comment.strip()[:1000],
+                now,
+            ),
+        )
+        conn.commit()
+        return {
+            "id": cur.lastrowid,
+            "product_name": product_name.strip(),
+            "rating": int(rating),
+            "report_accurate": bool(report_accurate),
+            "flag_wrong_label": bool(flag_wrong_label),
+            "comment": comment.strip()[:1000],
+            "created_at": now,
+        }
+
+
+def list_product_reviews(product_name: Optional[str] = None, limit: int = 20) -> list[dict[str, Any]]:
+    init_db()
+    with _connect() as conn:
+        conn.row_factory = sqlite3.Row
+        if product_name:
+            rows = conn.execute(
+                """
+                SELECT id, product_name, barcode, rating, report_accurate, flag_wrong_label, comment, created_at
+                FROM product_reviews
+                WHERE LOWER(product_name) = LOWER(?)
+                ORDER BY id DESC LIMIT ?
+                """,
+                (product_name.strip(), limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT id, product_name, barcode, rating, report_accurate, flag_wrong_label, comment, created_at
+                FROM product_reviews
+                ORDER BY id DESC LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+    result = []
+    for r in rows:
+        item = dict(r)
+        item["report_accurate"] = bool(item["report_accurate"])
+        item["flag_wrong_label"] = bool(item["flag_wrong_label"])
+        result.append(item)
+    return result
+
+
 def get_admin_overview() -> dict[str, Any]:
     init_db()
     with _connect() as conn:
@@ -264,18 +352,25 @@ def get_admin_overview() -> dict[str, Any]:
         users = [dict(r) for r in conn.execute("SELECT id, email, name, role, created_at FROM users ORDER BY id DESC").fetchall()]
         scans = [dict(r) for r in conn.execute("SELECT * FROM scan_history ORDER BY id DESC LIMIT 50").fetchall()]
         products = [dict(r) for r in conn.execute("SELECT * FROM collected_products ORDER BY id DESC LIMIT 100").fetchall()]
+        reviews_raw = [dict(r) for r in conn.execute("SELECT * FROM product_reviews ORDER BY id DESC LIMIT 50").fetchall()]
 
     for p in products:
         p["expected_additives"] = json.loads(p.pop("expected_additives_json", "[]"))
         p["is_high_risk"] = bool(p["is_high_risk"])
+    for rev in reviews_raw:
+        rev["report_accurate"] = bool(rev["report_accurate"])
+        rev["flag_wrong_label"] = bool(rev["flag_wrong_label"])
 
     return {
         "stats": {
             "total_users": len(users),
             "total_scans": len(scans),
             "collected_products": len(products),
+            "total_reviews": len(reviews_raw),
+            "flagged_reviews": sum(1 for r in reviews_raw if r["flag_wrong_label"]),
         },
         "users": users,
         "recent_scans": scans,
         "collected_products": products,
+        "recent_reviews": reviews_raw,
     }

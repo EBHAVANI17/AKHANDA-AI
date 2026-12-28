@@ -135,6 +135,8 @@ export interface AdminOverview {
     total_users: number;
     total_scans: number;
     collected_products: number;
+    total_reviews?: number;
+    flagged_reviews?: number;
   };
   users: { id: number; email: string; name: string; role: string; created_at: string }[];
   recent_scans: {
@@ -315,6 +317,45 @@ export async function askVoiceQuestion(
     throw new Error(err.detail || "Voice Q&A failed");
   }
   return res.json();
+}
+
+export interface ProductReview {
+  id: number;
+  product_name: string;
+  barcode?: string | null;
+  rating: number;
+  report_accurate: boolean;
+  flag_wrong_label: boolean;
+  comment: string;
+  created_at: string;
+}
+
+export async function submitProductReview(payload: {
+  product_name: string;
+  barcode?: string | null;
+  rating: number;
+  report_accurate: boolean;
+  flag_wrong_label: boolean;
+  comment: string;
+}): Promise<ProductReview> {
+  const res = await fetch(`${API_BASE}/api/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to save review");
+  }
+  const data = await res.json();
+  return data.review as ProductReview;
+}
+
+export async function fetchProductReviews(productName: string): Promise<ProductReview[]> {
+  const res = await fetch(`${API_BASE}/api/reviews?product_name=${encodeURIComponent(productName)}`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.reviews || []) as ProductReview[];
 }
 
 export async function fetchAdminOverview(): Promise<AdminOverview> {
