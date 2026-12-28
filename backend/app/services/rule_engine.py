@@ -1,5 +1,5 @@
 """
-Versioned Deterministic FSSAI / WHO / INS Additive & Nutrition Rule Engine (v2.4.0).
+Versioned Deterministic FSSAI / WHO / INS Additive & Nutrition Rule Engine (v2.5.0).
 Grounds LLM reasoning in verifiable thresholds, regulatory sources,
 parenthetical Indian INS codes (e.g. '(508, 635)', '(627 & 631)'),
 named additive aliases (e.g. 'Citric Acid' -> INS 330, 'Steviol Glycosides' -> INS 960),
@@ -13,8 +13,10 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from app.schemas import AdditiveFlag, OriginAndFreshness, ProductData, UserProfile
+from app.services.allergens import allergens_for, match_allergens
+from app.services.text_match import is_negated, mentions
 
-RULE_ENGINE_VERSION = "2.4.0"
+RULE_ENGINE_VERSION = "2.5.0"
 RULE_EFFECTIVE_DATE = "2026-12-28"
 
 # Verified FSSAI 14-digit licence state/central prefix mapping (digits 2-3)
@@ -347,7 +349,6 @@ SENSITIVITY_SYNONYMS: dict[str, tuple[str, ...]] = {
     "sugar": ("sugar", "sucrose", "invert sugar", "high fructose corn syrup", "dextrose"),
     "maida": ("maida", "refined wheat flour"),
     "msg": ("monosodium glutamate", "621"),
-    "milk": ("milk", "whey", "casein", "lactose"),
 }
 
 INGREDIENT_KEYWORDS: list[tuple[str, str, str, str]] = [
@@ -382,28 +383,9 @@ _EXPLICIT_CODE_RE = re.compile(rf"(?<![a-z0-9])(?:ins|e)\s*[-:.]?\s*(\d{{3,4}})(
 # One comma/&-separated token of an Indian-style list, e.g. "508", "150d", "500 ii"
 _BARE_CODE_RE = re.compile(r"(\d{3,4})\s*[a-f]?\s*(?:i{1,3}|iv|v)?")
 
-_NEGATED_BEFORE_RE = re.compile(
-    r"(?:\b(?:no|non|not|without|zero|free\s+(?:from|of)))[\s-]+(?:(?:added|artificial|refined|any)\s+)*$"
-)
-_NEGATED_AFTER_RE = re.compile(r"^[\s-]*free\b(?![\s-]*flow)")
-
-
-def _is_negated(text: str, start: int, end: int) -> bool:
-    """True for "no palm oil", "non-hydrogenated", "free from MSG", "caffeine-free".
-
-    Only directly attached negations count: a missed negation is a false alarm,
-    but an over-eager one would hide a real ingredient.
-    """
-    return bool(_NEGATED_BEFORE_RE.search(text[max(0, start - 40) : start]) or _NEGATED_AFTER_RE.match(text[end:]))
-
-
-def _mentions(pattern: str, text: str) -> bool:
-    """True when `pattern` occurs at least once without being negated."""
-    return any(not _is_negated(text, m.start(), m.end()) for m in re.finditer(pattern, text))
-
 
 def _find_additive_codes(text: str) -> set[str]:
-    codes = {m.group(1) for m in _EXPLICIT_CODE_RE.finditer(text) if not _is_negated(text, m.start(), m.end())}
+    codes = {m.group(1) for m in _EXPLICIT_CODE_RE.finditer(text) if not is_negated(text, m.start(), m.end())}
     # Drop "(ii)" suffixes first so "[503(ii), 500(ii)]" is read as one flat list
     flat = re.sub(r"\(\s*(?:i{1,3}|iv|v)\s*\)", "", text)
     # No closing bracket required: OCR often loses it
@@ -609,28 +591,37 @@ def evaluate_deterministic_rules(
 
     # 1b. Detect named additives (e.g. "Citric Acid" -> INS 330, "Steviol Glycosides" -> INS 960)
     for alias, num in ADDITIVE_NAME_ALIASES:
-        if _mentions(re.escape(alias), text_blob):
+        if mentions(re.escape(alias), text_blob):
             _add_flag(num)
     for pattern, num in SHORT_ADDITIVE_ALIASES:
-        if _mentions(pattern, text_blob):
+        if mentions(pattern, text_blob):
             _add_flag(num)
 
     # 2. Detect high-concern ingredients
     for kw, level, source, msg in INGREDIENT_KEYWORDS:
-        if _mentions(re.escape(kw), text_blob):
+        if mentions(re.escape(kw), text_blob):
             if kw == "potato" and not any("potato" in s.lower() for s in profile.sensitivities):
                 continue
             warnings.append(f"[{source}] {kw.title()}: {msg}")
             penalty += 10 if level == "high" else 5
 
     # 3. User custom sensitivities match (with ingredient synonym expansion)
+    allergen_matches, _ = match_allergens(product, profile)
+    for match in allergen_matches:
+        warnings.append(
+            f"[Allergen] Sensitivity Match: '{match.sensitivity}' - label mentions '{match.found_term}' (\"{match.context}\")."
+        )
+        penalty += 15
+
     for sens in profile.sensitivities:
+        if allergens_for(sens):
+            continue
         s_clean = sens.strip().lower()
         if not s_clean:
             continue
         candidates = SENSITIVITY_SYNONYMS.get(s_clean, (s_clean,))
-        matched_term = next((term for term in candidates if _mentions(re.escape(term), text_blob)), None)
-        if matched_term is None and s_clean == "msg" and _mentions(r"\bmsg\b", text_blob):
+        matched_term = next((term for term in candidates if mentions(re.escape(term), text_blob)), None)
+        if matched_term is None and s_clean == "msg" and mentions(r"\bmsg\b", text_blob):
             matched_term = "msg"
         if matched_term is not None:
             note = f" (via '{matched_term}')" if matched_term != s_clean else ""

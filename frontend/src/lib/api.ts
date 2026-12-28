@@ -66,6 +66,7 @@ export interface ProductData {
   expiry_date?: string | null;
   fssai_license?: string | null;
   ingredients_text: string;
+  allergen_statement?: string;
   additives_tags: string[];
   nutrition: NutritionFacts;
   raw_ocr_text?: string | null;
@@ -116,6 +117,8 @@ export interface RiskReport {
   origin_and_freshness?: OriginAndFreshness | null;
   macro_breakdown_notes: string;
   preservatives_and_additives: AdditiveFlag[];
+  allergen_alerts?: string[];
+  allergens_not_found?: string[];
   deterministic_rule_flags: string[];
   skin_and_hormonal_impact: string;
   future_health_risks: string;

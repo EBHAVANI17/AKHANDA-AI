@@ -70,6 +70,7 @@ class ProductData(BaseModel):
     expiry_date: Optional[str] = Field(default=None, description="Printed Use By / Best Before date (e.g. 07/04/2027)")
     fssai_license: Optional[str] = None
     ingredients_text: str = ""
+    allergen_statement: str = Field(default="", description="Declared allergens and 'may contain' traces, if known")
     additives_tags: list[str] = Field(default_factory=list)
     nutrition: NutritionFacts = Field(default_factory=NutritionFacts)
     raw_ocr_text: Optional[str] = None
@@ -140,6 +141,12 @@ class RiskReport(BaseModel):
     origin_and_freshness: Optional[OriginAndFreshness] = None
     macro_breakdown_notes: str
     preservatives_and_additives: list[AdditiveFlag] = Field(default_factory=list)
+    allergen_alerts: list[str] = Field(
+        default_factory=list, description="Declared sensitivities found on the label; forces a high_risk verdict"
+    )
+    allergens_not_found: list[str] = Field(
+        default_factory=list, description="Declared allergens not seen in the text read. NOT proof of absence"
+    )
     deterministic_rule_flags: list[str] = Field(default_factory=list)
     skin_and_hormonal_impact: str
     future_health_risks: str

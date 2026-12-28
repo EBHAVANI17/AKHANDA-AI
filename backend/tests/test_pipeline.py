@@ -346,6 +346,64 @@ class TestAkhandaPipeline(unittest.TestCase):
         )
         self.assertEqual(len(report["preservatives_and_additives"]), 1)
 
+    def _allergens(self, sensitivity: str, text: str, **fields: str) -> list[str]:
+        from app.services.allergens import match_allergens
+
+        product = ProductData(source="sarvam_vision", product_name="x", ingredients_text=text, **fields)
+        return [m.found_term for m in match_allergens(product, UserProfile(sensitivities=[sensitivity]))[0]]
+
+    def test_allergen_synonyms(self) -> None:
+        for sensitivity, text in (
+            ("peanut", "Groundnut, salt"), ("Peanuts", "roasted ground nut"), ("groundnut", "peanut butter"),
+            ("peanut allergy", "moongphali"), ("peanut", "May contain nuts"), ("nuts", "Kaju"), ("nuts", "Groundnut"),
+            ("dairy", "Paneer"), ("milk", "Ghee"), ("lactose intolerant", "whey powder"), ("milk", "Milk Solids"),
+            ("gluten", "Maida"), ("gluten", "barley malt extract"), ("wheat", "Suji"), ("soy", "Emulsifier (INS 322 from Soya)"),
+            ("eggs", "egg albumen"), ("shellfish", "prawn powder"), ("sesame", "Til"), ("मूंगफली", "Groundnut"),
+            ("cashews", "Cashew Bits (6%)"), ("mustard", "Mustard, Celery"),
+            ("peanut", "Contains no peanuts. Made in a facility that also handles peanuts"),
+        ):
+            self.assertTrue(self._allergens(sensitivity, text), (sensitivity, text))
+        for sensitivity, text in (
+            ("peanut", "Cashew nuts, coconut, nutmeg"), ("milk", "Coconut milk, cocoa butter"), ("gluten", "Buckwheat, maltodextrin"),
+            ("egg", "Eggless, eggplant"), ("fish", "Salt"), ("peanut", "Free from peanuts"), ("milk", "Cream of tartar"),
+            ("palm oil", "Palm oil"),  # a preference, handled by the ingredient rules
+        ):
+            self.assertEqual(self._allergens(sensitivity, text), [], (sensitivity, text))
+
+    def test_allergen_advice_outside_ingredients_is_read(self) -> None:
+        self.assertEqual(self._allergens("peanut", "Sugar", raw_ocr_text="Allergen advice: may contain Peanut"), ["peanut"])
+        self.assertEqual(self._allergens("milk", "Sugar", allergen_statement="May contain: milk"), ["milk"])
+
+    def test_allergen_match_overrides_llm_and_miss_is_not_safe(self) -> None:
+        reply = json.dumps({
+            "overall_verdict": "safe", "health_score": 95, "executive_summary": "Fine.", "macro_breakdown_notes": "",
+            "skin_and_hormonal_impact": "", "future_health_risks": "", "addiction_and_gut_microbiome_impact": "",
+            "voice_summary_script": "Fine.", "allergen_alerts": [],
+        })
+        for llm in (AsyncMock(return_value=(reply, "x")), AsyncMock(side_effect=RuntimeError("down"))):
+            for nutrition in (self.FULL_NUTRITION, {}):
+                with patch("app.services.risk_analyzer.call_chat_completion", new=llm):
+                    resp = self.client.post("/api/analyze/manual", json={
+                        "product": {"source": "sarvam_vision", "ingredients_text": "Groundnut, salt", "nutrition": nutrition},
+                        "profile": {"sensitivities": ["peanut", "egg"]},
+                    })
+                report = resp.json()["report"]
+                self.assertEqual(report["overall_verdict"], "high_risk")
+                self.assertIn("groundnut", report["allergen_alerts"][0])
+                self.assertTrue(report["voice_summary_script"].startswith("Allergy warning"))
+                self.assertEqual(report["allergens_not_found"], ["egg"])
+
+    def test_open_food_facts_allergen_tags_are_kept(self) -> None:
+        import asyncio
+        import httpx
+        from app.services.open_food_facts import fetch_product_by_barcode
+
+        payload = {"status": 1, "product": {"allergens_tags": ["en:milk"], "traces_tags": ["en:sesame-seeds"]}}
+        reply = httpx.Response(200, json=payload, request=httpx.Request("GET", "https://example.test"))
+        with patch("httpx.AsyncClient.get", new=AsyncMock(return_value=reply)):
+            product = asyncio.run(fetch_product_by_barcode("1"))
+        self.assertEqual(product.allergen_statement, "Contains: milk. May contain: sesame seeds")
+
     def test_vision_segments_use_ocr_boxes_and_survive_llm_failure(self) -> None:
         import asyncio
         from types import SimpleNamespace as NS

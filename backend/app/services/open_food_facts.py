@@ -59,6 +59,14 @@ async def fetch_product_by_barcode(barcode: str) -> Optional[ProductData]:
         if isinstance(tag, str)
     ]
 
+    def _tag_names(field: str) -> str:
+        return ", ".join(t.split(":")[-1].replace("-", " ") for t in (p.get(field) or []) if isinstance(t, str))
+
+    contains, traces = _tag_names("allergens_tags"), _tag_names("traces_tags")
+    allergen_statement = ". ".join(
+        part for part in (f"Contains: {contains}" if contains else "", f"May contain: {traces}" if traces else "") if part
+    )
+
     return ProductData(
         source="open_food_facts",
         barcode=clean_barcode,
@@ -66,6 +74,7 @@ async def fetch_product_by_barcode(barcode: str) -> Optional[ProductData]:
         brand=p.get("brands"),
         manufacturer_company=p.get("brand_owner") or p.get("manufacturing_places") or p.get("brands"),
         ingredients_text=p.get("ingredients_text") or p.get("ingredients_text_en") or "",
+        allergen_statement=allergen_statement,
         additives_tags=additives,
         nutrition=nutrition,
     )
