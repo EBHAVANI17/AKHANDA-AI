@@ -97,6 +97,16 @@ def _load_product_from_annotation(ann: dict[str, Any]) -> ProductData:
     )
 
 
+def _is_product_incomplete(product: ProductData) -> bool:
+    """True when an Open Food Facts record lacks ingredients or >=4/7 core nutrition fields."""
+    if not (product.ingredients_text or "").strip():
+        return True
+    key_fields = ("energy_kcal", "carbohydrates_g", "sugars_g", "protein_g", "fat_g", "saturated_fat_g", "sodium_mg")
+    n_dict = product.nutrition.model_dump()
+    present = sum(1 for k in key_fields if n_dict.get(k) is not None)
+    return present < 4
+
+
 def _offline_verdict(score: int) -> str:
     if score < 40:
         return "high_risk"
@@ -148,7 +158,18 @@ async def evaluate(
             detail_warnings = len(warnings)
         else:
             product = await fetch_product_by_barcode(barcode) if barcode else None
-            if product is None and image_path.exists():
+            if product is not None and _is_product_incomplete(product) and image_path.exists():
+                print(
+                    f"[FALLBACK] {item['id']}: incomplete OFF record "
+                    f"(ingredients_len={len((product.ingredients_text or '').strip())}) -> Sarvam Vision"
+                )
+                product = await parse_label_image(
+                    image_path.read_bytes(),
+                    image_path.name,
+                    barcode=barcode,
+                    llm_provider=profile.llm_provider,
+                )
+            elif product is None and image_path.exists():
                 product = await parse_label_image(
                     image_path.read_bytes(),
                     image_path.name,
@@ -164,7 +185,10 @@ async def evaluate(
             source_label = product.source
             provider = report.llm_provider_used
             predicted_code_sets = [_expand_flag_codes(a) for a in product.additives_tags]
-            detail_warnings = len(report.risk_factors)
+            for flag in report.preservatives_and_additives:
+                if flag.code:
+                    predicted_code_sets.append(_expand_flag_codes(flag.code))
+            detail_warnings = len(report.deterministic_rule_flags)
 
         pred_positive = verdict in {"avoid_regularly", "high_risk"}
         true_positive = bool(item["ground_truth"]["is_high_risk_or_avoid"])
