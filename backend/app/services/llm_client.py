@@ -22,6 +22,8 @@ def _is_provider_configured(provider: LLMProvider) -> bool:
         return bool(settings.groq_api_key)
     if provider == "openrouter":
         return bool(settings.openrouter_api_key)
+    if provider == "neon_ai_gateway":
+        return bool(settings.neon_ai_gateway_base_url and settings.neon_ai_gateway_token)
     if provider == "ollama":
         return True
     return False
@@ -80,6 +82,20 @@ async def _call_single_provider(
             temperature=temperature,
             max_tokens=max_tokens,
             label=f"openrouter/{settings.openrouter_model}",
+        )
+
+    if provider == "neon_ai_gateway":
+        if not settings.neon_ai_gateway_base_url or not settings.neon_ai_gateway_token:
+            raise RuntimeError("NEON_AI_GATEWAY_BASE_URL / NEON_AI_GATEWAY_TOKEN not configured")
+        return await _openai_compat_call(
+            base_url=f"{settings.neon_ai_gateway_base_url.rstrip('/')}/v1",
+            api_key=settings.neon_ai_gateway_token,
+            model=settings.neon_ai_gateway_model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            label=f"neon_ai_gateway/{settings.neon_ai_gateway_model}",
         )
 
     if provider == "ollama":

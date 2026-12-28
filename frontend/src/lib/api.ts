@@ -7,7 +7,7 @@ export type HealthGoal =
   | "general_wellness";
 
 export type LanguageCode = "en-IN" | "hi-IN" | "te-IN";
-export type LLMProvider = "sarvam" | "groq" | "ollama" | "openrouter";
+export type LLMProvider = "sarvam" | "groq" | "ollama" | "openrouter" | "neon_ai_gateway";
 
 export interface AuthUser {
   id: number;

@@ -22,6 +22,7 @@ from app.services.store import (
     save_collected_product,
 )
 from app.services.tts_service import synthesize_speech
+from app.services.neon_integration import check_neon_services_status, mirror_scan_to_neon
 
 app = FastAPI(
     title="Akhanda Food Scanner API",
@@ -106,8 +107,21 @@ async def health() -> dict[str, object]:
             "groq": bool(settings.groq_api_key),
             "ollama": True,
             "openrouter": bool(settings.openrouter_api_key),
+            "neon_ai_gateway": bool(settings.neon_ai_gateway_base_url and settings.neon_ai_gateway_token),
+        },
+        "neon_configured": {
+            "postgres": bool(settings.database_url),
+            "auth": bool(settings.neon_auth_base_url),
+            "ai_gateway": bool(settings.neon_ai_gateway_base_url and settings.neon_ai_gateway_token),
+            "realtime": bool(settings.neon_realtime_url and settings.neon_realtime_secret),
+            "functions": bool(settings.neon_branch_id and settings.neon_function_host_suffix),
         },
     }
+
+
+@app.get("/api/neon/status")
+async def neon_status() -> dict[str, object]:
+    return await check_neon_services_status()
 
 
 @app.post("/api/auth/register")
@@ -145,6 +159,14 @@ async def analyze_barcode(
     user = _extract_user(authorization)
     log_scan(
         user_email=user["email"] if user else None,
+        product_name=product.product_name,
+        brand=product.brand,
+        source=product.source,
+        verdict=report.overall_verdict,
+        health_score=report.health_score,
+        llm_provider=report.llm_provider_used,
+    )
+    mirror_scan_to_neon(
         product_name=product.product_name,
         brand=product.brand,
         source=product.source,
@@ -192,6 +214,14 @@ async def analyze_label(
         health_score=report.health_score,
         llm_provider=report.llm_provider_used,
     )
+    mirror_scan_to_neon(
+        product_name=product.product_name,
+        brand=product.brand,
+        source=product.source,
+        verdict=report.overall_verdict,
+        health_score=report.health_score,
+        llm_provider=report.llm_provider_used,
+    )
     return AnalysisResponse(product=product, report=report)
 
 
@@ -209,6 +239,14 @@ async def analyze_manual(
     user = _extract_user(authorization)
     log_scan(
         user_email=user["email"] if user else None,
+        product_name=req.product.product_name,
+        brand=req.product.brand,
+        source=req.product.source,
+        verdict=report.overall_verdict,
+        health_score=report.health_score,
+        llm_provider=report.llm_provider_used,
+    )
+    mirror_scan_to_neon(
         product_name=req.product.product_name,
         brand=req.product.brand,
         source=req.product.source,

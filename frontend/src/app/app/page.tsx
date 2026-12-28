@@ -24,6 +24,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
+import { NeonLiveFeed } from "@/components/NeonLiveFeed";
 import { VisionStudio } from "@/components/VisionStudio";
 import {
   AnalysisResponse,
@@ -62,6 +63,7 @@ const LLM_OPTIONS: { id: LLMProvider; label: string }[] = [
   { id: "groq", label: "Groq Llama 3.3 70B (Free Open-Source)" },
   { id: "ollama", label: "Ollama Local (Free Open-Source)" },
   { id: "openrouter", label: "OpenRouter Llama 3.3 (Free)" },
+  { id: "neon_ai_gateway", label: "Neon AI Gateway (Branch-Scoped)" },
 ];
 
 const VERDICT_STYLES: Record<string, string> = {
@@ -794,6 +796,7 @@ export default function ScannerAppPage() {
           )}
         </section>
       )}
+      <NeonLiveFeed />
     </main>
   );
 }

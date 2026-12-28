@@ -12,7 +12,7 @@ HealthGoal = Literal[
 ]
 
 LanguageCode = Literal["en-IN", "hi-IN", "te-IN"]
-LLMProvider = Literal["sarvam", "groq", "ollama", "openrouter"]
+LLMProvider = Literal["sarvam", "groq", "ollama", "openrouter", "neon_ai_gateway"]
 
 
 class UserProfile(BaseModel):

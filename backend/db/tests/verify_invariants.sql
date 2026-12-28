@@ -82,6 +82,18 @@ BEGIN
     INSERT INTO akhanda_data.publication_requests (org_id, tenant_revision_id, state, submitter_id)
         VALUES (v_org, v_trev, 'PRIVATE_DRAFT', v_u1) RETURNING id INTO v_pub_req;
 
+    -- INV-09 fail-closed check: without app.current_org_id, FORCE RLS hides tenant row
+    v_raised := FALSE;
+    BEGIN
+        PERFORM akhanda_sec.transition_publication_request(v_pub_req, 'SUBMIT', v_u1);
+    EXCEPTION WHEN OTHERS THEN
+        v_raised := SQLERRM LIKE '%PUBLICATION_REQUEST_NOT_FOUND%';
+    END;
+    ASSERT v_raised, 'INV-09 FORCE RLS did not fail closed without tenant context';
+
+    -- Simulate FastAPI authenticated TCB transaction-local tenant context (C-16)
+    PERFORM pg_catalog.set_config('app.current_org_id', v_org::text, true);
+
     PERFORM akhanda_sec.transition_publication_request(v_pub_req, 'SUBMIT', v_u1);
 
     -- Self-review must fail

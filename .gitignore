@@ -24,3 +24,5 @@ out/
 *.wav
 *.mp3
 eval_results.json
+.neon
+.neon

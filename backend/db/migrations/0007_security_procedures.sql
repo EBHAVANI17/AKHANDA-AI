@@ -54,17 +54,17 @@ BEGIN
         RAISE EXCEPTION 'PAYLOAD_REQUIRED';
     END IF;
 
-    INSERT INTO akhanda_data.global_variants
+    INSERT INTO akhanda_data.global_variants AS gv
         (product_id, net_qty_value, net_qty_unit, pack_format, mrp_inr, market_code, lifecycle_status)
     VALUES
         (p_product_id, p_net_qty_value, p_net_qty_unit, p_pack_format, p_mrp_inr, COALESCE(p_market_code, 'IN'), 'active')
-    RETURNING id INTO v_variant_id;
+    RETURNING gv.id INTO v_variant_id;
 
-    INSERT INTO akhanda_data.global_revisions
+    INSERT INTO akhanda_data.global_revisions AS gr
         (variant_id, revision_no, parent_revision_id, status, source_type, idempotency_key, payload_json, created_by)
     VALUES
         (v_variant_id, 1, NULL, 'NEEDS_REVIEW', p_source_type, p_idempotency_key, p_payload_json, p_actor_id)
-    RETURNING id INTO v_revision_id;
+    RETURNING gr.id INTO v_revision_id;
 
     INSERT INTO akhanda_data.global_current_revisions
         (variant_id, current_revision_id, lock_version, updated_at)
@@ -136,10 +136,10 @@ BEGIN
     END IF;
 
     -- Check idempotent retry on (variant_id, idempotency_key)
-    SELECT id, revision_no, payload_json
+    SELECT gr.id, gr.revision_no, gr.payload_json
     INTO v_existing
-    FROM akhanda_data.global_revisions
-    WHERE variant_id = p_variant_id AND idempotency_key = p_idempotency_key
+    FROM akhanda_data.global_revisions gr
+    WHERE gr.variant_id = p_variant_id AND gr.idempotency_key = p_idempotency_key
     LIMIT 1;
 
     IF FOUND THEN
@@ -161,11 +161,11 @@ BEGIN
     FROM akhanda_data.global_revisions gr
     WHERE gr.variant_id = p_variant_id;
 
-    INSERT INTO akhanda_data.global_revisions
+    INSERT INTO akhanda_data.global_revisions AS gr
         (variant_id, revision_no, parent_revision_id, status, source_type, idempotency_key, payload_json, created_by)
     VALUES
         (p_variant_id, v_next_rev, v_ptr.current_revision_id, p_status, p_source_type, p_idempotency_key, p_payload_json, p_actor_id)
-    RETURNING id INTO v_new_rev_id;
+    RETURNING gr.id INTO v_new_rev_id;
 
     v_new_lock := v_ptr.lock_version + 1;
 
