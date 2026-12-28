@@ -2,12 +2,7 @@ from sarvamai import SarvamAI
 
 from app.config import settings
 from app.schemas import LanguageCode
-
-DEFAULT_SPEAKERS: dict[LanguageCode, str] = {
-    "en-IN": "aparna_en_edtech",
-    "hi-IN": "kavya_hi_conversational",
-    "te-IN": "kavitha_te_narration",
-}
+from app.services.languages import LANGUAGES
 
 
 def _get_client() -> SarvamAI:
@@ -20,14 +15,16 @@ async def synthesize_speech(text: str, language_code: LanguageCode, pace: float 
     """
     Calls Sarvam Bulbul TTS and returns base64-encoded WAV audio.
     """
+    language = LANGUAGES[language_code]
+    if language.for_speech:
+        text = language.for_speech(text)
     client = _get_client()
-    speaker = DEFAULT_SPEAKERS.get(language_code, "anushka")
 
     response = client.text_to_speech.convert(
         text=text[:1500],
-        language_code=language_code,
+        language_code=language.voice_code or language_code,
         model=settings.sarvam_tts_model,
-        speaker=speaker,
+        speaker=language.speaker,
         pace=pace,
         speech_sample_rate=22050,
     )

@@ -341,7 +341,7 @@ export default function AdminPage() {
                             {s.user_email || "Guest"} · {s.source} · {s.llm_provider}
                           </div>
                         </div>
-                        <span className="font-semibold text-emerald-300">{s.health_score}/100</span>
+                        <span className="font-semibold text-emerald-300">{s.verdict === "insufficient_data" ? "Not scored" : `${s.health_score}/100`}</span>
                       </div>
                     ))
                   )}

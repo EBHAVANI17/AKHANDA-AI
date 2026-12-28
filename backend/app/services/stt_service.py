@@ -1,15 +1,20 @@
 """
 Multimodal Speech-to-Text Service:
-1. Primary: Sarvam STT (`saaras:v2`) for Indian languages + English
+1. Primary: Sarvam STT (`saaras:v4`) for Indian languages + English
 2. Fallback: Local Whisper (`faster-whisper` or `openai-whisper`) when Sarvam key is unavailable
 """
 
 import io
+import logging
 import tempfile
 from pathlib import Path
 from sarvamai import SarvamAI
 
 from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+STT_MODEL = "saaras:v4"
 
 
 def transcribe_audio_bytes(audio_bytes: bytes, filename: str = "question.webm") -> tuple[str, str]:
@@ -22,12 +27,12 @@ def transcribe_audio_bytes(audio_bytes: bytes, filename: str = "question.webm") 
             client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
             fobj = io.BytesIO(audio_bytes)
             fobj.name = filename
-            resp = client.speech_to_text.transcribe(file=fobj, model="saaras:v2")
+            resp = client.speech_to_text.transcribe(file=fobj, model=STT_MODEL)
             text = getattr(resp, "transcript", None) or (resp.get("transcript") if isinstance(resp, dict) else "") or ""
             if text.strip():
-                return text.strip(), "sarvam/saaras:v2"
+                return text.strip(), f"sarvam/{STT_MODEL}"
         except Exception:
-            pass
+            logger.warning("Sarvam STT failed; trying local Whisper", exc_info=True)
 
     # 2. Fallback to local faster-whisper (if installed)
     suffix = Path(filename).suffix or ".webm"

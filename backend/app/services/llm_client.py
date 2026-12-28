@@ -139,6 +139,9 @@ async def call_chat_completion(
             text, label = await _call_single_provider(
                 p, system_prompt, user_prompt, temperature, max_tokens, json_mode=json_mode
             )
+            if not text.strip():
+                # Reasoning models return nothing when max_tokens runs out before the answer
+                raise RuntimeError("empty response")
             latency_ms = int((time.perf_counter() - t0) * 1000)
             record_llm_trace(
                 trace_name="akhanda_chat_completion",

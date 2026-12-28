@@ -11,7 +11,12 @@ HealthGoal = Literal[
     "general_wellness",
 ]
 
-LanguageCode = Literal["en-IN", "hi-IN", "te-IN"]
+# English plus the 22 languages of the Eighth Schedule; see services/languages.py
+LanguageCode = Literal[
+    "en-IN", "hi-IN", "bn-IN", "te-IN", "mr-IN", "ta-IN", "ur-IN", "gu-IN",
+    "kn-IN", "ml-IN", "od-IN", "pa-IN", "as-IN", "mai-IN", "sat-IN", "ks-IN",
+    "ne-IN", "sd-IN", "kok-IN", "doi-IN", "mni-IN", "brx-IN", "sa-IN",
+]
 LLMProvider = Literal["sarvam", "groq", "ollama", "openrouter", "neon_ai_gateway"]
 
 
@@ -47,12 +52,12 @@ class VisionSegment(BaseModel):
         "preservatives_additives",
         "manufacturer_company",
         "fssai_regulatory",
+        "other_text",
     ]
     extracted_text: str
-    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
-    bbox_norm: list[float] = Field(
-        default_factory=lambda: [0.05, 0.05, 0.95, 0.3],
-        description="Normalized [x1, y1, x2, y2] in 0..1 range for Vision AI Studio overlay",
+    bbox_norm: Optional[list[float]] = Field(
+        default=None,
+        description="Normalized [x1, y1, x2, y2] measured by OCR; None when OCR gave no usable box",
     )
 
 
@@ -70,6 +75,7 @@ class ProductData(BaseModel):
     expiry_date: Optional[str] = Field(default=None, description="Printed Use By / Best Before date (e.g. 07/04/2027)")
     fssai_license: Optional[str] = None
     ingredients_text: str = ""
+    allergen_statement: str = Field(default="", description="Declared allergens and 'may contain' traces, if known")
     additives_tags: list[str] = Field(default_factory=list)
     nutrition: NutritionFacts = Field(default_factory=NutritionFacts)
     raw_ocr_text: Optional[str] = None
@@ -122,8 +128,10 @@ class EvidenceCitation(BaseModel):
 
 class RiskReport(BaseModel):
     llm_provider_used: str = "sarvam"
-    overall_verdict: Literal["safe", "moderate_caution", "avoid_regularly", "high_risk"]
-    health_score: int = Field(ge=0, le=100)
+    overall_verdict: Literal["safe", "moderate_caution", "avoid_regularly", "high_risk", "insufficient_data"]
+    health_score: Optional[int] = Field(
+        default=None, ge=0, le=100, description="None when the label data is too incomplete to score"
+    )
     data_completeness_pct: int = Field(default=100, ge=0, le=100)
     missing_nutrition_fields: list[str] = Field(default_factory=list)
     evidence_citations: list[EvidenceCitation] = Field(default_factory=list)
@@ -138,6 +146,12 @@ class RiskReport(BaseModel):
     origin_and_freshness: Optional[OriginAndFreshness] = None
     macro_breakdown_notes: str
     preservatives_and_additives: list[AdditiveFlag] = Field(default_factory=list)
+    allergen_alerts: list[str] = Field(
+        default_factory=list, description="Declared sensitivities found on the label; forces a high_risk verdict"
+    )
+    allergens_not_found: list[str] = Field(
+        default_factory=list, description="Declared sensitivities not seen in the text read. NOT proof of absence"
+    )
     deterministic_rule_flags: list[str] = Field(default_factory=list)
     skin_and_hormonal_impact: str
     future_health_risks: str
@@ -145,6 +159,8 @@ class RiskReport(BaseModel):
     company_intelligence: Optional[CompanyHealthIntelligence] = None
     personalized_recommendations: list[str] = Field(default_factory=list)
     voice_summary_script: str
+    language: LanguageCode = "en-IN"
+    closest_voice: bool = Field(default=False, description="True when a neighbouring language's voice reads this")
 
 
 class AnalysisResponse(BaseModel):
