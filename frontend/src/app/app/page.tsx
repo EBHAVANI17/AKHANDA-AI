@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { NeonLiveFeed } from "@/components/NeonLiveFeed";
+import { ProductReviewBox } from "@/components/ProductReviewBox";
 import { VisionStudio } from "@/components/VisionStudio";
 import {
   AnalysisResponse,
@@ -492,6 +493,18 @@ export default function ScannerAppPage() {
                 </div>
 
                 <p className="mb-3 text-sm leading-relaxed text-slate-200">{result.report.executive_summary}</p>
+                {result.product.source === "open_food_facts" &&
+                  (!result.product.ingredients_text.trim() ||
+                    (result.report.data_completeness_pct ?? 100) < 60) && (
+                    <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                      <span>
+                        <strong>Incomplete Open Food Facts entry detected.</strong> Crowdsourced barcode data may hide
+                        synthetic dyes or preservatives — upload the <strong>back-label photo</strong> above so Sarvam
+                        Vision verifies the real ingredients.
+                      </span>
+                    </div>
+                  )}
                 {result.report.data_completeness_pct !== undefined && (
                   <p className="mb-4 text-xs text-slate-400">
                     Label Data Completeness: <strong className="text-slate-200">{result.report.data_completeness_pct}%</strong>
@@ -792,6 +805,11 @@ export default function ScannerAppPage() {
                   </div>
                 )}
               </div>
+
+              <ProductReviewBox
+                productName={result.product.product_name}
+                barcode={result.product.barcode}
+              />
             </>
           )}
         </section>
