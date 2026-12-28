@@ -33,20 +33,25 @@ async def _call_single_provider(
     user_prompt: str,
     temperature: float,
     max_tokens: int,
+    json_mode: bool = False,
 ) -> tuple[str, str]:
     if provider == "sarvam":
         if not _is_provider_configured("sarvam"):
             raise RuntimeError("SARVAM_API_KEY is not configured in backend/.env")
         client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
-        resp = client.chat.completions(
-            model=settings.sarvam_chat_model,
-            messages=[
+        kwargs: dict = {
+            "model": settings.sarvam_chat_model,
+            "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
+            "temperature": temperature,
+            "reasoning_effort": "low",
+            "max_tokens": max_tokens,
+        }
+        if json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
+        resp = client.chat.completions(**kwargs)
         return resp.choices[0].message.content or "", f"sarvam/{settings.sarvam_chat_model}"
 
     if provider == "groq":
@@ -99,6 +104,7 @@ async def call_chat_completion(
     temperature: float = 0.2,
     max_tokens: int = 1800,
     enable_fallback: bool = True,
+    json_mode: bool = False,
 ) -> tuple[str, str]:
     """
     Calls the requested provider and, if enabled, falls back to other configured
@@ -114,7 +120,9 @@ async def call_chat_completion(
     for p in order:
         t0 = time.perf_counter()
         try:
-            text, label = await _call_single_provider(p, system_prompt, user_prompt, temperature, max_tokens)
+            text, label = await _call_single_provider(
+                p, system_prompt, user_prompt, temperature, max_tokens, json_mode=json_mode
+            )
             latency_ms = int((time.perf_counter() - t0) * 1000)
             record_llm_trace(
                 trace_name="akhanda_chat_completion",

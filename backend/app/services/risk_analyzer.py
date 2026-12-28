@@ -131,7 +131,8 @@ Return ONLY valid JSON matching this exact structure:
         system_prompt=system_prompt,
         user_prompt=prompt,
         temperature=0.25,
-        max_tokens=1900,
+        max_tokens=3500,
+        json_mode=True,
     )
 
     data = _extract_json_block(raw)

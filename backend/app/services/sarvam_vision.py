@@ -1,6 +1,7 @@
 import io
 import json
 import re
+import time
 from typing import Any
 from PIL import Image
 from sarvamai import SarvamAI
@@ -69,7 +70,31 @@ async def parse_label_image(
             content_type="printed",
         )
 
-    if isinstance(ocr_result, dict):
+    if hasattr(ocr_result, "job_id") and getattr(ocr_result, "job_id", None):
+        job_id = ocr_result.job_id
+        run_id = getattr(ocr_result, "run_id", None)
+        deadline = time.monotonic() + 45.0
+        while time.monotonic() < deadline:
+            st = client.doc_ai.get_status(job_id, run_id=run_id)
+            status_val = getattr(st, "status", None)
+            if status_val == "completed":
+                break
+            if status_val in ("failed", "error", "cancelled"):
+                raise RuntimeError(f"Sarvam Vision job {job_id} ended with status={status_val}")
+            time.sleep(1.0)
+        else:
+            raise RuntimeError(f"Sarvam Vision job {job_id} timed out after 45s")
+
+        results = client.doc_ai.get_results(job_id, run_id=run_id)
+        block_texts: list[str] = []
+        for doc in getattr(results, "documents", None) or []:
+            for pg in getattr(doc, "pages", None) or []:
+                for blk in getattr(pg, "blocks", None) or []:
+                    txt = (getattr(blk, "text", None) or "").strip()
+                    if txt:
+                        block_texts.append(txt)
+        raw_text = "\n\n".join(block_texts)
+    elif isinstance(ocr_result, dict):
         raw_text = ocr_result.get("content") or ocr_result.get("markdown") or json.dumps(ocr_result)
     else:
         raw_text = str(ocr_result)
@@ -120,7 +145,8 @@ OCR Text:
         system_prompt="You are a precise food-label parser and document segmenter. Output only valid JSON.",
         user_prompt=extraction_prompt,
         temperature=0.1,
-        max_tokens=1300,
+        max_tokens=3000,
+        json_mode=True,
     )
 
     parsed = _extract_json_block(raw_struct)

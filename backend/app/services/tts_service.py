@@ -4,9 +4,9 @@ from app.config import settings
 from app.schemas import LanguageCode
 
 DEFAULT_SPEAKERS: dict[LanguageCode, str] = {
-    "en-IN": "anushka",
+    "en-IN": "aparna_en_edtech",
     "hi-IN": "kavya_hi_conversational",
-    "te-IN": "anushka",
+    "te-IN": "kavitha_te_narration",
 }
 
 
