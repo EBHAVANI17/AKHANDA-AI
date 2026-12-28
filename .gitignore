@@ -25,4 +25,5 @@ out/
 *.mp3
 eval_results.json
 .neon
+*.tsbuildinfo
 .neon
