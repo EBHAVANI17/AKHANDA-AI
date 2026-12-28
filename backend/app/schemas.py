@@ -11,7 +11,12 @@ HealthGoal = Literal[
     "general_wellness",
 ]
 
-LanguageCode = Literal["en-IN", "hi-IN", "te-IN"]
+# English plus the 22 languages of the Eighth Schedule; see services/languages.py
+LanguageCode = Literal[
+    "en-IN", "hi-IN", "bn-IN", "te-IN", "mr-IN", "ta-IN", "ur-IN", "gu-IN",
+    "kn-IN", "ml-IN", "od-IN", "pa-IN", "as-IN", "mai-IN", "sat-IN", "ks-IN",
+    "ne-IN", "sd-IN", "kok-IN", "doi-IN", "mni-IN", "brx-IN", "sa-IN",
+]
 LLMProvider = Literal["sarvam", "groq", "ollama", "openrouter", "neon_ai_gateway"]
 
 
@@ -145,7 +150,7 @@ class RiskReport(BaseModel):
         default_factory=list, description="Declared sensitivities found on the label; forces a high_risk verdict"
     )
     allergens_not_found: list[str] = Field(
-        default_factory=list, description="Declared allergens not seen in the text read. NOT proof of absence"
+        default_factory=list, description="Declared sensitivities not seen in the text read. NOT proof of absence"
     )
     deterministic_rule_flags: list[str] = Field(default_factory=list)
     skin_and_hormonal_impact: str
@@ -154,6 +159,8 @@ class RiskReport(BaseModel):
     company_intelligence: Optional[CompanyHealthIntelligence] = None
     personalized_recommendations: list[str] = Field(default_factory=list)
     voice_summary_script: str
+    language: LanguageCode = "en-IN"
+    closest_voice: bool = Field(default=False, description="True when a neighbouring language's voice reads this")
 
 
 class AnalysisResponse(BaseModel):

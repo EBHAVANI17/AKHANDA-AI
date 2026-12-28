@@ -5,9 +5,17 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.schemas import ProductData, RiskReport, UserProfile
+from app.schemas import CompanyHealthIntelligence, ProductData, RiskReport, UserProfile
 from app.services.allergens import match_allergens
 from app.services.evidence_kb import retrieve_relevant_evidence
+from app.services.languages import (
+    LANGUAGES,
+    fixed_message,
+    llm_language,
+    sensitivity_to_english,
+    translate,
+    uses_closest_voice,
+)
 from app.services.llm_client import call_chat_completion
 from app.services.rule_engine import (
     RULE_ENGINE_VERSION,
@@ -19,13 +27,6 @@ from app.services.rule_engine import (
 )
 
 logger = logging.getLogger(__name__)
-
-LANGUAGE_LABELS = {
-    "en-IN": "English (clear, simple Indian English)",
-    "hi-IN": "Hindi (natural conversational Devanagari Hindi)",
-    "te-IN": "Telugu (natural conversational Telugu script)",
-}
-
 
 def _extract_json_block(text: str) -> dict[str, Any]:
     match = re.search(r"\{.*\}", text, re.DOTALL)
@@ -40,21 +41,6 @@ def _extract_json_block(text: str) -> dict[str, Any]:
 INSUFFICIENT_SUMMARY = (
     "Not enough label data to score this product. Scan the ingredients list and nutrition table clearly."
 )
-INSUFFICIENT_VOICE = {
-    "en-IN": "There is not enough label information to score this product. Please scan the ingredients and nutrition table clearly.",
-    "hi-IN": "इस उत्पाद को स्कोर देने के लिए लेबल पर पर्याप्त जानकारी नहीं मिली। कृपया सामग्री सूची और पोषण तालिका को साफ़ स्कैन करें।",
-    "te-IN": "ఈ ఉత్పత్తికి స్కోర్ ఇవ్వడానికి లేబుల్ సమాచారం సరిపోలేదు. దయచేసి పదార్థాల జాబితా, పోషకాల పట్టికను స్పష్టంగా స్కాన్ చేయండి.",
-}
-ALLERGEN_VOICE = {
-    "en-IN": "Allergy warning: this pack mentions {terms}. Do not eat it if you are allergic.",
-    "hi-IN": "एलर्जी चेतावनी: इस पैक पर {terms} का उल्लेख है। अगर आपको इससे एलर्जी है तो इसे न खाएँ।",
-    "te-IN": "అలర్జీ హెచ్చరిక: ఈ ప్యాక్‌పై {terms} ప్రస్తావన ఉంది. మీకు దీని అలర్జీ ఉంటే తినకండి.",
-}
-DEGRADED_VOICE = {
-    "en-IN": "The detailed explanation is not available right now. The health score is {score} out of 100, based on our label rules. Please read the warnings on screen.",
-    "hi-IN": "विस्तृत जानकारी अभी उपलब्ध नहीं है। हमारे लेबल नियमों के अनुसार हेल्थ स्कोर 100 में से {score} है। कृपया स्क्रीन पर दी गई चेतावनियाँ पढ़ें।",
-    "te-IN": "వివరమైన సమాచారం ప్రస్తుతం అందుబాటులో లేదు. మా లేబుల్ నియమాల ప్రకారం హెల్త్ స్కోర్ 100కి {score}. దయచేసి స్క్రీన్‌పై ఉన్న హెచ్చరికలను చదవండి.",
-}
 
 
 def _verdict_for_score(score: int) -> str:
@@ -68,7 +54,15 @@ def _verdict_for_score(score: int) -> str:
 
 
 async def analyze_product_risk(product: ProductData, profile: UserProfile) -> RiskReport:
-    target_lang = LANGUAGE_LABELS.get(profile.language, LANGUAGE_LABELS["en-IN"])
+    script_language = llm_language(profile.language)
+    target_lang = f"{LANGUAGES[script_language].english_name} (natural, conversational, in its native script)"
+    profile = profile.model_copy(
+        update={
+            "sensitivities": [
+                s if s.isascii() else await sensitivity_to_english(s, profile.language) for s in profile.sensitivities
+            ]
+        }
+    )
 
     # Deterministic FSSAI / WHO / INS rule grounding + Origin/Shelf-Life + Balanced Diet Pros/Cons
     rule_additives, rule_warnings, penalty = evaluate_deterministic_rules(product, profile)
@@ -78,11 +72,18 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
     baseline_score = max(10, 95 - penalty)
     completeness_pct, missing_fields = nutrition_completeness(product)
     insufficient = is_product_incomplete(product)
-    allergen_matches, allergens_not_found = match_allergens(product, profile)
+    allergen_matches, _ = match_allergens(product, profile)
+    # Every sensitivity we could not find is reported, including ones we do not recognise as an allergen
+    not_found = [
+        s for s in dict.fromkeys(profile.sensitivities)
+        if s.strip() and not any(f"Sensitivity Match: '{s.strip()}'" in w for w in rule_warnings)
+    ]
 
     def with_allergens(report: RiskReport) -> RiskReport:
         """Applied to every report, so no LLM reply can soften or hide an allergen match."""
-        report.allergens_not_found = allergens_not_found
+        report.allergens_not_found = not_found
+        report.language = profile.language
+        report.closest_voice = uses_closest_voice(profile.language)
         report.allergen_alerts = [
             f"{m.sensitivity}: label mentions \"{m.found_term}\" (…{m.context}…)" for m in allergen_matches
         ]
@@ -91,7 +92,7 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
             report.overall_verdict = "high_risk"
             report.executive_summary = f"Allergy warning: this pack mentions {terms}. {report.executive_summary}"
             report.voice_summary_script = (
-                f"{ALLERGEN_VOICE[profile.language].format(terms=terms)} {report.voice_summary_script}"
+                f"{fixed_message('allergen', profile.language)} ({terms}) {report.voice_summary_script}"
             )
         return report
 
@@ -100,12 +101,12 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
         unavailable = "Not available: this report uses label rules only."
         if insufficient:
             verdict, score = "insufficient_data", None
-            summary, voice = INSUFFICIENT_SUMMARY, INSUFFICIENT_VOICE[profile.language]
+            summary, voice = INSUFFICIENT_SUMMARY, fixed_message("insufficient", profile.language)
         else:
             expired = origin_info.freshness_status == "expired"
             verdict, score = "high_risk" if expired else _verdict_for_score(baseline_score), baseline_score
             summary = "The AI explanation is unavailable. This score and the findings below come from label rules only."
-            voice = DEGRADED_VOICE[profile.language].format(score=baseline_score)
+            voice = f"{fixed_message('degraded', profile.language)} {baseline_score}."
             if expired:
                 summary = f"{origin_info.freshness_note} {summary}"
         return with_allergens(RiskReport(
@@ -264,6 +265,10 @@ Return ONLY valid JSON matching this exact structure:
     if not data.get("diet_cons"):
         data["diet_cons"] = det_cons
 
+    script = data.get("voice_summary_script")
+    if isinstance(script, str) and script_language != profile.language:
+        data["voice_summary_script"] = await translate(script, script_language, profile.language) or script
+
     if insufficient:
         data["overall_verdict"] = "insufficient_data"
         data["health_score"] = None
@@ -271,11 +276,17 @@ Return ONLY valid JSON matching this exact structure:
         data["diet_pros"] = det_pros
         data["executive_summary"] = f"{INSUFFICIENT_SUMMARY} {data.get('executive_summary') or ''}".strip()
         data["voice_summary_script"] = (
-            f"{INSUFFICIENT_VOICE[profile.language]} {data.get('voice_summary_script') or ''}".strip()
+            f"{fixed_message('insufficient', profile.language)} {data.get('voice_summary_script') or ''}".strip()
         )
     elif data.get("health_score") is None or data.get("overall_verdict") == "insufficient_data":
         logger.warning("LLM report has no usable score; returning rules-only report")
         return rules_only_report(rules_label)
+
+    # Optional section: a malformed one is dropped rather than losing the whole report
+    try:
+        CompanyHealthIntelligence.model_validate(data.get("company_intelligence"))
+    except ValidationError:
+        data["company_intelligence"] = None
 
     try:
         return with_allergens(RiskReport(**data))
