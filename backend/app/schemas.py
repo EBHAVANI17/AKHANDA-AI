@@ -47,12 +47,12 @@ class VisionSegment(BaseModel):
         "preservatives_additives",
         "manufacturer_company",
         "fssai_regulatory",
+        "other_text",
     ]
     extracted_text: str
-    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
-    bbox_norm: list[float] = Field(
-        default_factory=lambda: [0.05, 0.05, 0.95, 0.3],
-        description="Normalized [x1, y1, x2, y2] in 0..1 range for Vision AI Studio overlay",
+    bbox_norm: Optional[list[float]] = Field(
+        default=None,
+        description="Normalized [x1, y1, x2, y2] measured by OCR; None when OCR gave no usable box",
     )
 
 
@@ -122,8 +122,10 @@ class EvidenceCitation(BaseModel):
 
 class RiskReport(BaseModel):
     llm_provider_used: str = "sarvam"
-    overall_verdict: Literal["safe", "moderate_caution", "avoid_regularly", "high_risk"]
-    health_score: int = Field(ge=0, le=100)
+    overall_verdict: Literal["safe", "moderate_caution", "avoid_regularly", "high_risk", "insufficient_data"]
+    health_score: Optional[int] = Field(
+        default=None, ge=0, le=100, description="None when the label data is too incomplete to score"
+    )
     data_completeness_pct: int = Field(default=100, ge=0, le=100)
     missing_nutrition_fields: list[str] = Field(default_factory=list)
     evidence_citations: list[EvidenceCitation] = Field(default_factory=list)

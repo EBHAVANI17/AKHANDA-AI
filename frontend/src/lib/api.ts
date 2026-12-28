@@ -49,10 +49,10 @@ export interface VisionSegment {
     | "ingredients_list"
     | "preservatives_additives"
     | "manufacturer_company"
-    | "fssai_regulatory";
+    | "fssai_regulatory"
+    | "other_text";
   extracted_text: string;
-  confidence: number;
-  bbox_norm: number[];
+  bbox_norm?: number[] | null;
 }
 
 export interface ProductData {
@@ -104,8 +104,8 @@ export interface CompanyHealthIntelligence {
 
 export interface RiskReport {
   llm_provider_used: string;
-  overall_verdict: "safe" | "moderate_caution" | "avoid_regularly" | "high_risk";
-  health_score: number;
+  overall_verdict: "safe" | "moderate_caution" | "avoid_regularly" | "high_risk" | "insufficient_data";
+  health_score: number | null;
   data_completeness_pct?: number;
   missing_nutrition_fields?: string[];
   evidence_disclaimer?: string;

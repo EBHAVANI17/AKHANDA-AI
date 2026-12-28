@@ -12,6 +12,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 _TEST_TMPDIR = tempfile.TemporaryDirectory()
 os.environ["AKHANDA_SQLITE_PATH"] = str(Path(_TEST_TMPDIR.name) / "test_akhanda.db")
 
+# Tests must never reach live services, even when backend/.env or .env.local hold real keys
+for _key in (
+    "DATABASE_URL",
+    "SARVAM_API_KEY",
+    "GROQ_API_KEY",
+    "OPENROUTER_API_KEY",
+    "NEON_AI_GATEWAY_TOKEN",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+):
+    os.environ[_key] = ""
+
 from fastapi.testclient import TestClient
 from app.main import app
 from datetime import date
@@ -232,6 +244,131 @@ class TestAkhandaPipeline(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0]["flag_wrong_label"])
         self.assertEqual(rows[0]["rating"], 5)
+
+    # --- Phase 0 regressions -------------------------------------------------
+
+    FULL_NUTRITION = {
+        "energy_kcal": 400, "carbohydrates_g": 60, "sugars_g": 2, "protein_g": 8,
+        "fat_g": 5, "saturated_fat_g": 1, "sodium_mg": 100,
+    }
+
+    def _codes(self, text: str) -> set[str]:
+        product = ProductData(source="sarvam_vision", ingredients_text=text)
+        flags, _, _ = evaluate_deterministic_rules(product, UserProfile())
+        return {(f.code or "").split(" / ")[0] for f in flags}
+
+    def _analyze(self, product: dict, llm: AsyncMock, language: str = "en-IN") -> dict:
+        with patch("app.services.risk_analyzer.call_chat_completion", new=llm):
+            resp = self.client.post(
+                "/api/analyze/manual",
+                json={"product": {"source": "sarvam_vision", **product}, "profile": {"language": language}},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        return resp.json()["report"]
+
+    def test_additive_codes_ignore_weights_but_keep_real_lists(self) -> None:
+        for text in (
+            "Oats (500 g), Almonds (150 g)", "Per serve 150 ml, whole 500 g", "Vitamin E 500 mg",
+            "Caffeine-free drink (8.1 mg/100 g)", "Nuts (150g, 330 ml)",
+        ):
+            self.assertEqual(self._codes(text), set(), text)
+        self.assertEqual(self._codes("Emulsifiers (Soy Lecithin, 476)"), {"INS 322", "INS 476"})
+        self.assertEqual(self._codes("Colours (122,110, 133&102)"), {"INS 110", "INS 102"})
+        self.assertEqual(self._codes("Raising agents [503(ii), 500 ii]"), {"INS 503", "INS 500"})
+        self.assertEqual(self._codes("RAISING AGENTS (503&5000TH 100ISED SALT AND EMULSIFIERS (322,471)"), {"INS 503", "INS 322", "INS 471"})
+        self.assertEqual(self._codes("Colour (150 d), E-330, INS 412"), {"INS 150c/150d", "INS 330", "INS 412"})
+
+    def test_negated_ingredients_are_not_flagged(self) -> None:
+        profile = UserProfile(sensitivities=["sugar", "msg", "palm oil"])
+
+        def warnings_for(text: str) -> list[str]:
+            flags, warnings, _ = evaluate_deterministic_rules(
+                ProductData(source="sarvam_vision", ingredients_text=text), profile
+            )
+            return [f.name for f in flags] + warnings
+
+        self.assertEqual(
+            warnings_for("Non-hydrogenated oil, no added sugar, caffeine free, no palm oil, no MSG, free from aspartame"), []
+        )
+        # A claim on the front must not hide the real ingredient later in the text
+        self.assertTrue(any("palm oil" in w.lower() for w in warnings_for("No palm oil claim. Ingredients: palm oil")))
+        self.assertTrue(any("sugar" in w.lower() for w in warnings_for("No preservatives, sugar, salt")))
+
+    def test_unread_label_is_not_scored_and_skips_llm(self) -> None:
+        llm = AsyncMock()
+        for language in ("en-IN", "hi-IN", "te-IN"):
+            report = self._analyze({"ingredients_text": ""}, llm, language)
+            self.assertEqual(report["overall_verdict"], "insufficient_data")
+            self.assertIsNone(report["health_score"])
+            self.assertNotIn("Clean minimal", " ".join(report["diet_pros"]))
+        llm.assert_not_called()
+
+    def test_llm_cannot_call_an_incomplete_label_safe(self) -> None:
+        reply = json.dumps({
+            "overall_verdict": "safe", "health_score": 95, "executive_summary": "Fine.",
+            "diet_pros": ["Clean label"], "macro_breakdown_notes": "", "skin_and_hormonal_impact": "",
+            "future_health_risks": "", "addiction_and_gut_microbiome_impact": "", "voice_summary_script": "Fine.",
+        })
+        report = self._analyze({"ingredients_text": "Sugar, Colour (102)"}, AsyncMock(return_value=(reply, "x")))
+        self.assertEqual(report["overall_verdict"], "insufficient_data")
+        self.assertIsNone(report["health_score"])
+        self.assertNotIn("Clean label", report["diet_pros"])
+        self.assertEqual(report["preservatives_and_additives"][0]["code"], "INS 102 / E102")
+
+    def test_llm_failures_return_rules_only_report(self) -> None:
+        product = {"ingredients_text": "Oats, Colour (102)", "nutrition": self.FULL_NUTRITION}
+        bad_shape = json.dumps({"overall_verdict": "great", "health_score": 900, "preservatives_and_additives": ["x"]})
+        for llm in (
+            AsyncMock(side_effect=RuntimeError("all providers failed")),
+            AsyncMock(return_value=("not json", "x")),
+            AsyncMock(return_value=(bad_shape, "x")),
+        ):
+            report = self._analyze(product, llm)
+            self.assertTrue(report["llm_provider_used"].startswith("rule_engine_v"))
+            self.assertEqual(report["health_score"], 83)
+            self.assertEqual(len(report["preservatives_and_additives"]), 1)
+
+        expired = self._analyze({**product, "expiry_date": "01/01/2020"}, AsyncMock(side_effect=RuntimeError("down")))
+        self.assertEqual(expired["overall_verdict"], "high_risk")
+
+    def test_additives_are_printed_on_label_and_deduplicated(self) -> None:
+        from app.services.sarvam_vision import _printed_additives
+
+        self.assertEqual(_printed_additives(["INS 211", "INS 102", None], "Colour (INS 102)"), ["INS 102"])
+        reply = json.dumps({
+            "overall_verdict": "safe", "health_score": 80, "executive_summary": "", "macro_breakdown_notes": "",
+            "skin_and_hormonal_impact": "", "future_health_risks": "", "addiction_and_gut_microbiome_impact": "",
+            "voice_summary_script": "",
+            "preservatives_and_additives": [{"name": "Tartrazine", "code": "INS 102", "risk_level": "high", "effect_summary": ""}],
+        })
+        report = self._analyze(
+            {"ingredients_text": "Oats, Colour (102)", "nutrition": self.FULL_NUTRITION}, AsyncMock(return_value=(reply, "x"))
+        )
+        self.assertEqual(len(report["preservatives_and_additives"]), 1)
+
+    def test_vision_segments_use_ocr_boxes_and_survive_llm_failure(self) -> None:
+        import asyncio
+        from types import SimpleNamespace as NS
+        from unittest.mock import MagicMock
+        from app.services.sarvam_vision import parse_label_image
+
+        blocks = [
+            NS(text="Ingredients: Sugar, Colour (102)", layout_tag="paragraph", bbox_norm=[0.1, 0.2, 0.6, 0.4]),
+            NS(text="<table><tr><td>Energy</td><td>Protein</td></tr></table>", layout_tag="table", bbox_norm=[0, 0, 5, 5]),
+        ]
+        client = MagicMock()
+        client.doc_ai.parse.return_value = NS(job_id="j", run_id="r")
+        client.doc_ai.get_status.return_value = NS(status="completed")
+        client.doc_ai.get_results.return_value = NS(documents=[NS(pages=[NS(blocks=blocks)])])
+        with (
+            patch("app.services.sarvam_vision._get_sarvam_client", return_value=client),
+            patch("app.services.sarvam_vision.call_chat_completion", new=AsyncMock(side_effect=RuntimeError("down"))),
+        ):
+            product = asyncio.run(parse_label_image(b"img", "label.jpg"))
+        self.assertEqual([s.category for s in product.vision_segments], ["ingredients_list", "nutrition_table"])
+        self.assertEqual(product.vision_segments[0].bbox_norm, [0.1, 0.2, 0.6, 0.4])
+        self.assertIsNone(product.vision_segments[1].bbox_norm)
+        self.assertIn("Colour (102)", product.ingredients_text)
 
 
 if __name__ == "__main__":

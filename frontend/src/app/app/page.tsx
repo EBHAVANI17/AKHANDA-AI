@@ -72,6 +72,7 @@ const VERDICT_STYLES: Record<string, string> = {
   moderate_caution: "bg-amber-500/15 text-amber-300 border-amber-500/40",
   avoid_regularly: "bg-orange-500/15 text-orange-300 border-orange-500/40",
   high_risk: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+  insufficient_data: "bg-slate-500/15 text-slate-300 border-slate-500/40",
 };
 
 export default function ScannerAppPage() {
@@ -480,7 +481,7 @@ export default function ScannerAppPage() {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <div className="text-xs text-slate-400">Health Score</div>
-                      <div className="text-2xl font-bold text-white">{result.report.health_score}/100</div>
+                      <div className="text-2xl font-bold text-white">{result.report.health_score === null ? "Not scored" : `${result.report.health_score}/100`}</div>
                     </div>
                     <span
                       className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${

@@ -1,14 +1,76 @@
 import io
 import json
+import logging
 import re
 import time
 from typing import Any
 from PIL import Image
+from pydantic import ValidationError
 from sarvamai import SarvamAI
 
 from app.config import settings
 from app.schemas import LLMProvider, NutritionFacts, ProductData, VisionSegment
 from app.services.llm_client import call_chat_completion
+
+logger = logging.getLogger(__name__)
+
+_SEGMENT_RULES: list[tuple[str, str, str]] = [
+    ("ingredients_list", "Ingredients", r"\bingredients?\b"),
+    ("nutrition_table", "Nutrition", r"\bnutrition|\benergy\b.*\bprotein\b|\bprotein\b.*\benergy\b"),
+    ("fssai_regulatory", "FSSAI / Licence", r"\bfssai\b|\blic(?:ense|ence)?\.?\s*no"),
+    ("manufacturer_company", "Manufacturer", r"\b(?:manufactured|marketed|packed|mfd|mktd)\b\.?\s*(?:&|and|by|for)"),
+    ("preservatives_additives", "Additives", r"\b(?:ins|e)\s*-?\d{3}|\bpreservative|\bemulsifier|\bpermitted\b"),
+]
+
+
+def _valid_bbox(raw: Any) -> list[float] | None:
+    try:
+        x1, y1, x2, y2 = (float(v) for v in raw)
+    except (TypeError, ValueError):
+        return None
+    return [x1, y1, x2, y2] if 0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1 else None
+
+
+def _block_to_segment(block: Any) -> VisionSegment | None:
+    """Builds a segment from what OCR measured; only the category is inferred, from the block's text."""
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", getattr(block, "text", None) or "")).strip()
+    if not text:
+        return None
+    tag = (getattr(block, "layout_tag", None) or "").lower()
+    category, label = next(
+        ((cat, lbl) for cat, lbl, pattern in _SEGMENT_RULES if re.search(pattern, text, re.IGNORECASE)),
+        ("product_header", "Heading") if "title" in tag or "header" in tag else ("other_text", "Other text"),
+    )
+    return VisionSegment(
+        label=label,
+        category=category,  # type: ignore[arg-type]
+        extracted_text=text[:600],
+        bbox_norm=_valid_bbox(getattr(block, "bbox_norm", None)),
+    )
+
+
+def _printed_additives(tags: Any, ocr_text: str) -> list[str]:
+    """Drops additive codes the LLM returned that are not printed on the label."""
+    printed = set(re.findall(r"(?<!\d)\d{3,4}(?!\d)", ocr_text))
+    kept = []
+    for tag in tags if isinstance(tags, list) else []:
+        number = re.search(r"\d{3,4}", str(tag))
+        if number and number.group(0) in printed:
+            kept.append(str(tag))
+    return kept
+
+
+def _clean_nutrition(raw: Any) -> NutritionFacts:
+    """Keeps each valid field; one malformed value must not discard the rest."""
+    values: dict[str, Any] = {}
+    for key in NutritionFacts.model_fields:
+        value = raw.get(key) if isinstance(raw, dict) else None
+        try:
+            NutritionFacts(**{key: value})
+        except ValidationError:
+            continue
+        values[key] = value
+    return NutritionFacts(**values)
 
 
 def _get_sarvam_client() -> SarvamAI:
@@ -44,11 +106,13 @@ async def parse_label_image(
     1. Uses Sarvam Vision (doc_ai.parse) to OCR the packaged food label image.
        Automatically falls back to in-memory PDF wrapping via Pillow if raw image upload is rejected.
     2. Uses the selected LLM (Sarvam 105B or free open-source Groq/Ollama/OpenRouter)
-       to structure NutritionFacts, manufacturer/FSSAI info, and Vision AI Studio segments.
+       to structure NutritionFacts, and manufacturer/FSSAI info.
+    Vision AI Studio segments come straight from the OCR blocks, never from the LLM.
     """
     client = _get_sarvam_client()
 
     ocr_result: Any = None
+    vision_segments: list[VisionSegment] = []
     try:
         file_obj = io.BytesIO(image_bytes)
         file_obj.name = filename or "label.jpg"
@@ -93,13 +157,16 @@ async def parse_label_image(
                     txt = (getattr(blk, "text", None) or "").strip()
                     if txt:
                         block_texts.append(txt)
+                    segment = _block_to_segment(blk)
+                    if segment:
+                        vision_segments.append(segment)
         raw_text = "\n\n".join(block_texts)
     elif isinstance(ocr_result, dict):
         raw_text = ocr_result.get("content") or ocr_result.get("markdown") or json.dumps(ocr_result)
     else:
         raw_text = str(ocr_result)
 
-    extraction_prompt = f"""Extract structured packaged food label data AND label-region segmentation from the OCR text below.
+    extraction_prompt = f"""Extract structured packaged food label data from the OCR text below.
 If this is a small ₹1-₹5 pack with only ingredients and no nutrition table, leave nutrition fields as null.
 
 Return ONLY valid JSON matching this schema:
@@ -112,7 +179,7 @@ Return ONLY valid JSON matching this schema:
   "expiry_date": "string or null (printed Use By / Best Before date e.g. 07/04/2027)",
   "fssai_license": "string or null (14-digit FSSAI Lic. No. if present)",
   "ingredients_text": "string",
-  "additives_tags": ["INS 211", "INS 476"],
+  "additives_tags": ["INS <number>" for each additive code printed in the OCR text, else an empty list],
   "nutrition": {{
     "energy_kcal": number or null,
     "carbohydrates_g": number or null,
@@ -124,41 +191,27 @@ Return ONLY valid JSON matching this schema:
     "sodium_mg": number or null,
     "fiber_g": number or null,
     "serving_size": "string or null"
-  }},
-  "vision_segments": [
-    {{
-      "label": "Short region title (e.g. Ingredients List)",
-      "category": "product_header" | "nutrition_table" | "ingredients_list" | "preservatives_additives" | "manufacturer_company" | "fssai_regulatory",
-      "extracted_text": "Exact snippet from that section",
-      "confidence": 0.92,
-      "bbox_norm": [0.05, 0.1, 0.95, 0.35]
-    }}
-  ]
+  }}
 }}
 
 OCR Text:
 {raw_text[:6500]}
 """
 
-    raw_struct, _ = await call_chat_completion(
-        provider=llm_provider,
-        system_prompt="You are a precise food-label parser and document segmenter. Output only valid JSON.",
-        user_prompt=extraction_prompt,
-        temperature=0.1,
-        max_tokens=3000,
-        json_mode=True,
-    )
-
-    parsed = _extract_json_block(raw_struct)
-    nutrition_raw = parsed.get("nutrition") or {}
-    segments_raw = parsed.get("vision_segments") or []
-
-    vision_segments: list[VisionSegment] = []
-    for seg in segments_raw:
-        try:
-            vision_segments.append(VisionSegment(**seg))
-        except Exception:
-            continue
+    try:
+        raw_struct, _ = await call_chat_completion(
+            provider=llm_provider,
+            system_prompt="You are a precise food-label parser. Output only valid JSON.",
+            user_prompt=extraction_prompt,
+            temperature=0.1,
+            max_tokens=3000,
+            json_mode=True,
+        )
+        parsed = _extract_json_block(raw_struct)
+    except RuntimeError as exc:
+        # The rule engine can still check the raw OCR text for additives.
+        logger.warning("Label structuring failed on every LLM provider; using raw OCR text: %s", exc)
+        parsed = {}
 
     return ProductData(
         source="sarvam_vision",
@@ -170,13 +223,11 @@ OCR Text:
         mfg_date=parsed.get("mfg_date"),
         expiry_date=parsed.get("expiry_date"),
         fssai_license=parsed.get("fssai_license"),
-        ingredients_text=parsed.get("ingredients_text") or raw_text[:1000],
-        additives_tags=parsed.get("additives_tags") or [],
-        nutrition=NutritionFacts(**{
-            k: nutrition_raw.get(k)
-            for k in NutritionFacts.model_fields.keys()
-            if k in nutrition_raw
-        }),
+        # No structuring at all -> scan the raw OCR text. Structured but no ingredients -> leave empty,
+        # so the report says the ingredients list was not read.
+        ingredients_text=(parsed.get("ingredients_text") or "") if parsed else raw_text[:4000],
+        additives_tags=_printed_additives(parsed.get("additives_tags"), raw_text),
+        nutrition=_clean_nutrition(parsed.get("nutrition")),
         raw_ocr_text=raw_text,
         vision_segments=vision_segments,
     )

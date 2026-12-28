@@ -11,6 +11,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   preservatives_additives: "border-rose-400 bg-rose-400/15 text-rose-200",
   manufacturer_company: "border-violet-400 bg-violet-400/15 text-violet-200",
   fssai_regulatory: "border-teal-400 bg-teal-400/15 text-teal-200",
+  other_text: "border-slate-500 bg-slate-500/10 text-slate-300",
 };
 
 interface VisionStudioProps {
@@ -69,7 +70,7 @@ export function VisionStudio({ imagePreviewUrl, product, report, onReanalyze }: 
               Vision AI Studio — Label Segmentation &amp; Extraction
             </h3>
             <p className="text-xs text-slate-400">
-              Inspect detected label regions, confidence scores, raw OCR output, and deterministic rule hits.
+              Inspect detected label regions, raw OCR output, and deterministic rule hits.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -97,11 +98,12 @@ export function VisionStudio({ imagePreviewUrl, product, report, onReanalyze }: 
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={imagePreviewUrl} alt="Uploaded food label" className="h-auto w-full object-contain" />
                 {segments.map((seg, idx) => {
-                  const [x1 = 0.05, y1 = 0.05, x2 = 0.95, y2 = 0.25] = seg.bbox_norm || [];
-                  const left = `${Math.max(0, Math.min(95, x1 * 100))}%`;
-                  const top = `${Math.max(0, Math.min(95, y1 * 100))}%`;
-                  const width = `${Math.max(5, Math.min(100, (x2 - x1) * 100))}%`;
-                  const height = `${Math.max(5, Math.min(100, (y2 - y1) * 100))}%`;
+                  if (seg.bbox_norm?.length !== 4) return null;
+                  const [x1, y1, x2, y2] = seg.bbox_norm;
+                  const left = `${x1 * 100}%`;
+                  const top = `${y1 * 100}%`;
+                  const width = `${(x2 - x1) * 100}%`;
+                  const height = `${(y2 - y1) * 100}%`;
                   const isSelected = selectedIndex === idx;
                   const style = CATEGORY_COLORS[seg.category] || CATEGORY_COLORS.ingredients_list;
 
@@ -116,7 +118,7 @@ export function VisionStudio({ imagePreviewUrl, product, report, onReanalyze }: 
                       }`}
                     >
                       <span className="inline-block rounded-br bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-semibold">
-                        {seg.label} ({Math.round(seg.confidence * 100)}%)
+                        {seg.label}
                       </span>
                     </button>
                   );
@@ -148,9 +150,7 @@ export function VisionStudio({ imagePreviewUrl, product, report, onReanalyze }: 
                       <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${style}`}>
                         {seg.category.replaceAll("_", " ").toUpperCase()}
                       </span>
-                      <span className="text-[11px] text-slate-400">
-                        Conf: {Math.round(seg.confidence * 100)}%
-                      </span>
+                      {!seg.bbox_norm && <span className="text-[11px] text-slate-400">No position</span>}
                     </div>
                     <div className="text-xs font-semibold text-white">{seg.label}</div>
                     <p className="mt-1 text-xs text-slate-300">{seg.extracted_text}</p>
