@@ -309,13 +309,13 @@ export default function ScannerAppPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-400">
-              Personal Sensitivities (comma-separated)
+              Allergies &amp; Sensitivities (comma-separated)
             </label>
             <input
               type="text"
               value={sensitivitiesText}
               onChange={(e) => setSensitivitiesText(e.target.value)}
-              placeholder="e.g. potato, palm oil, INS 211"
+              placeholder="e.g. peanut, milk, palm oil, INS 211"
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
             />
           </div>
@@ -493,7 +493,27 @@ export default function ScannerAppPage() {
                   </div>
                 </div>
 
+                {(result.report.allergen_alerts?.length ?? 0) > 0 && (
+                  <div
+                    role="alert"
+                    className="mb-3 flex items-start gap-2 rounded-xl border border-rose-500/60 bg-rose-500/15 p-3 text-sm text-rose-100"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                    <div>
+                      <strong>Allergy warning</strong>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
+                        {result.report.allergen_alerts?.map((alert) => <li key={alert}>{alert}</li>)}
+                      </ul>
+                    </div>
+                  </div>
+                )}
                 <p className="mb-3 text-sm leading-relaxed text-slate-200">{result.report.executive_summary}</p>
+                {(result.report.allergens_not_found?.length ?? 0) > 0 && (
+                  <p className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                    Not found in the text we could read: <strong>{result.report.allergens_not_found?.join(", ")}</strong>.
+                    This does not mean the product is free of it. Always check the allergen statement on the pack.
+                  </p>
+                )}
                 {result.product.source === "open_food_facts" &&
                   (!result.product.ingredients_text.trim() ||
                     (result.report.data_completeness_pct ?? 100) < 60) && (

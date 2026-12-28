@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.schemas import ProductData, RiskReport, UserProfile
+from app.services.allergens import match_allergens
 from app.services.evidence_kb import retrieve_relevant_evidence
 from app.services.llm_client import call_chat_completion
 from app.services.rule_engine import (
@@ -44,6 +45,11 @@ INSUFFICIENT_VOICE = {
     "hi-IN": "इस उत्पाद को स्कोर देने के लिए लेबल पर पर्याप्त जानकारी नहीं मिली। कृपया सामग्री सूची और पोषण तालिका को साफ़ स्कैन करें।",
     "te-IN": "ఈ ఉత్పత్తికి స్కోర్ ఇవ్వడానికి లేబుల్ సమాచారం సరిపోలేదు. దయచేసి పదార్థాల జాబితా, పోషకాల పట్టికను స్పష్టంగా స్కాన్ చేయండి.",
 }
+ALLERGEN_VOICE = {
+    "en-IN": "Allergy warning: this pack mentions {terms}. Do not eat it if you are allergic.",
+    "hi-IN": "एलर्जी चेतावनी: इस पैक पर {terms} का उल्लेख है। अगर आपको इससे एलर्जी है तो इसे न खाएँ।",
+    "te-IN": "అలర్జీ హెచ్చరిక: ఈ ప్యాక్‌పై {terms} ప్రస్తావన ఉంది. మీకు దీని అలర్జీ ఉంటే తినకండి.",
+}
 DEGRADED_VOICE = {
     "en-IN": "The detailed explanation is not available right now. The health score is {score} out of 100, based on our label rules. Please read the warnings on screen.",
     "hi-IN": "विस्तृत जानकारी अभी उपलब्ध नहीं है। हमारे लेबल नियमों के अनुसार हेल्थ स्कोर 100 में से {score} है। कृपया स्क्रीन पर दी गई चेतावनियाँ पढ़ें।",
@@ -72,6 +78,22 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
     baseline_score = max(10, 95 - penalty)
     completeness_pct, missing_fields = nutrition_completeness(product)
     insufficient = is_product_incomplete(product)
+    allergen_matches, allergens_not_found = match_allergens(product, profile)
+
+    def with_allergens(report: RiskReport) -> RiskReport:
+        """Applied to every report, so no LLM reply can soften or hide an allergen match."""
+        report.allergens_not_found = allergens_not_found
+        report.allergen_alerts = [
+            f"{m.sensitivity}: label mentions \"{m.found_term}\" (…{m.context}…)" for m in allergen_matches
+        ]
+        if allergen_matches:
+            terms = ", ".join(dict.fromkeys(m.found_term for m in allergen_matches))
+            report.overall_verdict = "high_risk"
+            report.executive_summary = f"Allergy warning: this pack mentions {terms}. {report.executive_summary}"
+            report.voice_summary_script = (
+                f"{ALLERGEN_VOICE[profile.language].format(terms=terms)} {report.voice_summary_script}"
+            )
+        return report
 
     def rules_only_report(provider_label: str) -> RiskReport:
         """Report built without any LLM text, for missing label data or failed providers."""
@@ -86,7 +108,7 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
             voice = DEGRADED_VOICE[profile.language].format(score=baseline_score)
             if expired:
                 summary = f"{origin_info.freshness_note} {summary}"
-        return RiskReport(
+        return with_allergens(RiskReport(
             llm_provider_used=provider_label,
             overall_verdict=verdict,  # type: ignore[arg-type]
             health_score=score,
@@ -106,7 +128,7 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
             addiction_and_gut_microbiome_impact=unavailable,
             personalized_recommendations=["Scan the back nutrition & ingredients label clearly."] if insufficient else [],
             voice_summary_script=voice,
-        )
+        ))
 
     rules_label = f"rule_engine_v{RULE_ENGINE_VERSION}"
     if not product.ingredients_text.strip() and insufficient and len(missing_fields) > 3:
@@ -135,6 +157,7 @@ Product Data:
 - FSSAI License: {product.fssai_license or "Not extracted"} ({origin_info.fssai_license_decoded or "region unknown"})
 - Source: {product.source}
 - Ingredients: {product.ingredients_text or "Not listed (partial label)"}
+- Allergen Statement: {product.allergen_statement or "Not extracted"}
 - Additives/Preservatives: {", ".join(product.additives_tags) if product.additives_tags else "None detected"}
 - Nutrition (per 100g or serving): {product.nutrition.model_dump_json()}
 
@@ -186,7 +209,8 @@ Return ONLY valid JSON matching this exact structure:
         "CRITICAL SAFETY RULES: "
         "1. Never invent or guess missing nutrition numbers—if a field is null, state that it was not provided. "
         "2. Do NOT diagnose PCOS, acne, or any medical condition; frame skin/hormonal/future notes as evidence-based associations and considerations. "
-        "3. Never fabricate fake lawsuit numbers or regulatory cases; if uncertain, say so clearly. "
+        "3. Never say a product is free of an allergen or safe for an allergy; at most say it was not found in the text read. "
+        "4. Never fabricate fake lawsuit numbers or regulatory cases; if uncertain, say so clearly. "
         "Return strictly valid JSON."
     )
 
@@ -254,7 +278,7 @@ Return ONLY valid JSON matching this exact structure:
         return rules_only_report(rules_label)
 
     try:
-        return RiskReport(**data)
+        return with_allergens(RiskReport(**data))
     except ValidationError as exc:
         # Log field names only: the full error text would include the user's health report
         fields = [".".join(map(str, e["loc"])) for e in exc.errors()]
