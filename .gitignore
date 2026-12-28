@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local databases, uploads & runtime traces (never commit PII or raw local DBs)
+backend/data/akhanda.db
+backend/data/*.sqlite*
+backend/data/*.db-wal
+backend/data/*.db-shm
+backend/data/collected_images/
+backend/data/traces.jsonl
+dataset/external_images/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.env.local
+
+# Eval / local test data
+*.wav
+*.mp3
+eval_results.json

@@ -1,0 +1,49 @@
+{
+  "rule_engine_version": "2.3.0",
+  "total_products_analyzed": 50,
+  "avg_baseline_health_score": 47.62,
+  "avg_nutrition_completeness_pct": 91.43,
+  "total_rule_warnings_triggered": 196,
+  "top_10_detected_additives": [
+    [
+      "INS 330 / E330",
+      18
+    ],
+    [
+      "INS 500 / E500",
+      12
+    ],
+    [
+      "INS 150c/150d",
+      9
+    ],
+    [
+      "INS 503 / E503",
+      9
+    ],
+    [
+      "INS 322 / E322",
+      8
+    ],
+    [
+      "INS 627 / E627",
+      7
+    ],
+    [
+      "INS 631 / E631",
+      7
+    ],
+    [
+      "INS 551 / E551",
+      6
+    ],
+    [
+      "INS 211 / E211",
+      5
+    ],
+    [
+      "INS 471 / E471",
+      4
+    ]
+  ]
+}

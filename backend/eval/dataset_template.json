@@ -1,0 +1,19 @@
+[
+  {
+    "id": "pack_01",
+    "name": "Example ₹5 Chocolate Bar",
+    "price_inr": 5,
+    "barcode": "8901234567890",
+    "image_path": "eval/images/pack_01_back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "skin_acne_sensitive"],
+      "sensitivities": ["refined sugar", "palm oil"],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": true,
+      "expected_additives": ["INS 322", "INS 476"],
+      "sugars_g_per_100g": 48.0
+    }
+  }
+]

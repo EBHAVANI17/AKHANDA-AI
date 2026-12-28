@@ -1,0 +1,252 @@
+[
+  {
+    "product_id": "AKH001",
+    "product_name": "Bingo! Mad Angles Achaari Masti",
+    "brand": "Bingo! (ITC Limited)",
+    "price_inr": 20,
+    "net_weight": "56 g",
+    "barcode": "8901725013684",
+    "images": {
+      "front": "raw/AKH001/front.jpg",
+      "back": "raw/AKH001/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [
+        "Cereals and Pulses Mix (Rice Grits, Degermed Corn Grits, Bengal Gram Grits, Pea Grits)",
+        "Edible Vegetable Oil (Refined Palmolein / Refined Rice Bran Oil)",
+        "Seasoning (Sugar, Spices and Condiments, Iodized Salt, Hydrolyzed Vegetable Protein)",
+        "Acidity Regulators (Citric Acid, Malic Acid, Tartaric Acid)",
+        "Flavour Enhancers (508, 635)"
+      ],
+      "allergens": ["Soy", "May contain Milk, Wheat, Barley"],
+      "expected_additives": ["INS 508", "INS 635", "INS 330"],
+      "nutrition_per_100g": {
+        "energy_kcal": 526,
+        "protein_g": 5.6,
+        "carbohydrates_g": 61.2,
+        "sugars_g": 6.0,
+        "added_sugars_g": 5.2,
+        "fat_g": 29.5,
+        "saturated_fat_g": 13.8,
+        "sodium_mg": 758.8
+      },
+      "fssai_license": null
+    },
+    "verification_status": "verified"
+  },
+  {
+    "product_id": "AKH002",
+    "product_name": "Nandini Special Toned Milk",
+    "brand": "Nandini (KMF Mother Dairy)",
+    "price_inr": 16,
+    "net_weight": "200 ml",
+    "barcode": "8906036674739",
+    "images": {
+      "front": "raw/AKH002/front.jpg",
+      "back": "raw/AKH002/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": ["Milk Solids", "Vitamin A", "Vitamin D"],
+      "allergens": ["Milk"],
+      "expected_additives": [],
+      "nutrition_per_100ml": {
+        "energy_kcal": 71,
+        "carbohydrates_g": 5.1,
+        "sugars_g": 5.1,
+        "added_sugars_g": 0.0,
+        "fat_g": 4.1,
+        "saturated_fat_g": 2.7,
+        "protein_g": 3.5,
+        "sodium_mg": 50.0
+      },
+      "fssai_license": "10012043000211"
+    },
+    "verification_status": "verified"
+  },
+  {
+    "product_id": "AKH003",
+    "product_name": "Knorr Manchow Veg Cup a Soup",
+    "brand": "Knorr (Hindustan Unilever Ltd)",
+    "price_inr": 10,
+    "net_weight": "11 g",
+    "barcode": "8909106098640",
+    "images": {
+      "front": "raw/AKH003/front.jpg",
+      "back": "raw/AKH003/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [
+        "Potato Starch",
+        "Maltodextrin",
+        "Sugar",
+        "Iodised Salt",
+        "Hydrolyzed Vegetable Protein",
+        "Dehydrated Vegetables",
+        "Hydrogenated Palm Oil",
+        "Thickeners (415, 412)",
+        "Natural Colour (150d)",
+        "Acidity Regulator (330)",
+        "Anti Caking Agent (551)",
+        "Flavour Enhancers (627, 631)"
+      ],
+      "allergens": ["Soya", "May contain Wheat, Milk, Mustard, Celery, Nuts"],
+      "expected_additives": ["INS 415", "INS 412", "INS 150D", "INS 330", "INS 551", "INS 627", "INS 631"],
+      "nutrition_per_serve_11g": {
+        "energy_kcal": 36,
+        "protein_g": 0.5,
+        "carbohydrates_g": 7.8,
+        "sugars_g": 1.9,
+        "added_sugars_g": 1.7,
+        "fat_g": 0.3,
+        "saturated_fat_g": 0.2,
+        "sodium_mg": 589.0,
+        "fiber_g": 0.4
+      },
+      "fssai_license": "10013022001897"
+    },
+    "verification_status": "verified"
+  },
+  {
+    "product_id": "AKH004",
+    "product_name": "Yoga Bar 26% High Protein Oats Dark Chocolate",
+    "brand": "Yoga Bar (Sproutlife Foods Pvt. Ltd.)",
+    "price_inr": 200,
+    "net_weight": "250 g",
+    "barcode": "8904335606055",
+    "images": {
+      "front": "raw/AKH004/front.jpg",
+      "back": "raw/AKH004/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [
+        "Instant Oats (33%)",
+        "Protein Source Blend (28.6%) (Textured Soy Protein Flakes, Whey Powder)",
+        "Fructo Oligosaccharides",
+        "Dehydrated Fruits, Nuts & Seeds (10%)",
+        "Cocoa Powder (7%)",
+        "Jowar Flakes",
+        "Natural Flavours",
+        "Rice Bran Oil",
+        "Himalayan Pink Salt",
+        "Sweetener (Steviol Glycosides)",
+        "Probiotics (Bacillus Coagulans SNZ 1969)"
+      ],
+      "allergens": ["Oats", "Soy", "Nuts", "Milk"],
+      "expected_additives": ["INS 960"],
+      "nutrition_per_100g": {
+        "energy_kcal": 364,
+        "protein_g": 26.0,
+        "carbohydrates_g": 57.3,
+        "sugars_g": 15.9,
+        "added_sugars_g": 0.0,
+        "fiber_g": 11.1,
+        "fat_g": 5.9,
+        "saturated_fat_g": 1.3,
+        "sodium_mg": 130.4
+      },
+      "fssai_license": "11222999000656"
+    },
+    "verification_status": "verified"
+  },
+  {
+    "product_id": "AKH005",
+    "product_name": "iD Instant Filter Coffee Liquid Strong",
+    "brand": "iD Fresh Food (India) Pvt. Ltd.",
+    "price_inr": 54,
+    "net_weight": "5 x 10 ml",
+    "barcode": null,
+    "images": {
+      "front": "raw/AKH005/front.jpg",
+      "back": "raw/AKH005/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [],
+      "allergens": [],
+      "expected_additives": [],
+      "nutrition_per_100g": {},
+      "fssai_license": "10021043000120"
+    },
+    "verification_status": "partial_label_back_missing_ingredients"
+  },
+  {
+    "product_id": "AKH006",
+    "product_name": "Unibic Swaadesi Bakerywala Kaju Biskut",
+    "brand": "Unibic (Unibic Foods India Private Limited)",
+    "price_inr": 240,
+    "net_weight": "200 g",
+    "barcode": "8906188960636",
+    "images": {
+      "front": "raw/AKH006/front.jpg",
+      "back": "raw/AKH006/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [
+        "Whole Wheat Flour (Atta)",
+        "Edible Vegetable Oil (Rice Bran)",
+        "Sugar",
+        "Cashew Bits (6%)",
+        "Milk Solids",
+        "Custard Powder [Food Colours (INS 102, INS 110, INS 124), Nature Identical Flavouring Substance]",
+        "Leavening Agents (INS 503 ii, INS 500 ii)",
+        "Baking Powder",
+        "Invert Syrup",
+        "Emulsifier (INS 322 from Soy)",
+        "Iodised Salt",
+        "Natural, Nature Identical & Artificial (Vanillin, Milk) Flavouring Substances"
+      ],
+      "allergens": ["Wheat", "Milk", "Soy", "Nut"],
+      "expected_additives": ["INS 102", "INS 110", "INS 124", "INS 322", "INS 500", "INS 503"],
+      "nutrition_per_100g": {
+        "energy_kcal": 535.9,
+        "protein_g": 7.05,
+        "carbohydrates_g": 58.39,
+        "sugars_g": 21.31,
+        "added_sugars_g": 19.72,
+        "fiber_g": 2.34,
+        "fat_g": 30.98,
+        "saturated_fat_g": 7.23,
+        "trans_fat_g": 0.08,
+        "sodium_mg": 79.66
+      },
+      "fssai_license": "11222999000012"
+    },
+    "verification_status": "verified"
+  },
+  {
+    "product_id": "AKH007",
+    "product_name": "Coca-Cola Original Taste",
+    "brand": "Coca-Cola (Hindustan Coca-Cola Beverages Pvt. Ltd.)",
+    "price_inr": 35,
+    "net_weight": "740 ml",
+    "barcode": null,
+    "images": {
+      "front": "raw/AKH007/front.jpg",
+      "back": "raw/AKH007/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [
+        "Carbonated Water",
+        "Sugar",
+        "Acidity Regulator (338)",
+        "Caffeine (8.7 mg/100 g)",
+        "Colour (150d)",
+        "Flavours (Natural Flavouring Substances)"
+      ],
+      "allergens": [],
+      "expected_additives": ["INS 338", "INS 150D"],
+      "nutrition_per_100ml": {
+        "energy_kcal": 44,
+        "carbohydrates_g": 10.9,
+        "sugars_g": 10.6,
+        "added_sugars_g": 10.6,
+        "fat_g": 0.0,
+        "protein_g": 0.0,
+        "sodium_mg": 8.5
+      },
+      "origin_area": "Gurugram-122011, Haryana, India",
+      "fssai_license": "10012011000620",
+      "notes": "Barcode not visible in photos (QR code printed); neck expiry stamp partially blurred."
+    },
+    "verification_status": "verified"
+  }
+]

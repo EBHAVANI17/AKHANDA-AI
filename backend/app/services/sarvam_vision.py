@@ -1,0 +1,156 @@
+import io
+import json
+import re
+from typing import Any
+from PIL import Image
+from sarvamai import SarvamAI
+
+from app.config import settings
+from app.schemas import LLMProvider, NutritionFacts, ProductData, VisionSegment
+from app.services.llm_client import call_chat_completion
+
+
+def _get_sarvam_client() -> SarvamAI:
+    if not settings.sarvam_api_key or settings.sarvam_api_key == "your_sarvam_api_key_here":
+        raise RuntimeError("SARVAM_API_KEY is not configured in backend/.env")
+    return SarvamAI(api_subscription_key=settings.sarvam_api_key)
+
+
+def _extract_json_block(text: str) -> dict[str, Any]:
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        return {}
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return {}
+
+
+def _image_bytes_to_pdf_bytes(image_bytes: bytes) -> bytes:
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    pdf_buf = io.BytesIO()
+    img.save(pdf_buf, format="PDF", resolution=150.0)
+    return pdf_buf.getvalue()
+
+
+async def parse_label_image(
+    image_bytes: bytes,
+    filename: str,
+    barcode: str | None = None,
+    llm_provider: LLMProvider = "sarvam",
+) -> ProductData:
+    """
+    1. Uses Sarvam Vision (doc_ai.parse) to OCR the packaged food label image.
+       Automatically falls back to in-memory PDF wrapping via Pillow if raw image upload is rejected.
+    2. Uses the selected LLM (Sarvam 105B or free open-source Groq/Ollama/OpenRouter)
+       to structure NutritionFacts, manufacturer/FSSAI info, and Vision AI Studio segments.
+    """
+    client = _get_sarvam_client()
+
+    ocr_result: Any = None
+    try:
+        file_obj = io.BytesIO(image_bytes)
+        file_obj.name = filename or "label.jpg"
+        ocr_result = client.doc_ai.parse(
+            file=file_obj,
+            language="en-IN",
+            output_format="md",
+            content_type="printed",
+        )
+    except Exception:
+        # Fallback: convert image to single-page PDF in memory and retry doc_ai.parse
+        pdf_bytes = _image_bytes_to_pdf_bytes(image_bytes)
+        pdf_obj = io.BytesIO(pdf_bytes)
+        pdf_obj.name = "label.pdf"
+        ocr_result = client.doc_ai.parse(
+            file=pdf_obj,
+            language="en-IN",
+            output_format="md",
+            content_type="printed",
+        )
+
+    if isinstance(ocr_result, dict):
+        raw_text = ocr_result.get("content") or ocr_result.get("markdown") or json.dumps(ocr_result)
+    else:
+        raw_text = str(ocr_result)
+
+    extraction_prompt = f"""Extract structured packaged food label data AND label-region segmentation from the OCR text below.
+If this is a small ₹1-₹5 pack with only ingredients and no nutrition table, leave nutrition fields as null.
+
+Return ONLY valid JSON matching this schema:
+{{
+  "product_name": "string",
+  "brand": "string or null",
+  "manufacturer_company": "string or null (e.g. Mondelez India Foods Pvt Ltd, Nestle India)",
+  "origin_area": "string or null (city/state/country of manufacture or marketing printed on pack, e.g. Bengaluru, Karnataka, India)",
+  "mfg_date": "string or null (printed MFG/PKD date e.g. 08/10/2026)",
+  "expiry_date": "string or null (printed Use By / Best Before date e.g. 07/04/2027)",
+  "fssai_license": "string or null (14-digit FSSAI Lic. No. if present)",
+  "ingredients_text": "string",
+  "additives_tags": ["INS 211", "INS 476"],
+  "nutrition": {{
+    "energy_kcal": number or null,
+    "carbohydrates_g": number or null,
+    "sugars_g": number or null,
+    "added_sugars_g": number or null,
+    "protein_g": number or null,
+    "fat_g": number or null,
+    "saturated_fat_g": number or null,
+    "sodium_mg": number or null,
+    "fiber_g": number or null,
+    "serving_size": "string or null"
+  }},
+  "vision_segments": [
+    {{
+      "label": "Short region title (e.g. Ingredients List)",
+      "category": "product_header" | "nutrition_table" | "ingredients_list" | "preservatives_additives" | "manufacturer_company" | "fssai_regulatory",
+      "extracted_text": "Exact snippet from that section",
+      "confidence": 0.92,
+      "bbox_norm": [0.05, 0.1, 0.95, 0.35]
+    }}
+  ]
+}}
+
+OCR Text:
+{raw_text[:6500]}
+"""
+
+    raw_struct, _ = await call_chat_completion(
+        provider=llm_provider,
+        system_prompt="You are a precise food-label parser and document segmenter. Output only valid JSON.",
+        user_prompt=extraction_prompt,
+        temperature=0.1,
+        max_tokens=1300,
+    )
+
+    parsed = _extract_json_block(raw_struct)
+    nutrition_raw = parsed.get("nutrition") or {}
+    segments_raw = parsed.get("vision_segments") or []
+
+    vision_segments: list[VisionSegment] = []
+    for seg in segments_raw:
+        try:
+            vision_segments.append(VisionSegment(**seg))
+        except Exception:
+            continue
+
+    return ProductData(
+        source="sarvam_vision",
+        barcode=barcode,
+        product_name=parsed.get("product_name") or "Scanned Packaged Food",
+        brand=parsed.get("brand"),
+        manufacturer_company=parsed.get("manufacturer_company") or parsed.get("brand"),
+        origin_area=parsed.get("origin_area"),
+        mfg_date=parsed.get("mfg_date"),
+        expiry_date=parsed.get("expiry_date"),
+        fssai_license=parsed.get("fssai_license"),
+        ingredients_text=parsed.get("ingredients_text") or raw_text[:1000],
+        additives_tags=parsed.get("additives_tags") or [],
+        nutrition=NutritionFacts(**{
+            k: nutrition_raw.get(k)
+            for k in NutritionFacts.model_fields.keys()
+            if k in nutrition_raw
+        }),
+        raw_ocr_text=raw_text,
+        vision_segments=vision_segments,
+    )

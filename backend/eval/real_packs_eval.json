@@ -1,0 +1,98 @@
+[
+  {
+    "id": "AKH001",
+    "name": "Bingo! Mad Angles Achaari Masti",
+    "price_inr": 20,
+    "barcode": "8901725013684",
+    "image_path": "../dataset/raw/AKH001/back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "skin_acne_sensitive"],
+      "sensitivities": ["palm oil", "refined sugar"],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": true,
+      "expected_additives": ["INS 508", "INS 635", "INS 330"]
+    }
+  },
+  {
+    "id": "AKH002",
+    "name": "Nandini Special Toned Milk",
+    "price_inr": 16,
+    "barcode": "8906036674739",
+    "image_path": "../dataset/raw/AKH002/back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "general_wellness"],
+      "sensitivities": [],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": false,
+      "expected_additives": []
+    }
+  },
+  {
+    "id": "AKH003",
+    "name": "Knorr Manchow Veg Cup a Soup",
+    "price_inr": 10,
+    "barcode": "8909106098640",
+    "image_path": "../dataset/raw/AKH003/back.jpg",
+    "profile": {
+      "goals": ["skin_acne_sensitive", "gut_preservative_sensitive"],
+      "sensitivities": ["potato", "maltodextrin"],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": true,
+      "expected_additives": ["INS 415", "INS 412", "INS 150D", "INS 330", "INS 551", "INS 627", "INS 631"]
+    }
+  },
+  {
+    "id": "AKH004",
+    "name": "Yoga Bar 26% High Protein Oats Dark Chocolate",
+    "price_inr": 200,
+    "barcode": "8904335606055",
+    "image_path": "../dataset/raw/AKH004/back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "general_wellness"],
+      "sensitivities": [],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": false,
+      "expected_additives": ["INS 960"]
+    }
+  },
+  {
+    "id": "AKH006",
+    "name": "Unibic Swaadesi Bakerywala Kaju Biskut",
+    "price_inr": 240,
+    "barcode": "8906188960636",
+    "image_path": "../dataset/raw/AKH006/back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "skin_acne_sensitive", "gut_preservative_sensitive"],
+      "sensitivities": ["refined sugar"],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": true,
+      "expected_additives": ["INS 102", "INS 110", "INS 124", "INS 322", "INS 500", "INS 503"]
+    }
+  },
+  {
+    "id": "AKH007",
+    "name": "Coca-Cola Original Taste",
+    "price_inr": 35,
+    "barcode": null,
+    "image_path": "../dataset/raw/AKH007/back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "skin_acne_sensitive", "gut_preservative_sensitive"],
+      "sensitivities": ["refined sugar"],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": true,
+      "expected_additives": ["INS 338", "INS 150D"]
+    }
+  }
+]
