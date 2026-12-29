@@ -2,30 +2,18 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Akhanda AI Food Scanner",
-    short_name: "Akhanda AI",
-    description:
-      "Scan Indian packaged foods for preservatives, added sugar, origin, shelf-life, and diet risks with multilingual voice reports.",
+    name: "Akhanda Food Scanner",
+    short_name: "Akhanda",
+    description: "Scan packaged food and hear the report in your own language.",
     start_url: "/app",
-    scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0f172a",
-    theme_color: "#064e3b",
-    categories: ["health", "food", "lifestyle"],
+    background_color: "#090d16",
+    theme_color: "#090d16",
     icons: [
-      {
-        src: "/icons/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icons/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

@@ -1,32 +1,27 @@
-"""
-Unified LLM Client with Automatic Fallback & Latency Tracking:
-1. Sarvam AI (`sarvam-105b`)
-2. Groq Free Tier (`llama-3.3-70b-versatile`)
-3. OpenRouter Free Tier (`meta-llama/llama-3.3-70b-instruct:free`)
-4. Ollama Local (`qwen2.5:7b` / `llama3.2`)
-"""
+"""Chat completion on the server's chosen provider, falling back to the other configured ones."""
 
+import logging
 import time
+
 import httpx
-from sarvamai import SarvamAI
 
 from app.config import settings
 from app.schemas import LLMProvider
-from app.services.observability import record_llm_trace
+from app.services import sarvam_client
+
+logger = logging.getLogger(__name__)
+
+FALLBACK_ORDER: tuple[LLMProvider, ...] = ("sarvam", "groq", "openrouter", "neon_ai_gateway", "ollama")
 
 
-def _is_provider_configured(provider: LLMProvider) -> bool:
-    if provider == "sarvam":
-        return bool(settings.sarvam_api_key and settings.sarvam_api_key != "your_sarvam_api_key_here")
-    if provider == "groq":
-        return bool(settings.groq_api_key)
-    if provider == "openrouter":
-        return bool(settings.openrouter_api_key)
-    if provider == "neon_ai_gateway":
-        return bool(settings.neon_ai_gateway_base_url and settings.neon_ai_gateway_token)
-    if provider == "ollama":
-        return True
-    return False
+def _is_provider_configured(provider: str) -> bool:
+    return {
+        "sarvam": settings.has_sarvam(),
+        "groq": bool(settings.groq_api_key),
+        "openrouter": bool(settings.openrouter_api_key),
+        "neon_ai_gateway": bool(settings.neon_ai_gateway_base_url and settings.neon_ai_gateway_token),
+        "ollama": settings.ollama_enabled,
+    }.get(provider, False)
 
 
 async def _call_single_provider(
@@ -38,9 +33,6 @@ async def _call_single_provider(
     json_mode: bool = False,
 ) -> tuple[str, str]:
     if provider == "sarvam":
-        if not _is_provider_configured("sarvam"):
-            raise RuntimeError("SARVAM_API_KEY is not configured in backend/.env")
-        client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
         kwargs: dict = {
             "model": settings.sarvam_chat_model,
             "messages": [
@@ -53,12 +45,10 @@ async def _call_single_provider(
         }
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
-        resp = client.chat.completions(**kwargs)
+        resp = await sarvam_client.call(sarvam_client.get_client().chat.completions, **kwargs)
         return resp.choices[0].message.content or "", f"sarvam/{settings.sarvam_chat_model}"
 
     if provider == "groq":
-        if not settings.groq_api_key:
-            raise RuntimeError("GROQ_API_KEY is not set in backend/.env")
         return await _openai_compat_call(
             base_url="https://api.groq.com/openai/v1",
             api_key=settings.groq_api_key,
@@ -68,11 +58,10 @@ async def _call_single_provider(
             temperature=temperature,
             max_tokens=max_tokens,
             label=f"groq/{settings.groq_model}",
+            json_mode=json_mode,
         )
 
     if provider == "openrouter":
-        if not settings.openrouter_api_key:
-            raise RuntimeError("OPENROUTER_API_KEY is not set in backend/.env")
         return await _openai_compat_call(
             base_url="https://openrouter.ai/api/v1",
             api_key=settings.openrouter_api_key,
@@ -82,11 +71,10 @@ async def _call_single_provider(
             temperature=temperature,
             max_tokens=max_tokens,
             label=f"openrouter/{settings.openrouter_model}",
+            json_mode=json_mode,
         )
 
     if provider == "neon_ai_gateway":
-        if not settings.neon_ai_gateway_base_url or not settings.neon_ai_gateway_token:
-            raise RuntimeError("NEON_AI_GATEWAY_BASE_URL / NEON_AI_GATEWAY_TOKEN not configured")
         return await _openai_compat_call(
             base_url=f"{settings.neon_ai_gateway_base_url.rstrip('/')}/v1",
             api_key=settings.neon_ai_gateway_token,
@@ -96,6 +84,7 @@ async def _call_single_provider(
             temperature=temperature,
             max_tokens=max_tokens,
             label=f"neon_ai_gateway/{settings.neon_ai_gateway_model}",
+            json_mode=json_mode,
         )
 
     if provider == "ollama":
@@ -108,65 +97,40 @@ async def _call_single_provider(
             temperature=temperature,
             max_tokens=max_tokens,
             label=f"ollama/{settings.ollama_model}",
+            json_mode=json_mode,
         )
 
     raise RuntimeError(f"Unsupported LLM provider: {provider}")
 
 
 async def call_chat_completion(
-    provider: LLMProvider,
     system_prompt: str,
     user_prompt: str,
     temperature: float = 0.2,
     max_tokens: int = 1800,
-    enable_fallback: bool = True,
     json_mode: bool = False,
 ) -> tuple[str, str]:
-    """
-    Calls the requested provider and, if enabled, falls back to other configured
-    providers on failure, returning (response_text, 'provider/model (Xms)').
-    """
-    order: list[LLMProvider] = [provider]
-    if enable_fallback:
-        for candidate in ("sarvam", "groq", "openrouter", "ollama"):
-            if candidate != provider and _is_provider_configured(candidate):  # type: ignore[arg-type]
-                order.append(candidate)  # type: ignore[arg-type]
-
-    errors: list[str] = []
-    for p in order:
-        t0 = time.perf_counter()
+    """Returns (text, "provider/model"). Raises RuntimeError when every provider fails."""
+    order = [settings.default_llm_provider, *(p for p in FALLBACK_ORDER if p != settings.default_llm_provider)]
+    for provider in filter(_is_provider_configured, order):
+        started = time.perf_counter()
         try:
             text, label = await _call_single_provider(
-                p, system_prompt, user_prompt, temperature, max_tokens, json_mode=json_mode
+                provider, system_prompt, user_prompt, temperature, max_tokens, json_mode=json_mode  # type: ignore[arg-type]
             )
             if not text.strip():
                 # Reasoning models return nothing when max_tokens runs out before the answer
                 raise RuntimeError("empty response")
-            latency_ms = int((time.perf_counter() - t0) * 1000)
-            record_llm_trace(
-                trace_name="akhanda_chat_completion",
-                provider=p,
-                model=label,
-                latency_ms=latency_ms,
-                status="ok",
-                prompt_preview=user_prompt,
-                output_preview=text,
-            )
-            return text, f"{label} ({latency_ms}ms)"
         except Exception as exc:
-            latency_ms = int((time.perf_counter() - t0) * 1000)
-            record_llm_trace(
-                trace_name="akhanda_chat_completion",
-                provider=p,
-                model=p,
-                latency_ms=latency_ms,
-                status="error",
-                prompt_preview=user_prompt,
-                error=str(exc),
+            # Type only: provider error bodies can echo the prompt, which may hold health details
+            logger.warning(
+                "llm_call provider=%s status=error error=%s ms=%d",
+                provider, type(exc).__name__, (time.perf_counter() - started) * 1000,
             )
-            errors.append(f"{p}: {exc}")
-
-    raise RuntimeError("All LLM providers failed -> " + " | ".join(errors))
+            continue
+        logger.info("llm_call provider=%s status=ok ms=%d", label, (time.perf_counter() - started) * 1000)
+        return text, label
+    raise RuntimeError("No LLM provider could answer")
 
 
 async def _openai_compat_call(
@@ -178,6 +142,7 @@ async def _openai_compat_call(
     temperature: float,
     max_tokens: int,
     label: str,
+    json_mode: bool,
 ) -> tuple[str, str]:
     url = f"{base_url.rstrip('/')}/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
@@ -190,10 +155,12 @@ async def _openai_compat_call(
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
     async with httpx.AsyncClient(timeout=45.0) as client:
         resp = await client.post(url, headers=headers, json=payload)
         if resp.status_code >= 400:
-            raise RuntimeError(f"{label} error ({resp.status_code}): {resp.text[:300]}")
+            raise RuntimeError(f"{label} error {resp.status_code}")
         data = resp.json()
     content = data["choices"][0]["message"]["content"] or ""
     return content, label

@@ -1,0 +1,184 @@
+{
+  "product": {
+    "source": "sarvam_vision",
+    "barcode": null,
+    "product_name": "Swaadesi Kaju Biskut",
+    "brand": "UNIBIC",
+    "manufacturer_company": "Unibic Foods India Private Limited",
+    "origin_area": "Bengaluru-560038, Karnataka",
+    "mfg_date": "08/10/2026",
+    "expiry_date": "07/04/2027",
+    "fssai_license": "11222999000012",
+    "ingredients_text": "Whole Wheat Flour(Atta), Edible Vegetable Oil(Rice Bran), Sugar, Cashew Bits(6%), Milk Solids, Custard Powder[Food Colours(INS 102, INS 110, INS 124), Nature Identical Flavouring Substance], Leavening Agents(INS 503 ii, INS 500 ii), Baking Powder, Invert Syrup, Emulsifier(INS 322 from Soy), Iodised Salt, Natural, Nature Identical & Artificial(Vanillin, Milk) Flavouring Substances.",
+    "allergen_statement": "Contains Wheat, Milk, Soy and Nut",
+    "additives_tags": [
+      "INS 102",
+      "INS 110",
+      "INS 124",
+      "INS 503 ii",
+      "INS 500 ii",
+      "INS 322"
+    ],
+    "nutrition": {
+      "basis": "per_100g",
+      "energy_kcal": 535.9,
+      "carbohydrates_g": 58.39,
+      "sugars_g": 21.31,
+      "added_sugars_g": 19.72,
+      "protein_g": 7.05,
+      "fat_g": 30.98,
+      "saturated_fat_g": 7.23,
+      "sodium_mg": 79.66,
+      "fiber_g": 2.34,
+      "serving_size": "Amount per 100g",
+      "serving_size_g": 100.0
+    },
+    "raw_ocr_text": "Text from the label",
+    "vision_segments": []
+  },
+  "report": {
+    "llm_provider_used": "sarvam/sarvam-105b",
+    "overall_verdict": "high_risk",
+    "health_score": 16,
+    "data_completeness_pct": 100,
+    "missing_nutrition_fields": [],
+    "evidence_citations": [
+      {
+        "source_name": "WHO Guideline: Sugars Intake for Adults and Children",
+        "jurisdiction": "Global (WHO)",
+        "publication_year": 2015,
+        "evidence_type": "regulatory_guideline",
+        "summary": "Keep free sugars below 10% of daily energy, ideally below 5%."
+      },
+      {
+        "source_name": "ICMR-NIN Dietary Guidelines for Indians",
+        "jurisdiction": "India",
+        "publication_year": 2024,
+        "evidence_type": "regulatory_guideline",
+        "summary": "Keep salt to about 5 g a day (2000 mg sodium) to lower the risk of high blood pressure."
+      },
+      {
+        "source_name": "WHO Guideline: Saturated and Trans-Fatty Acid Intake",
+        "jurisdiction": "Global (WHO)",
+        "publication_year": 2023,
+        "evidence_type": "regulatory_guideline",
+        "summary": "Keep saturated fat below 10% and trans fat below 1% of daily energy."
+      },
+      {
+        "source_name": "FSSAI Food Products Standards and Food Additives Regulations",
+        "jurisdiction": "India (FSSAI)",
+        "publication_year": 2011,
+        "evidence_type": "regulatory_standard",
+        "summary": "Sets which additives are permitted in India, in which foods, and at what level."
+      }
+    ],
+    "evidence_disclaimer": "Nutritional facts are extracted from package labels/Open Food Facts. Health & risk notes are informational associations, not a medical diagnosis.",
+    "executive_summary": "Swaadesi Kaju Biskut is a biscuit made by Unibic Foods India Private Limited. Its score is high risk mainly due to high added sugar and saturated fat. The label also shows high levels of some food colours.",
+    "how_it_is_helpful": "Best kept as an occasional treat rather than an everyday food.",
+    "diet_pros": [
+      "Contains whole grains."
+    ],
+    "diet_cons": [
+      "High in added sugar (19.72 g per 100 g).",
+      "High in saturated fat (7.23 g per 100 g).",
+      "Contains high-concern additives: Tartrazine (Yellow 5), Sunset Yellow FCF, Ponceau 4R (Cochineal Red A)."
+    ],
+    "origin_and_freshness": {
+      "origin_summary": "Origin / Area on pack: Bengaluru-560038, Karnataka · FSSAI 11222999000012 (Karnataka · issued 2022)",
+      "fssai_license_decoded": "Karnataka · issued 2022",
+      "mfg_date": "08/10/2026",
+      "expiry_date": "07/04/2027",
+      "freshness_status": "fresh",
+      "days_remaining": 100,
+      "freshness_note": "Within shelf life: 100 day(s) left (Use By 07/04/2027)."
+    },
+    "macro_breakdown_notes": "This product has 58.4 grams of carbohydrates and 31.0 grams of fat per 100 grams. It also contains 21.3 grams of sugar and 19.7 grams of added sugar. The salt level is 80 milligrams per 100 grams.",
+    "preservatives_and_additives": [
+      {
+        "name": "Tartrazine (Yellow 5)",
+        "code": "INS 102 / E102",
+        "risk_level": "high",
+        "functional_role": "Synthetic Food Colour",
+        "why_used_in_food": "Gives biscuits, custard powders, drinks, and sweets a bright golden-yellow appearance.",
+        "effect_summary": "Synthetic azo dye with zero nutritional value; linked to skin sensitivity/hives and hyperactivity concerns in children.",
+        "source_rule": "FSSAI / UK FSA Southampton Study"
+      },
+      {
+        "name": "Sunset Yellow FCF",
+        "code": "INS 110 / E110",
+        "risk_level": "high",
+        "functional_role": "Synthetic Food Colour",
+        "why_used_in_food": "Creates an attractive orange-gold colour in bakery custard, snacks, and beverages.",
+        "effect_summary": "Synthetic azo dye with no nutritional benefit; associated with allergic skin reactions and hyperactivity concerns.",
+        "source_rule": "FSSAI / EFSA"
+      },
+      {
+        "name": "Ponceau 4R (Cochineal Red A)",
+        "code": "INS 124 / E124",
+        "risk_level": "high",
+        "functional_role": "Synthetic Food Colour",
+        "why_used_in_food": "Adds bright red/warm tint to desserts, custard mixes, biscuits, and soft drinks.",
+        "effect_summary": "Synthetic azo dye, not permitted in US food; in the EU it needs a warning that it may affect activity and attention in children.",
+        "source_rule": "FSSAI / EFSA / UK FSA"
+      },
+      {
+        "name": "Lecithin (Soy/Sunflower)",
+        "code": "INS 322 / E322",
+        "risk_level": "low",
+        "functional_role": "Emulsifier",
+        "why_used_in_food": "Helps oil and water mix smoothly for consistent biscuit, chocolate, and sauce texture.",
+        "effect_summary": "Plant-derived phospholipid; generally safe for most people unless you have a soy allergy.",
+        "source_rule": "FSSAI GMP"
+      },
+      {
+        "name": "Sodium Bicarbonate (Baking Soda)",
+        "code": "INS 500 / E500",
+        "risk_level": "low",
+        "functional_role": "Leavening Agent (Raising Agent)",
+        "why_used_in_food": "Releases gentle CO2 bubbles when baked so biscuits and cakes rise light and crisp.",
+        "effect_summary": "Standard baking soda; safe in normal bakery amounts (contributes minor sodium).",
+        "source_rule": "FSSAI GMP"
+      },
+      {
+        "name": "Ammonium Carbonate",
+        "code": "INS 503 / E503",
+        "risk_level": "low",
+        "functional_role": "Leavening Agent (Raising Agent)",
+        "why_used_in_food": "Creates airy crunch in thin biscuits and cookies; dissipates as gas during baking.",
+        "effect_summary": "Traditional bakery raising agent; breaks down during baking and is considered low risk in finished biscuits.",
+        "source_rule": "FSSAI / JECFA GMP"
+      }
+    ],
+    "allergen_alerts": [
+      "Contains cashew (tree nuts)."
+    ],
+    "allergens_not_found": [
+      "peanut"
+    ],
+    "deterministic_rule_flags": [
+      "Invert syrup: Counts as free sugar; WHO advises limiting it.",
+      "Moderate sugar: 21.31 g per 100 g.",
+      "High added sugar: 19.72 g per 100 g.",
+      "High saturated fat: 7.23 g per 100 g."
+    ],
+    "rule_version": "3.0.0",
+    "ai_explained": true,
+    "skin_and_hormonal_impact": "Some food colours may be linked to skin sensitivity in some people. High sugar intake could affect hormone balance over time.",
+    "future_health_risks": "Eating this often over years may raise the chance of weight gain and heart issues. It may also add stress to blood sugar control.",
+    "addiction_and_gut_microbiome_impact": "The high sugar and fat can make it easy to overeat. This may also change the balance of good bacteria in the gut.",
+    "company_intelligence": {
+      "company_name": "UNIBIC",
+      "parent_company": null,
+      "headquarters_country": null
+    },
+    "personalized_recommendations": [
+      "Choose whole wheat rotis or poha for a lighter meal instead of this biscuit.",
+      "Limit how often you eat it because of the high sugar and fat.",
+      "Check other brands for biscuits with less added sugar and fewer colours."
+    ],
+    "voice_summary_script": "This is Swaadesi Kaju Biskut by Unibic. It scores 16 out of 100, which is high risk. It has a lot of added sugar, saturated fat, and some food colours. Try to eat it only rarely.",
+    "language": "en-IN",
+    "closest_voice": false
+  },
+  "scan_id": null
+}

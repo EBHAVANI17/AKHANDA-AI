@@ -23,7 +23,7 @@ import os
 import sqlite3
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -131,7 +131,7 @@ def build_plan(
                 "password_hash": u["password_hash"],
                 "hash_algo": algo,
                 "platform_role": role,
-                "created_at": u.get("created_at") or datetime.now(timezone.utc).isoformat(),
+                "created_at": u.get("created_at") or datetime.now(UTC).isoformat(),
             }
         )
 
@@ -169,7 +169,7 @@ def build_plan(
 
     summary = {
         "mode": "dry-run",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "source_sqlite_path": str(sqlite_path.resolve()),
         "source_sqlite_sha256": source_sha,
         "counts": {

@@ -12,7 +12,7 @@
     },
     "ground_truth": {
       "is_high_risk_or_avoid": true,
-      "expected_additives": ["INS 508", "INS 635", "INS 330"]
+      "expected_additives": ["INS 508", "INS 635", "INS 330", "INS 296", "INS 334"]
     }
   },
   {

@@ -1,0 +1,1807 @@
+{
+ "about": "Risk levels and wording were written for this app from public JECFA, EFSA, IARC, WHO and FSSAI information. They have NOT been reviewed by a nutrition professional.",
+ "last_edited": "2026-12-28",
+ "professionally_reviewed": false,
+ "additives": {
+  "100": {
+   "name": "Curcumin (Turmeric Colour)",
+   "code": "INS 100 / E100",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Natural colour from turmeric. Considered low concern at normal food levels."
+  },
+  "101": {
+   "name": "Riboflavin (Vitamin B2)",
+   "code": "INS 101 / E101",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "A vitamin used as a yellow colour. Considered low concern at normal food levels."
+  },
+  "102": {
+   "name": "Tartrazine (Yellow 5)",
+   "code": "INS 102 / E102",
+   "risk": "high",
+   "role": "Synthetic Food Colour",
+   "why_used": "Gives biscuits, custard powders, drinks, and sweets a bright golden-yellow appearance.",
+   "source": "FSSAI / UK FSA Southampton Study",
+   "effect": "Synthetic azo dye with zero nutritional value; linked to skin sensitivity/hives and hyperactivity concerns in children."
+  },
+  "104": {
+   "name": "Quinoline Yellow",
+   "code": "INS 104 / E104",
+   "risk": "high",
+   "role": "Synthetic Food Colour",
+   "why_used": "Added for a bright, even appearance only.",
+   "source": "Regulation (EC) 1333/2008 Annex V",
+   "effect": "Synthetic dye linked in the same study as azo dyes to hyperactivity; in the EU it needs a warning label."
+  },
+  "110": {
+   "name": "Sunset Yellow FCF",
+   "code": "INS 110 / E110",
+   "risk": "high",
+   "role": "Synthetic Food Colour",
+   "why_used": "Creates an attractive orange-gold colour in bakery custard, snacks, and beverages.",
+   "source": "FSSAI / EFSA",
+   "effect": "Synthetic azo dye with no nutritional benefit; associated with allergic skin reactions and hyperactivity concerns."
+  },
+  "120": {
+   "name": "Carmine / Cochineal",
+   "code": "INS 120 / E120",
+   "risk": "moderate",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Red colour made from insects, so not vegetarian; rare but serious allergic reactions are reported."
+  },
+  "122": {
+   "name": "Carmoisine (Azorubine)",
+   "code": "INS 122 / E122",
+   "risk": "high",
+   "role": "Synthetic Food Colour",
+   "why_used": "Added for a bright, even appearance only.",
+   "source": "Regulation (EC) 1333/2008 Annex V",
+   "effect": "Synthetic azo dye; in the EU it needs a warning that it may affect activity and attention in children."
+  },
+  "124": {
+   "name": "Ponceau 4R (Cochineal Red A)",
+   "code": "INS 124 / E124",
+   "risk": "high",
+   "role": "Synthetic Food Colour",
+   "why_used": "Adds bright red/warm tint to desserts, custard mixes, biscuits, and soft drinks.",
+   "source": "FSSAI / EFSA / UK FSA",
+   "effect": "Synthetic azo dye, not permitted in US food; in the EU it needs a warning that it may affect activity and attention in children."
+  },
+  "127": {
+   "name": "Erythrosine",
+   "code": "INS 127 / E127",
+   "risk": "moderate",
+   "role": "Synthetic Food Colour",
+   "why_used": "Added for a bright, even appearance only.",
+   "source": "US FDA 2025",
+   "effect": "Synthetic iodine-containing red dye; high animal doses affected the thyroid. The US FDA revoked its use in food in 2025."
+  },
+  "129": {
+   "name": "Allura Red AC",
+   "code": "INS 129 / E129",
+   "risk": "high",
+   "role": "Synthetic Food Colour",
+   "why_used": "Gives candies, drinks, and snacks a vibrant red shade.",
+   "source": "FSSAI / EFSA",
+   "effect": "Synthetic azo dye; flagged for hyperactivity and potential gut inflammation concerns in frequent consumption."
+  },
+  "132": {
+   "name": "Indigo Carmine",
+   "code": "INS 132 / E132",
+   "risk": "moderate",
+   "role": "Synthetic Food Colour",
+   "why_used": "Added for a bright, even appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic blue dye with no food value; rare allergic reactions are reported."
+  },
+  "133": {
+   "name": "Brilliant Blue FCF",
+   "code": "INS 133 / E133",
+   "risk": "moderate",
+   "role": "Synthetic Food Colour",
+   "why_used": "Added for a bright, even appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic blue dye with no food value; rare allergic reactions are reported."
+  },
+  "140": {
+   "name": "Chlorophylls",
+   "code": "INS 140 / E140",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Green plant colour. Considered low concern at normal food levels."
+  },
+  "141": {
+   "name": "Copper Chlorophylls",
+   "code": "INS 141 / E141",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Green plant colour treated with copper. Considered low concern at normal food levels."
+  },
+  "150": {
+   "name": "Caramel Color (Class III/IV)",
+   "code": "INS 150c/150d",
+   "risk": "moderate",
+   "role": "Food Colour",
+   "why_used": "Gives dark brown colour to colas, instant soups, and sauces.",
+   "source": "FSSAI / EFSA / IARC",
+   "effect": "Mostly cosmetic; Class III/IV caramel colors can contain trace 4-MEI monitored by regulators."
+  },
+  "160": {
+   "name": "Carotenoids (Annatto / Carotene / Paprika)",
+   "code": "INS 160 / E160",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Orange plant colours. Considered low concern at normal food levels. Annatto (160b) causes rare allergic reactions."
+  },
+  "161": {
+   "name": "Lutein / Xanthophylls",
+   "code": "INS 161 / E161",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Yellow plant colours. Considered low concern at normal food levels."
+  },
+  "162": {
+   "name": "Beetroot Red",
+   "code": "INS 162 / E162",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Colour from beetroot. Considered low concern at normal food levels."
+  },
+  "163": {
+   "name": "Anthocyanins",
+   "code": "INS 163 / E163",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Colour from fruit skins. Considered low concern at normal food levels."
+  },
+  "170": {
+   "name": "Calcium Carbonate",
+   "code": "INS 170 / E170",
+   "risk": "low",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps powders dry and free-flowing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "A calcium mineral. Considered low concern at normal food levels."
+  },
+  "171": {
+   "name": "Titanium Dioxide",
+   "code": "INS 171 / E171",
+   "risk": "high",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "EFSA 2021 / Regulation (EU) 2022/63",
+   "effect": "White colour. EFSA said in 2021 that it can no longer be considered safe as a food additive, and the EU banned it in 2022; JECFA has not withdrawn it."
+  },
+  "172": {
+   "name": "Iron Oxides",
+   "code": "INS 172 / E172",
+   "risk": "low",
+   "role": "Food Colour",
+   "why_used": "Added for appearance only.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Mineral colours, barely absorbed. Considered low concern at normal food levels."
+  },
+  "200": {
+   "name": "Sorbic Acid",
+   "code": "INS 200 / E200",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Occasional mild skin or gut sensitivity; otherwise low concern within limits."
+  },
+  "202": {
+   "name": "Potassium Sorbate",
+   "code": "INS 202 / E202",
+   "risk": "moderate",
+   "role": "Preservative",
+   "why_used": "Prevents mold and yeast spoilage in cheeses, baked goods, and packaged sauces.",
+   "source": "FSSAI / JECFA",
+   "effect": "Generally safe within ADI; occasional mild skin or digestive sensitivity in sensitive individuals."
+  },
+  "203": {
+   "name": "Calcium Sorbate",
+   "code": "INS 203 / E203",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Occasional mild skin or gut sensitivity; otherwise low concern within limits."
+  },
+  "210": {
+   "name": "Benzoic Acid",
+   "code": "INS 210 / E210",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Benzoate: may cause reactions in sensitive people and can form traces of benzene with vitamin C in drinks."
+  },
+  "211": {
+   "name": "Sodium Benzoate",
+   "code": "INS 211 / E211",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Stops yeast, mold, and bacteria growth in acidic drinks and sauces so they last months.",
+   "source": "FSSAI / EFSA ADI 5 mg/kg bw",
+   "effect": "Preservative; can irritate sensitive gut lining and form trace benzene when combined with ascorbic acid (Vitamin C)."
+  },
+  "212": {
+   "name": "Potassium Benzoate",
+   "code": "INS 212 / E212",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Benzoate: may cause reactions in sensitive people and can form traces of benzene with vitamin C in drinks."
+  },
+  "213": {
+   "name": "Calcium Benzoate",
+   "code": "INS 213 / E213",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Benzoate: may cause reactions in sensitive people and can form traces of benzene with vitamin C in drinks."
+  },
+  "220": {
+   "name": "Sulphur Dioxide",
+   "code": "INS 220 / E220",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Sulphite: can trigger asthma attacks or reactions in sulphite-sensitive people."
+  },
+  "221": {
+   "name": "Sodium Sulphite",
+   "code": "INS 221 / E221",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Sulphite: can trigger asthma attacks or reactions in sulphite-sensitive people."
+  },
+  "222": {
+   "name": "Sodium Bisulphite",
+   "code": "INS 222 / E222",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Sulphite: can trigger asthma attacks or reactions in sulphite-sensitive people."
+  },
+  "223": {
+   "name": "Sodium Metabisulphite",
+   "code": "INS 223 / E223",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Sulphite: can trigger asthma attacks or reactions in sulphite-sensitive people."
+  },
+  "224": {
+   "name": "Potassium Metabisulphite",
+   "code": "INS 224 / E224",
+   "risk": "high",
+   "role": "Preservative & Antioxidant",
+   "why_used": "Prevents browning and bacterial spoilage in fruit juices, squashes, and dried fruits.",
+   "source": "FSSAI / WHO Sulfite Guidance",
+   "effect": "Sulfite preservative; known trigger for asthma flare-ups and sulfite sensitivity."
+  },
+  "225": {
+   "name": "Potassium Sulphite",
+   "code": "INS 225 / E225",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Sulphite: can trigger asthma attacks or reactions in sulphite-sensitive people."
+  },
+  "234": {
+   "name": "Nisin",
+   "code": "INS 234 / E234",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "A natural antibacterial protein. Considered low concern at normal food levels."
+  },
+  "235": {
+   "name": "Natamycin",
+   "code": "INS 235 / E235",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Surface mould inhibitor, mainly on cheese. Considered low concern at normal food levels."
+  },
+  "249": {
+   "name": "Potassium Nitrite",
+   "code": "INS 249 / E249",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "IARC Monograph 94",
+   "effect": "Used in cured meat. IARC classes ingested nitrite, where nitrosamines can form, as probably carcinogenic (Group 2A)."
+  },
+  "250": {
+   "name": "Sodium Nitrite",
+   "code": "INS 250 / E250",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "IARC Monograph 94",
+   "effect": "Used in cured meat. IARC classes ingested nitrite, where nitrosamines can form, as probably carcinogenic (Group 2A)."
+  },
+  "251": {
+   "name": "Sodium Nitrate",
+   "code": "INS 251 / E251",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "IARC Monograph 94",
+   "effect": "Turns partly into nitrite in the body; IARC classes this route as probably carcinogenic (Group 2A)."
+  },
+  "252": {
+   "name": "Potassium Nitrate",
+   "code": "INS 252 / E252",
+   "risk": "high",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "IARC Monograph 94",
+   "effect": "Turns partly into nitrite in the body; IARC classes this route as probably carcinogenic (Group 2A)."
+  },
+  "260": {
+   "name": "Acetic Acid (Vinegar)",
+   "code": "INS 260 / E260",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "The acid in vinegar. Considered low concern at normal food levels."
+  },
+  "262": {
+   "name": "Sodium Acetate",
+   "code": "INS 262 / E262",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels. Adds a little sodium."
+  },
+  "270": {
+   "name": "Lactic Acid",
+   "code": "INS 270 / E270",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Made by fermentation; found in curd. Considered low concern at normal food levels."
+  },
+  "280": {
+   "name": "Propionic Acid",
+   "code": "INS 280 / E280",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "281": {
+   "name": "Sodium Propionate",
+   "code": "INS 281 / E281",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Common bread preservative. Considered low concern at normal food levels."
+  },
+  "282": {
+   "name": "Calcium Propionate",
+   "code": "INS 282 / E282",
+   "risk": "low",
+   "role": "Preservative",
+   "why_used": "Slows the growth of mould, yeast and bacteria so the food keeps longer.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Common bread preservative. Considered low concern at normal food levels."
+  },
+  "290": {
+   "name": "Carbon Dioxide",
+   "code": "INS 290 / E290",
+   "risk": "low",
+   "role": "Carbonating Agent",
+   "why_used": "Adds fizz.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "The gas in fizzy drinks. Considered low concern at normal food levels."
+  },
+  "296": {
+   "name": "Malic Acid",
+   "code": "INS 296 / E296",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Fruit acid found in apples; frequent acidic food can wear tooth enamel."
+  },
+  "300": {
+   "name": "Ascorbic Acid (Vitamin C)",
+   "code": "INS 300 / E300",
+   "risk": "low",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Vitamin C. Considered low concern at normal food levels."
+  },
+  "301": {
+   "name": "Sodium Ascorbate",
+   "code": "INS 301 / E301",
+   "risk": "low",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "A form of vitamin C. Considered low concern at normal food levels."
+  },
+  "304": {
+   "name": "Ascorbyl Palmitate",
+   "code": "INS 304 / E304",
+   "risk": "low",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "A fat-soluble form of vitamin C. Considered low concern at normal food levels."
+  },
+  "306": {
+   "name": "Mixed Tocopherols (Vitamin E)",
+   "code": "INS 306 / E306",
+   "risk": "low",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Vitamin E. Considered low concern at normal food levels."
+  },
+  "307": {
+   "name": "Alpha-Tocopherol (Vitamin E)",
+   "code": "INS 307 / E307",
+   "risk": "low",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Vitamin E. Considered low concern at normal food levels."
+  },
+  "310": {
+   "name": "Propyl Gallate",
+   "code": "INS 310 / E310",
+   "risk": "moderate",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic antioxidant with a low acceptable daily intake."
+  },
+  "319": {
+   "name": "TBHQ (Tertiary Butylhydroquinone)",
+   "code": "INS 319 / E319",
+   "risk": "high",
+   "role": "Antioxidant (Shelf-Life Stabilizer)",
+   "why_used": "Keeps frying oils in chips, noodles, and snacks from going rancid during storage.",
+   "source": "FSSAI / EFSA",
+   "effect": "Synthetic oil antioxidant; tightly capped by regulators due to immune/gut concerns at high chronic doses."
+  },
+  "320": {
+   "name": "BHA (Butylated Hydroxyanisole)",
+   "code": "INS 320 / E320",
+   "risk": "high",
+   "role": "Antioxidant (Shelf-Life Stabilizer)",
+   "why_used": "Slows fat/oil oxidation and off-flavours in packaged snacks and cereals.",
+   "source": "IARC Group 2B / FSSAI",
+   "effect": "Synthetic antioxidant flagged in animal studies for possible endocrine/carcinogenic concern at high intake."
+  },
+  "321": {
+   "name": "BHT (Butylated Hydroxytoluene)",
+   "code": "INS 321 / E321",
+   "risk": "moderate",
+   "role": "Antioxidant",
+   "why_used": "Stops oils and colours from reacting with air and going stale.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic antioxidant with a low acceptable daily intake; high animal doses affected the liver."
+  },
+  "322": {
+   "name": "Lecithin (Soy/Sunflower)",
+   "code": "INS 322 / E322",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Helps oil and water mix smoothly for consistent biscuit, chocolate, and sauce texture.",
+   "source": "FSSAI GMP",
+   "effect": "Plant-derived phospholipid; generally safe for most people unless you have a soy allergy."
+  },
+  "325": {
+   "name": "Sodium Lactate",
+   "code": "INS 325 / E325",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels. Adds a little sodium."
+  },
+  "327": {
+   "name": "Calcium Lactate",
+   "code": "INS 327 / E327",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "330": {
+   "name": "Citric Acid",
+   "code": "INS 330 / E330",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adds tangy taste, balances pH, and helps keep flavours fresh without adding sugar.",
+   "source": "FSSAI GMP",
+   "effect": "Naturally found in citrus fruits; safe in normal amounts (frequent acidic sipping may wear tooth enamel)."
+  },
+  "331": {
+   "name": "Sodium Citrates",
+   "code": "INS 331 / E331",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels. Adds a little sodium."
+  },
+  "332": {
+   "name": "Potassium Citrates",
+   "code": "INS 332 / E332",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "333": {
+   "name": "Calcium Citrates",
+   "code": "INS 333 / E333",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "334": {
+   "name": "Tartaric Acid",
+   "code": "INS 334 / E334",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Fruit acid found in grapes and tamarind; frequent acidic food can wear tooth enamel."
+  },
+  "336": {
+   "name": "Potassium Tartrate (Cream of Tartar)",
+   "code": "INS 336 / E336",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "338": {
+   "name": "Phosphoric Acid",
+   "code": "INS 338 / E338",
+   "risk": "moderate",
+   "role": "Acidity Regulator",
+   "why_used": "Gives cola drinks a sharp, crisp bite and keeps pH acidic enough to inhibit microbial growth.",
+   "source": "FSSAI / EFSA Phosphate Guidance",
+   "effect": "Strong food acid with zero nutrition; frequent cola consumption is linked to tooth-enamel erosion and high inorganic phosphate load (caution in kidney/bone-health concerns)."
+  },
+  "339": {
+   "name": "Sodium Phosphates",
+   "code": "INS 339 / E339",
+   "risk": "moderate",
+   "role": "Mineral Salt / Stabilizer",
+   "why_used": "Holds texture and controls acidity.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Adds to total phosphate intake; people with kidney disease are usually told to limit it."
+  },
+  "340": {
+   "name": "Potassium Phosphates",
+   "code": "INS 340 / E340",
+   "risk": "moderate",
+   "role": "Mineral Salt / Stabilizer",
+   "why_used": "Holds texture and controls acidity.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Adds to total phosphate intake; people with kidney disease are usually told to limit it."
+  },
+  "341": {
+   "name": "Calcium Phosphates",
+   "code": "INS 341 / E341",
+   "risk": "low",
+   "role": "Mineral Salt / Stabilizer",
+   "why_used": "Holds texture and controls acidity.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels. Adds to total phosphate intake; people with kidney disease are usually told to limit it."
+  },
+  "385": {
+   "name": "Calcium Disodium EDTA",
+   "code": "INS 385 / E385",
+   "risk": "moderate",
+   "role": "Sequestrant",
+   "why_used": "Binds traces of metal so colour and flavour last.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic; barely absorbed, but binds minerals such as zinc and iron. Has a low acceptable daily intake."
+  },
+  "401": {
+   "name": "Sodium Alginate",
+   "code": "INS 401 / E401",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Seaweed fibre. Considered low concern at normal food levels."
+  },
+  "406": {
+   "name": "Agar",
+   "code": "INS 406 / E406",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Seaweed fibre. Considered low concern at normal food levels."
+  },
+  "407": {
+   "name": "Carrageenan",
+   "code": "INS 407 / E407",
+   "risk": "moderate",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "EFSA 2018",
+   "effect": "Seaweed extract. EFSA keeps a temporary intake limit while its effects on the gut are studied further."
+  },
+  "410": {
+   "name": "Locust Bean Gum",
+   "code": "INS 410 / E410",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant-based soluble fibre; large amounts can cause gas or bloating."
+  },
+  "412": {
+   "name": "Guar Gum",
+   "code": "INS 412 / E412",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens soups, gravies, and dairy desserts so ingredients stay evenly suspended.",
+   "source": "FSSAI / EFSA",
+   "effect": "Plant-derived soluble fiber; generally safe, though large doses may cause mild bloating."
+  },
+  "414": {
+   "name": "Acacia Gum (Gum Arabic)",
+   "code": "INS 414 / E414",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant-based soluble fibre; large amounts can cause gas or bloating."
+  },
+  "415": {
+   "name": "Xanthan Gum",
+   "code": "INS 415 / E415",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Gives instant soups and dressings smooth body without requiring heavy starch or fat.",
+   "source": "FSSAI / EFSA",
+   "effect": "Fermentation-derived soluble fiber; safe for most people, mild gas/bloating in sensitive guts."
+  },
+  "418": {
+   "name": "Gellan Gum",
+   "code": "INS 418 / E418",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant-based soluble fibre; large amounts can cause gas or bloating."
+  },
+  "420": {
+   "name": "Sorbitol",
+   "code": "INS 420 / E420",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Poorly absorbed; larger amounts can cause bloating or a laxative effect."
+  },
+  "421": {
+   "name": "Mannitol",
+   "code": "INS 421 / E421",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Poorly absorbed; larger amounts can cause bloating or a laxative effect."
+  },
+  "422": {
+   "name": "Glycerol",
+   "code": "INS 422 / E422",
+   "risk": "low",
+   "role": "Humectant",
+   "why_used": "Keeps the food moist.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "432": {
+   "name": "Polysorbate 20",
+   "code": "INS 432 / E432",
+   "risk": "moderate",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic emulsifier; laboratory studies suggest it may disturb gut bacteria. Not proven in people."
+  },
+  "433": {
+   "name": "Polysorbate 80",
+   "code": "INS 433 / E433",
+   "risk": "moderate",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic emulsifier; laboratory studies suggest it may disturb gut bacteria. Not proven in people."
+  },
+  "435": {
+   "name": "Polysorbate 60",
+   "code": "INS 435 / E435",
+   "risk": "moderate",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic emulsifier; laboratory studies suggest it may disturb gut bacteria. Not proven in people."
+  },
+  "440": {
+   "name": "Pectin",
+   "code": "INS 440 / E440",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Fruit fibre used in jams. Considered low concern at normal food levels."
+  },
+  "442": {
+   "name": "Ammonium Phosphatides",
+   "code": "INS 442 / E442",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chocolate emulsifier. Considered low concern at normal food levels."
+  },
+  "450": {
+   "name": "Diphosphates",
+   "code": "INS 450 / E450",
+   "risk": "moderate",
+   "role": "Mineral Salt / Stabilizer",
+   "why_used": "Holds texture and controls acidity.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Adds to total phosphate intake; people with kidney disease are usually told to limit it."
+  },
+  "451": {
+   "name": "Triphosphates",
+   "code": "INS 451 / E451",
+   "risk": "moderate",
+   "role": "Mineral Salt / Stabilizer",
+   "why_used": "Holds texture and controls acidity.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Adds to total phosphate intake; people with kidney disease are usually told to limit it."
+  },
+  "452": {
+   "name": "Polyphosphates",
+   "code": "INS 452 / E452",
+   "risk": "moderate",
+   "role": "Mineral Salt / Stabilizer",
+   "why_used": "Holds texture and controls acidity.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Adds to total phosphate intake; people with kidney disease are usually told to limit it."
+  },
+  "460": {
+   "name": "Cellulose",
+   "code": "INS 460 / E460",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant fibre that passes through undigested. Considered low concern at normal food levels."
+  },
+  "461": {
+   "name": "Methyl Cellulose",
+   "code": "INS 461 / E461",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant-based soluble fibre; large amounts can cause gas or bloating."
+  },
+  "464": {
+   "name": "Hydroxypropyl Methyl Cellulose",
+   "code": "INS 464 / E464",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant-based soluble fibre; large amounts can cause gas or bloating."
+  },
+  "466": {
+   "name": "Carboxymethyl Cellulose (CMC)",
+   "code": "INS 466 / E466",
+   "risk": "moderate",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "A small human study found it can change gut bacteria; more research is needed."
+  },
+  "470": {
+   "name": "Salts of Fatty Acids",
+   "code": "INS 470 / E470",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "471": {
+   "name": "Mono- and Diglycerides of Fatty Acids",
+   "code": "INS 471 / E471",
+   "risk": "moderate",
+   "role": "Emulsifier",
+   "why_used": "Keeps breads soft longer and prevents ice crystals in frozen desserts.",
+   "source": "EFSA / Gut Emulsifier Studies",
+   "effect": "Often derived from palm or seed oils; frequent intake is studied for possible effects on gut mucus barrier."
+  },
+  "472": {
+   "name": "Esters of Mono- and Diglycerides (e.g. DATEM)",
+   "code": "INS 472 / E472",
+   "risk": "moderate",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Often made from palm or other vegetable oils; emulsifiers are being studied for gut effects."
+  },
+  "473": {
+   "name": "Sucrose Esters of Fatty Acids",
+   "code": "INS 473 / E473",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "475": {
+   "name": "Polyglycerol Esters of Fatty Acids",
+   "code": "INS 475 / E475",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "476": {
+   "name": "Polyglycerol Polyricinoleate (PGPR)",
+   "code": "INS 476 / E476",
+   "risk": "moderate",
+   "role": "Emulsifier",
+   "why_used": "Makes melted chocolate flow easily in factories so less cocoa butter is needed.",
+   "source": "FSSAI / EFSA ADI 7.5 mg/kg bw",
+   "effect": "Synthetic chocolate emulsifier; safe within ADI, though used mostly to lower cost/cocoa butter content."
+  },
+  "477": {
+   "name": "Propylene Glycol Esters of Fatty Acids",
+   "code": "INS 477 / E477",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "481": {
+   "name": "Sodium Stearoyl Lactylate",
+   "code": "INS 481 / E481",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "482": {
+   "name": "Calcium Stearoyl Lactylate",
+   "code": "INS 482 / E482",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "491": {
+   "name": "Sorbitan Monostearate",
+   "code": "INS 491 / E491",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "492": {
+   "name": "Sorbitan Tristearate",
+   "code": "INS 492 / E492",
+   "risk": "low",
+   "role": "Emulsifier",
+   "why_used": "Keeps oil and water mixed and the texture smooth.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "500": {
+   "name": "Sodium Bicarbonate (Baking Soda)",
+   "code": "INS 500 / E500",
+   "risk": "low",
+   "role": "Leavening Agent (Raising Agent)",
+   "why_used": "Releases gentle CO2 bubbles when baked so biscuits and cakes rise light and crisp.",
+   "source": "FSSAI GMP",
+   "effect": "Standard baking soda; safe in normal bakery amounts (contributes minor sodium)."
+  },
+  "501": {
+   "name": "Potassium Carbonate",
+   "code": "INS 501 / E501",
+   "risk": "low",
+   "role": "Leavening Agent (Raising Agent)",
+   "why_used": "Releases gas so baked food rises.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "503": {
+   "name": "Ammonium Carbonate",
+   "code": "INS 503 / E503",
+   "risk": "low",
+   "role": "Leavening Agent (Raising Agent)",
+   "why_used": "Creates airy crunch in thin biscuits and cookies; dissipates as gas during baking.",
+   "source": "FSSAI / JECFA GMP",
+   "effect": "Traditional bakery raising agent; breaks down during baking and is considered low risk in finished biscuits."
+  },
+  "504": {
+   "name": "Magnesium Carbonate",
+   "code": "INS 504 / E504",
+   "risk": "low",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps powders dry and free-flowing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "508": {
+   "name": "Potassium Chloride",
+   "code": "INS 508 / E508",
+   "risk": "low",
+   "role": "Salt Substitute / Flavour Enhancer",
+   "why_used": "Replaces part of regular sodium salt while keeping a salty snack taste.",
+   "source": "FSSAI / WHO Salt Substitute",
+   "effect": "Helps reduce sodium intake for healthy adults; caution only if you have severe kidney disease."
+  },
+  "509": {
+   "name": "Calcium Chloride",
+   "code": "INS 509 / E509",
+   "risk": "low",
+   "role": "Firming Agent",
+   "why_used": "Keeps texture firm.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "516": {
+   "name": "Calcium Sulphate",
+   "code": "INS 516 / E516",
+   "risk": "low",
+   "role": "Firming Agent",
+   "why_used": "Keeps texture firm.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Used to set tofu. Considered low concern at normal food levels."
+  },
+  "535": {
+   "name": "Sodium Ferrocyanide",
+   "code": "INS 535 / E535",
+   "risk": "low",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps powders dry and free-flowing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Used in tiny amounts in salt; tightly bound and low concern at those levels."
+  },
+  "536": {
+   "name": "Potassium Ferrocyanide",
+   "code": "INS 536 / E536",
+   "risk": "low",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps powders dry and free-flowing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Used in tiny amounts in salt; tightly bound and low concern at those levels."
+  },
+  "551": {
+   "name": "Silicon Dioxide",
+   "code": "INS 551 / E551",
+   "risk": "low",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps spice mixes and instant soup powders dry and free-flowing without clumping.",
+   "source": "FSSAI / EFSA",
+   "effect": "Inert mineral flow agent; regulated within GMP limits and largely passes through unabsorbed."
+  },
+  "552": {
+   "name": "Calcium Silicate",
+   "code": "INS 552 / E552",
+   "risk": "low",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps powders dry and free-flowing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "553": {
+   "name": "Magnesium Silicate / Talc",
+   "code": "INS 553 / E553",
+   "risk": "moderate",
+   "role": "Anti-Caking Agent",
+   "why_used": "Keeps powders dry and free-flowing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Mineral powder; quality matters because natural talc can carry impurities."
+  },
+  "575": {
+   "name": "Glucono Delta-Lactone",
+   "code": "INS 575 / E575",
+   "risk": "low",
+   "role": "Acidity Regulator",
+   "why_used": "Adjusts sourness and helps keep the food stable.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "620": {
+   "name": "Glutamic Acid",
+   "code": "INS 620 / E620",
+   "risk": "moderate",
+   "role": "Flavour Enhancer (Umami)",
+   "why_used": "Makes savoury flavours taste stronger.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Same group as MSG; sensitive people may notice headache or flushing at high amounts."
+  },
+  "621": {
+   "name": "Monosodium Glutamate (MSG)",
+   "code": "INS 621 / E621",
+   "risk": "moderate",
+   "role": "Flavour Enhancer (Umami)",
+   "why_used": "Boosts savory 'umami' taste so snacks feel richer and more appetizing.",
+   "source": "FSSAI / JECFA",
+   "effect": "Makes savoury food more appealing; sensitive people may notice headache or flushing at high amounts."
+  },
+  "622": {
+   "name": "Monopotassium Glutamate",
+   "code": "INS 622 / E622",
+   "risk": "moderate",
+   "role": "Flavour Enhancer (Umami)",
+   "why_used": "Makes savoury flavours taste stronger.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Same group as MSG; sensitive people may notice headache or flushing at high amounts."
+  },
+  "627": {
+   "name": "Disodium Guanylate",
+   "code": "INS 627 / E627",
+   "risk": "moderate",
+   "role": "Flavour Enhancer (Umami)",
+   "why_used": "Works together with salt/MSG to give soups and noodles an intense savory punch.",
+   "source": "FSSAI / JECFA",
+   "effect": "Purine-based flavour enhancer; people with gout or high uric acid are advised to limit it."
+  },
+  "631": {
+   "name": "Disodium Inosinate",
+   "code": "INS 631 / E631",
+   "risk": "moderate",
+   "role": "Flavour Enhancer (Umami)",
+   "why_used": "Amplifies meaty/savory taste in packaged chips, noodles, and instant soups.",
+   "source": "FSSAI / JECFA",
+   "effect": "Purine-based flavour enhancer; people with gout or high uric acid are advised to limit it."
+  },
+  "635": {
+   "name": "Disodium 5'-Ribonucleotides",
+   "code": "INS 635 / E635",
+   "risk": "moderate",
+   "role": "Flavour Enhancer (Synergistic Umami)",
+   "why_used": "A 50/50 blend of INS 627 + 631 that makes masala/tangy seasonings taste punchier at low cost.",
+   "source": "FSSAI / JECFA",
+   "effect": "Makes savoury snacks taste stronger; people with gout or high uric acid are advised to limit it."
+  },
+  "900": {
+   "name": "Dimethylpolysiloxane",
+   "code": "INS 900 / E900",
+   "risk": "low",
+   "role": "Antifoaming Agent",
+   "why_used": "Stops foam in frying oil and processing.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "901": {
+   "name": "Beeswax",
+   "code": "INS 901 / E901",
+   "risk": "low",
+   "role": "Glazing Agent",
+   "why_used": "Gives a shiny or protective surface.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Not vegan. Considered low concern at normal food levels."
+  },
+  "903": {
+   "name": "Carnauba Wax",
+   "code": "INS 903 / E903",
+   "risk": "low",
+   "role": "Glazing Agent",
+   "why_used": "Gives a shiny or protective surface.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Plant wax. Considered low concern at normal food levels."
+  },
+  "904": {
+   "name": "Shellac",
+   "code": "INS 904 / E904",
+   "risk": "low",
+   "role": "Glazing Agent",
+   "why_used": "Gives a shiny or protective surface.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Resin from insects, so not vegetarian for some people."
+  },
+  "920": {
+   "name": "L-Cysteine",
+   "code": "INS 920 / E920",
+   "risk": "low",
+   "role": "Flour Treatment Agent",
+   "why_used": "Improves dough strength and baking.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "An amino acid that may come from animal sources."
+  },
+  "924": {
+   "name": "Potassium Bromate",
+   "code": "INS 924 / E924",
+   "risk": "high",
+   "role": "Flour Treatment Agent",
+   "why_used": "Improves dough strength and baking.",
+   "source": "IARC 2B / FSSAI 2016",
+   "effect": "IARC Group 2B (possibly carcinogenic). FSSAI removed it from the permitted list in 2016, so it should not be in Indian food."
+  },
+  "927": {
+   "name": "Azodicarbonamide",
+   "code": "INS 927 / E927",
+   "risk": "moderate",
+   "role": "Flour Treatment Agent",
+   "why_used": "Improves dough strength and baking.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Not permitted in EU food because of breakdown products formed in baking."
+  },
+  "950": {
+   "name": "Acesulfame Potassium",
+   "code": "INS 950 / E950",
+   "risk": "moderate",
+   "role": "Non-Sugar Sweetener",
+   "why_used": "Provides zero-calorie sweetness without spiking calories or sugar grams on the label.",
+   "source": "FSSAI / WHO NSS Guideline",
+   "effect": "Artificial sweetener; WHO advises against non-sugar sweeteners for long-term weight control."
+  },
+  "951": {
+   "name": "Aspartame",
+   "code": "INS 951 / E951",
+   "risk": "moderate",
+   "role": "Non-Sugar Sweetener",
+   "why_used": "Delivers intense sugar-like sweetness in diet drinks and sugar-free gums.",
+   "source": "WHO/IARC Group 2B / JECFA",
+   "effect": "Classified IARC Group 2B (possibly carcinogenic) with safe ADI 40 mg/kg bw; unsafe for PKU patients."
+  },
+  "953": {
+   "name": "Isomalt",
+   "code": "INS 953 / E953",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Poorly absorbed; larger amounts can cause bloating or a laxative effect."
+  },
+  "954": {
+   "name": "Saccharin",
+   "code": "INS 954 / E954",
+   "risk": "moderate",
+   "role": "Non-Sugar Sweetener",
+   "why_used": "Sweetens with few or no calories.",
+   "source": "WHO NSS Guideline 2023",
+   "effect": "Artificial sweetener; WHO advises against non-sugar sweeteners for weight control."
+  },
+  "955": {
+   "name": "Sucralose",
+   "code": "INS 955 / E955",
+   "risk": "moderate",
+   "role": "Non-Sugar Sweetener",
+   "why_used": "Stays sweet even during baking/heating for low-sugar beverages and protein products.",
+   "source": "WHO NSS Guideline / EFSA",
+   "effect": "Zero-calorie sweetener; some studies suggest frequent high intake may alter gut microbiome balance."
+  },
+  "960": {
+   "name": "Steviol Glycosides (Stevia)",
+   "code": "INS 960 / E960",
+   "risk": "low",
+   "role": "Plant-Derived Sweetener",
+   "why_used": "Adds sweetness naturally with zero calories and no added sugar.",
+   "source": "FSSAI / JECFA ADI 4 mg/kg bw",
+   "effect": "Extracted from Stevia leaf; does not spike blood glucose and is a better swap than refined sugar in moderation."
+  },
+  "961": {
+   "name": "Neotame",
+   "code": "INS 961 / E961",
+   "risk": "moderate",
+   "role": "Non-Sugar Sweetener",
+   "why_used": "Sweetens with few or no calories.",
+   "source": "WHO NSS Guideline 2023",
+   "effect": "Artificial sweetener; WHO advises against non-sugar sweeteners for weight control."
+  },
+  "965": {
+   "name": "Maltitol",
+   "code": "INS 965 / E965",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Poorly absorbed; larger amounts can cause bloating or a laxative effect. It still raises blood sugar somewhat."
+  },
+  "966": {
+   "name": "Lactitol",
+   "code": "INS 966 / E966",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Poorly absorbed; larger amounts can cause bloating or a laxative effect."
+  },
+  "967": {
+   "name": "Xylitol",
+   "code": "INS 967 / E967",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Poorly absorbed; larger amounts can cause bloating or a laxative effect. Very dangerous for dogs."
+  },
+  "968": {
+   "name": "Erythritol",
+   "code": "INS 968 / E968",
+   "risk": "low",
+   "role": "Sugar Alcohol Sweetener",
+   "why_used": "Sweetens with fewer calories than sugar.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Mostly passes out unchanged. Some studies link high blood levels with heart events; cause is not proven."
+  },
+  "1100": {
+   "name": "Amylase",
+   "code": "INS 1100 / E1100",
+   "risk": "low",
+   "role": "Enzyme",
+   "why_used": "Helps processing, for example softening dough.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "1101": {
+   "name": "Protease",
+   "code": "INS 1101 / E1101",
+   "risk": "low",
+   "role": "Enzyme",
+   "why_used": "Helps processing, for example softening dough.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "1102": {
+   "name": "Glucose Oxidase",
+   "code": "INS 1102 / E1102",
+   "risk": "low",
+   "role": "Enzyme",
+   "why_used": "Helps processing, for example softening dough.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "1104": {
+   "name": "Lipase",
+   "code": "INS 1104 / E1104",
+   "risk": "low",
+   "role": "Enzyme",
+   "why_used": "Helps processing, for example softening dough.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  },
+  "1200": {
+   "name": "Polydextrose",
+   "code": "INS 1200 / E1200",
+   "risk": "low",
+   "role": "Thickener / Stabilizer",
+   "why_used": "Thickens the food and stops it separating.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Synthetic fibre; large amounts can have a laxative effect."
+  },
+  "1400": {
+   "name": "Dextrin (Roasted Starch)",
+   "code": "INS 1400 / E1400",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1404": {
+   "name": "Oxidised Starch",
+   "code": "INS 1404 / E1404",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1412": {
+   "name": "Distarch Phosphate",
+   "code": "INS 1412 / E1412",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1414": {
+   "name": "Acetylated Distarch Phosphate",
+   "code": "INS 1414 / E1414",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1420": {
+   "name": "Starch Acetate",
+   "code": "INS 1420 / E1420",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1422": {
+   "name": "Acetylated Distarch Adipate",
+   "code": "INS 1422 / E1422",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1440": {
+   "name": "Hydroxypropyl Starch",
+   "code": "INS 1440 / E1440",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1442": {
+   "name": "Hydroxypropyl Distarch Phosphate",
+   "code": "INS 1442 / E1442",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1450": {
+   "name": "Starch Sodium Octenyl Succinate",
+   "code": "INS 1450 / E1450",
+   "risk": "low",
+   "role": "Modified Starch",
+   "why_used": "Thickens and survives heating and freezing better than plain starch.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Chemically treated starch; digested like ordinary starch, so it counts as refined carbohydrate."
+  },
+  "1520": {
+   "name": "Propylene Glycol",
+   "code": "INS 1520 / E1520",
+   "risk": "low",
+   "role": "Humectant",
+   "why_used": "Keeps the food moist.",
+   "source": "JECFA / Codex GSFA",
+   "effect": "Considered low concern at normal food levels."
+  }
+ },
+ "names": [
+  {
+   "pattern": "sodium benzoate",
+   "code": "211"
+  },
+  {
+   "pattern": "potassium sorbate",
+   "code": "202"
+  },
+  {
+   "pattern": "potassium metabisulphite",
+   "code": "224"
+  },
+  {
+   "pattern": "potassium metabisulfite",
+   "code": "224"
+  },
+  {
+   "pattern": "tbhq",
+   "code": "319"
+  },
+  {
+   "pattern": "tertiary butylhydroquinone",
+   "code": "319"
+  },
+  {
+   "pattern": "butylated hydroxyanisole",
+   "code": "320"
+  },
+  {
+   "pattern": "lecithin",
+   "code": "322"
+  },
+  {
+   "pattern": "citric acid",
+   "code": "330"
+  },
+  {
+   "pattern": "phosphoric acid",
+   "code": "338"
+  },
+  {
+   "pattern": "guar gum",
+   "code": "412"
+  },
+  {
+   "pattern": "xanthan gum",
+   "code": "415"
+  },
+  {
+   "pattern": "mono- and diglycerides",
+   "code": "471"
+  },
+  {
+   "pattern": "monoglycerides",
+   "code": "471"
+  },
+  {
+   "pattern": "pgpr",
+   "code": "476"
+  },
+  {
+   "pattern": "polyglycerol polyricinoleate",
+   "code": "476"
+  },
+  {
+   "pattern": "sodium bicarbonate",
+   "code": "500"
+  },
+  {
+   "pattern": "baking soda",
+   "code": "500"
+  },
+  {
+   "pattern": "ammonium carbonate",
+   "code": "503"
+  },
+  {
+   "pattern": "potassium chloride",
+   "code": "508"
+  },
+  {
+   "pattern": "silicon dioxide",
+   "code": "551"
+  },
+  {
+   "pattern": "monosodium glutamate",
+   "code": "621"
+  },
+  {
+   "pattern": "disodium guanylate",
+   "code": "627"
+  },
+  {
+   "pattern": "disodium inosinate",
+   "code": "631"
+  },
+  {
+   "pattern": "disodium 5'-ribonucleotides",
+   "code": "635"
+  },
+  {
+   "pattern": "acesulfame",
+   "code": "950"
+  },
+  {
+   "pattern": "aspartame",
+   "code": "951"
+  },
+  {
+   "pattern": "sucralose",
+   "code": "955"
+  },
+  {
+   "pattern": "steviol glycosides",
+   "code": "960"
+  },
+  {
+   "pattern": "stevia",
+   "code": "960"
+  },
+  {
+   "pattern": "tartrazine",
+   "code": "102"
+  },
+  {
+   "pattern": "sunset yellow",
+   "code": "110"
+  },
+  {
+   "pattern": "ponceau 4r",
+   "code": "124"
+  },
+  {
+   "pattern": "allura red",
+   "code": "129"
+  },
+  {
+   "pattern": "caramel colour",
+   "code": "150"
+  },
+  {
+   "pattern": "caramel color",
+   "code": "150"
+  },
+  {
+   "pattern": "titanium dioxide",
+   "code": "171"
+  },
+  {
+   "pattern": "sodium nitrite",
+   "code": "250"
+  },
+  {
+   "pattern": "sodium nitrate",
+   "code": "251"
+  },
+  {
+   "pattern": "potassium nitrate",
+   "code": "252"
+  },
+  {
+   "pattern": "potassium nitrite",
+   "code": "249"
+  },
+  {
+   "pattern": "carrageenan",
+   "code": "407"
+  },
+  {
+   "pattern": "annatto",
+   "code": "160"
+  },
+  {
+   "pattern": "malic acid",
+   "code": "296"
+  },
+  {
+   "pattern": "tartaric acid",
+   "code": "334"
+  },
+  {
+   "pattern": "sodium citrate",
+   "code": "331"
+  },
+  {
+   "pattern": "pectin",
+   "code": "440"
+  },
+  {
+   "pattern": "polysorbate 80",
+   "code": "433"
+  },
+  {
+   "pattern": "polysorbate 60",
+   "code": "435"
+  },
+  {
+   "pattern": "polysorbate 20",
+   "code": "432"
+  },
+  {
+   "pattern": "calcium propionate",
+   "code": "282"
+  },
+  {
+   "pattern": "sodium propionate",
+   "code": "281"
+  },
+  {
+   "pattern": "saccharin",
+   "code": "954"
+  },
+  {
+   "pattern": "sorbitol",
+   "code": "420"
+  },
+  {
+   "pattern": "maltitol",
+   "code": "965"
+  },
+  {
+   "pattern": "erythritol",
+   "code": "968"
+  },
+  {
+   "pattern": "xylitol",
+   "code": "967"
+  },
+  {
+   "pattern": "neotame",
+   "code": "961"
+  },
+  {
+   "pattern": "carmoisine",
+   "code": "122"
+  },
+  {
+   "pattern": "azorubine",
+   "code": "122"
+  },
+  {
+   "pattern": "brilliant blue",
+   "code": "133"
+  },
+  {
+   "pattern": "erythrosine",
+   "code": "127"
+  },
+  {
+   "pattern": "quinoline yellow",
+   "code": "104"
+  },
+  {
+   "pattern": "butylated hydroxytoluene",
+   "code": "321"
+  },
+  {
+   "pattern": "sulphur dioxide",
+   "code": "220"
+  },
+  {
+   "pattern": "sulfur dioxide",
+   "code": "220"
+  },
+  {
+   "pattern": "sodium metabisulphite",
+   "code": "223"
+  },
+  {
+   "pattern": "sodium metabisulfite",
+   "code": "223"
+  },
+  {
+   "pattern": "potassium benzoate",
+   "code": "212"
+  },
+  {
+   "pattern": "benzoic acid",
+   "code": "210"
+  },
+  {
+   "pattern": "acetic acid",
+   "code": "260"
+  },
+  {
+   "pattern": "locust bean gum",
+   "code": "410"
+  },
+  {
+   "pattern": "gellan gum",
+   "code": "418"
+  },
+  {
+   "pattern": "acacia gum",
+   "code": "414"
+  },
+  {
+   "pattern": "gum arabic",
+   "code": "414"
+  },
+  {
+   "pattern": "gum acacia",
+   "code": "414"
+  },
+  {
+   "pattern": "carboxymethyl cellulose",
+   "code": "466"
+  },
+  {
+   "pattern": "carboxymethylcellulose",
+   "code": "466"
+  },
+  {
+   "pattern": "polydextrose",
+   "code": "1200"
+  },
+  {
+   "pattern": "potassium bromate",
+   "code": "924"
+  },
+  {
+   "pattern": "azodicarbonamide",
+   "code": "927"
+  },
+  {
+   "pattern": "carnauba wax",
+   "code": "903"
+  },
+  {
+   "pattern": "shellac",
+   "code": "904"
+  },
+  {
+   "pattern": "nisin",
+   "code": "234"
+  },
+  {
+   "pattern": "sorbic acid",
+   "code": "200"
+  },
+  {
+   "pattern": "edta",
+   "code": "385"
+  },
+  {
+   "pattern": "sodium alginate",
+   "code": "401"
+  },
+  {
+   "pattern": "propylene glycol",
+   "code": "1520"
+  },
+  {
+   "pattern": "\\bmsg\\b",
+   "code": "621"
+  },
+  {
+   "pattern": "\\bbha\\b",
+   "code": "320"
+  },
+  {
+   "pattern": "\\bbht\\b",
+   "code": "321"
+  },
+  {
+   "pattern": "\\bcochineal\\b(?! red a)",
+   "code": "120"
+  },
+  {
+   "pattern": "(?<!indigo )\\bcarmine\\b",
+   "code": "120"
+  },
+  {
+   "pattern": "\\blactic acid\\b(?! bacteria)",
+   "code": "270"
+  }
+ ]
+}
