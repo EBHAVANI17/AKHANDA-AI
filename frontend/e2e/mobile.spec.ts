@@ -425,3 +425,21 @@ test("a visitor without a pack can open the example report, with their own aller
   await page.getByRole("button", { name: "Scan another" }).click();
   await expect(page.getByRole("button", { name: "Example report" })).toBeVisible();
 });
+
+test("foods follow the finger round the chosen person", async ({ page }) => {
+  await mock(page);
+  await page.goto("/");
+  const senior = page.getByRole("button", { name: "60 or older" });
+  await senior.click();
+  await expect(senior).toHaveAttribute("aria-pressed", "true");
+  const stage = page.locator("[data-persona=senior]");
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  const food = stage.locator("[data-follow]").last();
+  const before = (await food.boundingBox())!;
+  await stage.dispatchEvent("pointermove", { clientX: box.x + box.width - 5, clientY: box.y + 20 });
+  await expect.poll(async () => (await food.boundingBox())!.x - before.x).toBeGreaterThan(20);
+  await stage.dispatchEvent("pointerleave");
+  await expect.poll(async () => Math.abs((await food.boundingBox())!.x - before.x)).toBeLessThan(2);
+  await fits(page);
+});
