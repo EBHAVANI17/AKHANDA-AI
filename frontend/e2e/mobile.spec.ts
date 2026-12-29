@@ -386,3 +386,28 @@ test("the app can be installed on a phone", async ({ request }) => {
   expect(manifest.display).toBe("standalone");
   for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBe(true);
 });
+
+test("the phone reads the report when our voice service is down", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      value: class { lang = ""; voice = null; onend = null; onerror = null; constructor(public text: string) {} },
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { getVoices: () => [{ lang: "en-IN" }], speak: (u: { text: string }) => void (u.text && said.push(u.text)), cancel: () => {} },
+    });
+  });
+  await mock(page, { "/api/analyze/label": report, "/api/tts": 503, "/api/translate": 503 });
+  await page.goto("/app");
+  await scanPhoto(page);
+  await page.getByRole("button", { name: "Listen to the report" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toHaveLength(1);
+  // No voice for this language on the phone: say so instead of staying silent
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.evaluate(() => Object.assign(window.speechSynthesis, { getVoices: () => [] }));
+  await page.getByRole("button", { name: "Listen to the report" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
+  await expect(page.getByText("The service is busy", { exact: false })).toBeVisible();
+});

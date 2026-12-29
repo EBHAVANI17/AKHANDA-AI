@@ -25,7 +25,7 @@ def _is_provider_configured(provider: str) -> bool:
     }.get(provider, False)
 
 
-async def _call_single_provider(
+async def call_provider(
     provider: LLMProvider,
     system_prompt: str,
     user_prompt: str,
@@ -116,7 +116,7 @@ async def call_chat_completion(
     for provider in filter(_is_provider_configured, order):
         started = time.perf_counter()
         try:
-            text, label = await _call_single_provider(
+            text, label = await call_provider(
                 provider, system_prompt, user_prompt, temperature, max_tokens, json_mode=json_mode  # type: ignore[arg-type]
             )
             if not text.strip():
