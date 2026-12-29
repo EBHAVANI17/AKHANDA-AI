@@ -12,13 +12,14 @@ from app.schemas import (
     AnalysisResponse,
     Barcode,
     BarcodeAnalyzeRequest,
+    LanguageCode,
     ManualAnalyzeRequest,
     ProductData,
     TranslateRequest,
     TTSRequest,
     UserProfile,
 )
-from app.services.languages import detect_language, translate, translate_many
+from app.services.languages import detect_language, fixed_message, translate, translate_many
 from app.services.llm_client import call_chat_completion
 from app.services.open_food_facts import fetch_product_by_barcode, merge_with_label
 from app.services.risk_analyzer import untrusted
@@ -126,6 +127,8 @@ async def voice_food_qa(
         raise HTTPException(status_code=400, detail="No question was heard. Please try again or type it.")
 
     language = profile.language
+    if product.kind == "medicine":  # no AI answers about medicines: a wrong one could hurt someone
+        return await _spoken(question, fixed_message("medicine", language), language)
     english = await translate(question, detect_language(question, language), "en-IN") or question
     result = assess_product(product, profile)
     label = {
@@ -159,8 +162,10 @@ async def voice_food_qa(
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail="Could not answer right now. Please try again.") from exc
-    answer = await translate(answer, "en-IN", language) or answer
+    return await _spoken(question, await translate(answer, "en-IN", language) or answer, language)
 
+
+async def _spoken(question: str, answer: str, language: LanguageCode) -> dict[str, object]:
     audio_base64 = None
     try:
         audio_base64 = await synthesize_speech(answer, language)

@@ -18,6 +18,7 @@ Akhanda says "not enough information" when a label was not read, and asks for a 
 - **Score with rules, explain with AI.** Fixed rules decide the score and verdict. The AI only explains them, and if it is down the rules-only report still works.
 - **Allergy warnings** for peanut, nuts, milk, gluten, soya, egg, fish, shellfish, sesame, mustard and any food you type, including Indian names and "may contain" text. If nothing is found it says "not seen in the text we read", never "safe".
 - **23 languages, text and voice:** English and all 22 scheduled Indian languages, for screens, reports, listening and questions.
+- **Medicines, for knowledge only.** A photo of a medicine pack shows its contents, general use, cautions and expiry date, warns about listed allergies (including families such as penicillin), and always says to contact a doctor or pharmacist. It gives no score or dose, and the AI does not write any of the medicine facts.
 - **Ask** a question by typing or speaking.
 - **Accounts are optional.** Signing in (Neon Auth) keeps a scan history. People can download or delete their data.
 - **Phone first:** installable, works from 320 px wide, and right to left for Urdu and Kashmiri.
@@ -41,6 +42,7 @@ Six photographed Indian packs in `backend/eval/real_packs_eval.json`. This is a 
 ## Known limits
 
 - The nutrition and additive rules have **not been reviewed by a qualified nutrition professional**.
+- The medicine list (`backend/app/data/medicines.json`) covers common medicines only and has **not been reviewed by a pharmacist**. It was tested on two made-up packs, not on real ones.
 - Translations are made by a machine and **not checked by native speakers**. Warnings, verdicts and food names therefore always show the English too. Manipuri, Kashmiri and Bodo were the weakest.
 - Sarvam's voice supports 11 of the languages. The other 12 are read by the closest voice, so the accent differs.
 - Free-text allergies typed in an Indian script are matched only when the user allows sharing with the AI, because they must be translated first.
