@@ -5,7 +5,7 @@ import { AlertTriangle, Check, CircleAlert } from "@/components/icons";
 import { useApp, useTranslated, type TextKey } from "@/lib/app-state";
 import type { AnalysisResponse, NutritionFacts, ProductData, Verdict } from "@/lib/types";
 import { ScoreGauge } from "./charts";
-import { AskBox } from "./AskBox";
+import { AskBox, type First } from "./AskBox";
 import { ListenButton } from "./ListenButton";
 import { MedicineView } from "./MedicineView";
 import { ReviewBox } from "./ReviewBox";
@@ -44,6 +44,9 @@ interface Props {
   photoUrl?: string | null;
   /** Left out for saved reports, which are shown as they were. */
   onCorrect?: (product: ProductData) => Promise<void>;
+  /** A question from the scan page, answered as soon as the report opens */
+  first?: First | null;
+  onFirstSent?: () => void;
 }
 
 export function ReportView(props: Props) {
@@ -51,7 +54,7 @@ export function ReportView(props: Props) {
   return medicine ? <MedicineView result={props.result} medicine={medicine} onCorrect={props.onCorrect} /> : <FoodView {...props} />;
 }
 
-function FoodView({ result, photoUrl, onCorrect }: Props) {
+function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
   const { t, profile } = useApp();
   const { product, report } = result;
   const language = profile.language;
@@ -115,6 +118,8 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
       {!report.ai_explained && report.health_score !== null && <Notice>{t("rules_only")}</Notice>}
 
       <p className="card text-base leading-relaxed text-body">{summary}</p>
+
+      <AskBox product={product} first={first} onFirstSent={onFirstSent} />
 
       <AllergiesNotFound items={report.allergens_not_found} />
 
@@ -244,7 +249,6 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
         ]}
       />
       <WhoToAsk product={product} />
-      <AskBox product={product} />
       {onCorrect && <CorrectionForm product={product} photoUrl={photoUrl} onCorrect={onCorrect} />}
       <ReviewBox product={product} />
       <p className="px-1 text-xs leading-relaxed text-muted">{t("ai_note")}</p>

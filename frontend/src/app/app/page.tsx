@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Barcode, Camera, ImageIcon, RotateCcw } from "@/components/icons";
+import type { First } from "@/components/AskBox";
+import { ASK_FIRST_ID, AskFirst, type FirstQuestion } from "@/components/AskFirst";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { ReportView } from "@/components/ReportView";
 import { PackArt } from "@/components/art";
@@ -19,9 +21,27 @@ export default function ScanPage() {
   const [error, setError] = useState<TextKey | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [barcode, setBarcode] = useState("");
+  const [note, setNote] = useState<FirstQuestion>("");
+  const [first, setFirst] = useState<First | null>(null);
+  const noteNow = useRef(note);
   const top = useRef<HTMLDivElement>(null);
+  const resultShown = useRef(false);
+
+  useEffect(() => {
+    resultShown.current = Boolean(result);
+  }, [result]);
 
   useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl]);
+
+  // Also called when a recording ends because the report has just opened
+  const keepNote = (value: FirstQuestion) => {
+    noteNow.current = value;
+    setNote(value);
+  };
+  const changeNote = (value: FirstQuestion) => {
+    if (typeof value !== "string" && resultShown.current) setFirst({ question: value, ask: true });
+    else keepNote(value);
+  };
 
   const run = async (label: TextKey, photo: boolean, work: () => Promise<AnalysisResponse>) => {
     setBusy(label);
@@ -29,7 +49,13 @@ export default function ScanPage() {
     setCameraOpen(false);
     top.current?.scrollIntoView();
     try {
-      setResult(await work());
+      const next = await work();
+      const question = noteNow.current;
+      if (typeof question !== "string" || question.trim()) {
+        setFirst({ question, ask: document.activeElement?.id !== ASK_FIRST_ID });
+        keepNote("");
+      }
+      setResult(next);
     } catch (err) {
       setError(errorKey(err, photo));
     } finally {
@@ -66,6 +92,7 @@ export default function ScanPage() {
     setPhotoUrl(null);
     setBarcode("");
     setError(null);
+    setFirst(null);
   };
 
   // The unknown barcode is kept so that a following photo is saved with it
@@ -92,6 +119,8 @@ export default function ScanPage() {
             key={result.scan_id ?? result.report.executive_summary}
             result={result}
             photoUrl={photoUrl}
+            first={first}
+            onFirstSent={() => setFirst(null)}
             onCorrect={(product) => run("looking_up", false, () => analyzeManual(product, profile))}
           />
           <button type="button" onClick={reset} className="btn-soft w-full">
@@ -148,6 +177,7 @@ export default function ScanPage() {
           </form>
         </fieldset>
       )}
+      {!result && <AskFirst value={note} onChange={changeNote} />}
     </div>
   );
 }

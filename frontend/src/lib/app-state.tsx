@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import english from "@/i18n/en-IN.json";
 import { ApiError, fetchMe, setSignedIn, translateTexts } from "./api";
 import { getAccount, getToken } from "./auth";
@@ -53,6 +53,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
   const [texts, setTexts] = useState<Partial<Texts>>(english);
   const [user, setUser] = useState<AppUser | null | undefined>(undefined);
+  const loaded = useRef(false);
   const { language } = profile;
 
   const refreshUser = useCallback(async () => {
@@ -72,6 +73,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    loaded.current = true;
     // The saved profile exists only in the browser, so it can be read only after the page has loaded
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setProfile(loadProfile());
@@ -92,8 +94,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [language]);
 
   const updateProfile = useCallback((changes: Partial<UserProfile>) => {
+    // A change made before the saved profile was read must add to it, not replace the saved allergies
+    const saved = loaded.current ? null : loadProfile();
     setProfile((old) => {
-      const next = { ...old, ...changes };
+      const next = { ...(saved ?? old), ...changes };
       try {
         localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
       } catch {
