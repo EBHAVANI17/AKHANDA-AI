@@ -152,6 +152,15 @@ export default function PackScene({ onReady }: { onReady: () => void }) {
     } catch {
       return; // no 3D on this device: the drawing underneath stays
     }
+    // Some browsers still allow it and only say so in the name
+    const gl = renderer.getContext();
+    const names = gl.getExtension("WEBGL_debug_renderer_info");
+    const card = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(card)) {
+      renderer.dispose();
+      renderer.forceContextLoss();
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
