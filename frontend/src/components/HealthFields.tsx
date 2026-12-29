@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "@/components/icons";
 import { useApp, type TextKey } from "@/lib/app-state";
 import type { AgeGroup, HealthGoal } from "@/lib/types";
+import { FoodArc, personaOf } from "./FoodArc";
 import { FOODS } from "./ReportView";
 import { Both, Notice } from "./ui";
 
@@ -46,6 +47,7 @@ export function WhoField() {
   return (
     <section className="card space-y-3">
       <h2 className="text-lg font-semibold text-ink">{t("who_title")}</h2>
+      <FoodArc persona={personaOf(profile)} />
       <div className="grid gap-2 sm:grid-cols-2">
         {AGES.map(({ id, label }) => (
           <Choice key={id} on={profile.age_group === id} onClick={() => updateProfile({ age_group: profile.age_group === id ? null : id })}>

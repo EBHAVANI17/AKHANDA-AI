@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { ArrowRight, Barcode, Globe, ScanLine, ShieldCheck, Star } from "@/components/icons";
+import { ArrowRight, Barcode, Check, Globe, ScanLine, ShieldCheck, Star, UserRound } from "@/components/icons";
 import { AlertArt, CapsuleArt, Logo, MoleculeArt, PackArt, Tilt, VoiceArt } from "@/components/art";
 import { ScoreGauge } from "@/components/charts";
+import { FoodArc, PERSONAS, type Persona } from "@/components/FoodArc";
 import { Ripple, Words } from "@/components/motion";
 import BackgroundPaths from "@/components/vendor/BackgroundPaths";
 import ClickSpark from "@/components/vendor/ClickSpark";
@@ -115,14 +116,16 @@ export default function LandingPage() {
         </div>
       </Frame>
 
-      <Frame at={4} Icon={Globe} strip={LANGUAGES.map(({ label }) => label.replace(/ \(.*/, ""))}>
-        <div aria-hidden className="absolute inset-0 -z-10 text-brand opacity-50">
+      <Who />
+
+      <Frame at={5} dark Icon={Globe} strip={LANGUAGES.map(({ label }) => label.replace(/ \(.*/, ""))}>
+        <div aria-hidden className="absolute inset-0 -z-10 text-glow opacity-40">
           <BackgroundPaths className="h-full">{null}</BackgroundPaths>
         </div>
         <div className="grid gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
           <div className="space-y-4">
             <h2 className={HEADING}>{t("languages_title")}</h2>
-            <p className="text-lg leading-relaxed text-body">{t("languages_text")}</p>
+            <p className="text-lg leading-relaxed text-white/75">{t("languages_text")}</p>
           </div>
           <Ripple className="flex flex-wrap content-start gap-2">
             {LANGUAGES.map(({ code, label }) => (
@@ -134,13 +137,13 @@ export default function LandingPage() {
         </div>
       </Frame>
 
-      <Frame at={5} dark Icon={ShieldCheck}>
+      <Frame at={6} Icon={ShieldCheck}>
         <div className="reveal flex flex-col items-start gap-8 py-14 sm:py-20 md:flex-row md:items-center md:justify-between">
           <div className="max-w-2xl space-y-4">
             <h2 className={HEADING}>{t("privacy_title")}</h2>
-            <p className="text-lg leading-relaxed text-white/75">{t("privacy_text")}</p>
+            <p className="text-lg leading-relaxed text-body">{t("privacy_text")}</p>
           </div>
-          <Link href="/app" className="btn-light min-h-14 shrink-0 px-6 text-lg">
+          <Link href="/app" className="btn-main min-h-14 shrink-0 px-6 text-lg">
             {t("home_start")}
             <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
           </Link>
@@ -161,6 +164,38 @@ export default function LandingPage() {
   );
 }
 
+/** Four kinds of people, and what the report looks at first for each. */
+function Who() {
+  const { t } = useApp();
+  const [who, setWho] = useState<Persona>("gym");
+  const { checks } = PERSONAS.find((p) => p.id === who)!;
+  return (
+    <Frame at={4} Icon={UserRound}>
+      <div className="reveal grid items-center gap-8 py-14 sm:py-20 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+        <div className="space-y-6">
+          <h2 className={HEADING}>{t("who_title")}</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {PERSONAS.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={who === id} onClick={() => setWho(id)} className={`chip min-h-14 text-base ${who === id ? "chip-on" : ""}`}>
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          <ul aria-live="polite" className="grid grid-cols-2 gap-x-6 border-t border-line-strong text-lg text-body">
+            {checks.map((key) => (
+              <li key={key} className="flex items-center gap-3 border-b border-line-strong py-3">
+                <Check className="h-5 w-5 shrink-0 text-brand" aria-hidden />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <FoodArc persona={who} className="h-80 sm:h-[28rem]" />
+      </div>
+    </Frame>
+  );
+}
+
 /** One band of the page, dark or light in turn, with a small moving header and footer of its own. */
 function Frame({ at, dark, first, Icon, strip, children }: { at: number; dark?: boolean; first?: boolean; Icon: typeof Globe; strip?: string[]; children: React.ReactNode }) {
   return (
@@ -169,7 +204,7 @@ function Frame({ at, dark, first, Icon, strip, children }: { at: number; dark?: 
         <div aria-hidden dir="ltr" className={`flex items-center gap-4 pt-7 text-sm font-medium tabular-nums ${dark ? "text-ice" : "text-brand"}`}>
           <Icon className="h-6 w-6" />
           <span className="trace h-0.5 flex-1" />
-          {at}/5
+          {at}/6
         </div>
         {children}
       </div>
