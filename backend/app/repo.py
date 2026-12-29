@@ -243,6 +243,11 @@ def admin_overview() -> dict[str, Any]:
         stats = conn.execute(
             """
             SELECT (SELECT count(*) FROM scanner.profiles) AS total_users,
+                   (SELECT count(*) FROM scanner.profiles WHERE created_at > now() - interval '7 days') AS new_users_7d,
+                   (SELECT count(*) FROM scanner.profiles WHERE last_seen_at > now() - interval '24 hours')
+                       AS active_users_24h,
+                   (SELECT count(*) FROM scanner.profiles WHERE last_seen_at > now() - interval '7 days')
+                       AS active_users_7d,
                    (SELECT count(*) FROM scanner.scans) AS total_scans,
                    (SELECT count(*) FROM scanner.scans WHERE created_at > now() - interval '24 hours') AS scans_24h,
                    (SELECT count(*) FROM scanner.collected_products) AS collected_products,
@@ -250,6 +255,27 @@ def admin_overview() -> dict[str, Any]:
                    (SELECT count(*) FROM scanner.reviews WHERE flag_wrong_label) AS flagged_reviews
             """
         ).fetchone()
+        # People are counted from the daily spend counters, where a guest is only a hashed address.
+        # Guests on one shared network count once. Counters are kept for 14 days; days are in UTC.
+        daily_people = conn.execute(
+            """
+            WITH days AS (
+                SELECT generate_series(0, 13) AS ago, date_trunc('day', now() AT TIME ZONE 'UTC')::date AS today
+            ), people AS (
+                SELECT (window_start AT TIME ZONE 'UTC')::date AS day,
+                       count(*) FILTER (WHERE subject LIKE 'user:%') AS accounts,
+                       count(*) FILTER (WHERE subject LIKE 'ip:%') AS guests
+                FROM scanner.usage_counters WHERE window_secs = 86400 GROUP BY 1
+            ), scans AS (
+                SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS scans
+                FROM scanner.scans WHERE created_at > now() - interval '15 days' GROUP BY 1
+            )
+            SELECT today - ago AS day, coalesce(accounts, 0) AS accounts, coalesce(guests, 0) AS guests,
+                   coalesce(scans, 0) AS scans
+            FROM days LEFT JOIN people ON people.day = today - ago LEFT JOIN scans ON scans.day = today - ago
+            ORDER BY ago
+            """
+        ).fetchall()
         usage = conn.execute(
             "SELECT window_start::date AS day, units FROM scanner.usage_counters "
             "WHERE subject = 'global' ORDER BY window_start DESC LIMIT 14"
@@ -278,6 +304,7 @@ def admin_overview() -> dict[str, Any]:
         ).fetchall()
     return {
         "stats": stats,
+        "daily_people": daily_people,
         "daily_units": usage,
         "health_24h": health,
         "recent_scans": scans,

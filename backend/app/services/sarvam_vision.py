@@ -274,6 +274,14 @@ async def _parse_medicine(raw_text: str, segments: list[VisionSegment], barcode:
     )
 
 
+class ReaderUnavailable(RuntimeError):
+    """The reading service refused the call, so a better photo would not help."""
+
+
+class CreditsExhausted(ReaderUnavailable):
+    """The reading service returned HTTP 402 (out of credits)."""
+
+
 async def parse_label_image(image_bytes: bytes, barcode: str | None = None) -> ProductData:
     """Raises RuntimeError when the photo could not be read."""
     try:
@@ -281,7 +289,12 @@ async def parse_label_image(image_bytes: bytes, barcode: str | None = None) -> P
     except RuntimeError:
         raise
     except Exception as exc:
-        raise RuntimeError(f"OCR failed: {type(exc).__name__}") from exc
+        status = getattr(exc, "status_code", None) or 0
+        # 402: the Sarvam credit is used up
+        if status == 402:
+            raise CreditsExhausted("OCR credits exhausted (HTTP 402)") from exc
+        kind = ReaderUnavailable if status in (401, 403, 429) or status >= 500 else RuntimeError
+        raise kind(f"OCR failed: {type(exc).__name__}") from exc
     raw_text = "\n\n".join(t for b in blocks if (t := (getattr(b, "text", None) or "").strip()))[:MAX_OCR_CHARS]
     segments = [s for b in blocks if (s := _block_to_segment(b))][:200]
     if is_medicine_text(raw_text):
@@ -310,7 +323,9 @@ async def parse_label_image(image_bytes: bytes, barcode: str | None = None) -> P
 
     def text(field: str, limit: int = 300) -> str | None:
         value = parsed.get(field)
-        return value.strip()[:limit] or None if isinstance(value, str) else None
+        if not isinstance(value, str) or value.strip().lower() in ("", "null", "none", "n/a"):
+            return None  # the LLM sometimes writes the word instead of a JSON null
+        return value.strip()[:limit]
 
     nutrition = _clean_nutrition(parsed.get("nutrition"), raw_text)
     nutrition.serving_size_g = _serving_grams(nutrition.serving_size_g, raw_text)

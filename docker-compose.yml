@@ -19,7 +19,7 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      - "8010:8000"
     env_file:
       - ./backend/.env
       - path: ./.env.local
@@ -34,9 +34,9 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8010
     ports:
-      - "3000:3000"
+      - "3010:3000"
     env_file:
       - path: ./frontend/.env.local
         required: false

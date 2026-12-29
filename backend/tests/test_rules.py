@@ -125,6 +125,30 @@ class TestRules(unittest.TestCase):
         self.assertFalse(any("goal" in w or "You listed" in w for w in result.warnings))
         self.assertEqual(result.not_found, ["jaggery"])
 
+    def test_health_conditions_and_age_add_their_own_warnings(self) -> None:
+        panel = {**FULL_NUTRITION, "sodium_mg": 320, "saturated_fat_g": 3, "sugars_g": 12, "energy_kcal": 480}
+        text = "Wheat, sugar, colour (INS 102), stabiliser (INS 451), caffeine"
+        self.assertEqual(assess(text, panel).personal_warnings, [])
+        for profile, words in (
+            ({"goals": ["high_blood_pressure"]}, ["Salt"]),
+            ({"goals": ["heart_cholesterol"]}, ["Salt", "Saturated fat"]),
+            ({"goals": ["kidney_disease"]}, ["Salt", "phosphates"]),
+            ({"goals": ["weight_loss"]}, ["480 kcal"]),
+            ({"goals": ["pregnancy"]}, ["caffeine"]),
+            ({"age_group": "child"}, ["colours", "Sugar", "caffeine"]),
+            ({"age_group": "teen"}, ["caffeine"]),
+            ({"age_group": "adult"}, []),
+            ({"age_group": "senior"}, ["Salt"]),
+        ):
+            with self.subTest(profile):
+                found = assess(text, panel, profile).personal_warnings
+                self.assertEqual(len(found), len(words), found)
+                for word, warning in zip(words, found, strict=True):
+                    self.assertIn(word, warning)
+        everything = {"goals": ["high_blood_pressure", "heart_cholesterol", "kidney_disease", "weight_loss", "pregnancy"], "age_group": "child"}
+        low = {**FULL_NUTRITION, "sodium_mg": 20, "saturated_fat_g": 0.2, "sugars_g": 2, "energy_kcal": 90}
+        self.assertEqual(assess("Oats, caffeine free", low, everything).personal_warnings, [])
+
     def test_negated_ingredients_are_not_flagged(self) -> None:
         profile = {"sensitivities": ["sugar", "msg", "palm oil"]}
         claims = "Non-hydrogenated oil, no added sugar, caffeine free, no palm oil, no MSG, free from aspartame"

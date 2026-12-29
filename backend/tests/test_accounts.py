@@ -147,6 +147,20 @@ class TestAccounts(ApiTestCase):
         self.client.delete("/api/me", headers=boss)
         self.assertEqual(self.client.get("/api/me", headers=boss).json()["role"], "admin")
 
+    def test_admin_sees_how_many_people_use_the_app(self) -> None:
+        before = repo.admin_overview()
+        for headers in (token("flo"), token("flo"), token("gus"), {}, {}):  # 2 accounts, and 1 guest scanning twice
+            self.scan(headers)
+        after = repo.admin_overview()
+        self.assertEqual(len(after["daily_people"]), 14)
+        today, was = after["daily_people"][0], before["daily_people"][0]
+        self.assertEqual(today["accounts"] - was["accounts"], 2)
+        self.assertEqual(today["guests"], 1)
+        self.assertEqual(today["scans"] - was["scans"], 5)
+        for name in ("total_users", "new_users_7d", "active_users_24h", "active_users_7d"):
+            self.assertEqual(after["stats"][name] - before["stats"][name], 2, name)
+        self.assertNotIn("flo", str(after))
+
     def test_health_numbers_reach_the_admin_and_hold_no_ids(self) -> None:
         scan_id = self.scan(token("eve1"))["scan_id"]
         self.client.get(f"/api/me/scans/{scan_id}", headers=token("eve1"))

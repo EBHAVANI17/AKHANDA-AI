@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { PeopleChart } from "@/components/charts";
 import { useCallback, useEffect, useState } from "react";
-import { Download, Loader2, Trash2 } from "lucide-react";
+import { Download, Loader2, Trash2 } from "@/components/icons";
 import { NeonLiveFeed } from "@/components/NeonLiveFeed";
 import { Busy, Notice } from "@/components/ui";
 import { collectProduct, deleteReview, downloadJson, exportEvalDataset, fetchAdminOverview, fetchCollectedImage } from "@/lib/api";
@@ -69,6 +70,7 @@ export default function AdminPage() {
   };
 
   const today = data?.daily_units[0];
+  const busiest = Math.max(1, ...(data?.daily_people.map((d) => d.accounts + d.guests) ?? []));
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">Admin</h1>
@@ -76,26 +78,66 @@ export default function AdminPage() {
       {!data && !message && <Busy label="Loading" />}
       {data && (
         <>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Users", data.stats.total_users],
+              ["Accounts", data.stats.total_users],
+              ["New accounts, 7 days", data.stats.new_users_7d],
+              ["Active accounts, 24 hours", data.stats.active_users_24h],
+              ["Active accounts, 7 days", data.stats.active_users_7d],
               ["Scans", data.stats.total_scans],
               ["Scans in 24 hours", data.stats.scans_24h],
               ["Wrong-label flags", data.stats.flagged_reviews],
               ["AI units, latest day", `${today?.units ?? 0} / ${data.daily_unit_cap}`],
             ].map(([label, value]) => (
               <div key={label} className="card">
-                <dt className="text-sm text-slate-300">{label}</dt>
+                <dt className="text-sm text-muted">{label}</dt>
                 <dd className="text-2xl font-bold">{value}</dd>
               </div>
             ))}
           </dl>
 
           <section className="card">
+            <h2 className="font-semibold">People using the scanner, last 14 days</h2>
+            <p className="mb-3 text-sm text-muted">
+              Days are in UTC. Guests are counted by network, so people sharing one Wi-Fi count once.
+            </p>
+            <PeopleChart days={data.daily_people} />
+            <table className="mt-4 w-full text-sm">
+              <thead className="text-muted">
+                <tr>
+                  {["Day", "People", "Accounts", "Guests", "Scans"].map((h) => (
+                    <th key={h} scope="col" className={`py-2 pe-2 text-start font-medium ${h === "People" ? "w-2/5" : ""}`}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {data.daily_people.map((d) => (
+                  <tr key={d.day} className="border-t border-line">
+                    <th scope="row" className="whitespace-nowrap py-2 pe-2 text-start font-normal">
+                      {new Date(d.day).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}
+                    </th>
+                    <td className="pe-2">
+                      <span className="flex items-center gap-2 font-semibold">
+                        <span className="w-6 shrink-0">{d.accounts + d.guests}</span>
+                        <span className="h-2.5 flex-1 rounded-full bg-lilac" aria-hidden>
+                          <span className="navy block h-full rounded-full" style={{ width: `${((d.accounts + d.guests) / busiest) * 100}%` }} />
+                        </span>
+                      </span>
+                    </td>
+                    <td>{d.accounts}</td>
+                    <td>{d.guests}</td>
+                    <td>{d.scans}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="card">
             <h2 className="mb-3 font-semibold">Health, last 24 hours</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-start text-sm">
-                <thead className="text-slate-300">
+                <thead className="text-muted">
                   <tr>
                     {["What", "Calls", "Failed", "Average", "Slowest"].map((h) => (
                       <th key={h} scope="col" className="py-2 pe-4 text-start font-medium">{h}</th>
@@ -104,10 +146,10 @@ export default function AdminPage() {
                 </thead>
                 <tbody>
                   {data.health_24h.map((h) => (
-                    <tr key={h.name} className="border-t border-slate-800">
+                    <tr key={h.name} className="border-t border-line">
                       <th scope="row" className="py-2 pe-4 text-start font-normal">{h.name}</th>
                       <td className="pe-4">{h.total}</td>
-                      <td className={`pe-4 ${h.failed ? "font-semibold text-rose-300" : ""}`}>{h.failed}</td>
+                      <td className={`pe-4 ${h.failed ? "font-semibold text-rose-700" : ""}`}>{h.failed}</td>
                       <td className="whitespace-nowrap pe-4">{(h.average_ms / 1000).toFixed(1)} s</td>
                       <td className="whitespace-nowrap">{(h.slowest_ms / 1000).toFixed(1)} s</td>
                     </tr>
@@ -123,10 +165,10 @@ export default function AdminPage() {
               <h2 className="mb-3 font-semibold">Recent scans</h2>
               <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
                 {data.recent_scans.map((s) => (
-                  <li key={s.id} className="flex justify-between gap-3 rounded-xl bg-slate-950 p-3">
+                  <li key={s.id} className="flex justify-between gap-3 rounded-xl bg-mist p-3">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{s.product_name}</span>
-                      <span className="text-xs text-slate-400">{s.source} · {s.engine}</span>
+                      <span className="text-xs text-muted">{s.source} · {s.engine}</span>
                     </span>
                     <span className="shrink-0">{s.health_score === null ? "Not scored" : `${s.health_score}/100`}</span>
                   </li>
@@ -138,14 +180,14 @@ export default function AdminPage() {
               <h2 className="mb-3 font-semibold">Recent reviews</h2>
               <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
                 {data.recent_reviews.map((r) => (
-                  <li key={r.id} className="flex items-start justify-between gap-3 rounded-xl bg-slate-950 p-3">
+                  <li key={r.id} className="flex items-start justify-between gap-3 rounded-xl bg-mist p-3">
                     <span className="min-w-0">
                       <span className="block font-medium">
-                        {r.product_name} · {r.rating}/5 {r.flag_wrong_label && <span className="text-amber-300">· wrong label</span>}
+                        {r.product_name} · {r.rating}/5 {r.flag_wrong_label && <span className="text-amber-900">· wrong label</span>}
                       </span>
-                      <span className="text-slate-300">{r.comment}</span>
+                      <span className="text-muted">{r.comment}</span>
                     </span>
-                    <button type="button" aria-label={`Delete review ${r.id}`} onClick={() => attempt(() => deleteReview(r.id).then(load))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-slate-800">
+                    <button type="button" aria-label={`Delete review ${r.id}`} onClick={() => attempt(() => deleteReview(r.id).then(load))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-lilac">
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
                   </li>
@@ -162,7 +204,7 @@ export default function AdminPage() {
               </div>
               <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
                 {data.collected_products.map((p) => (
-                  <li key={p.id} className="rounded-xl bg-slate-950 p-3">
+                  <li key={p.id} className="rounded-xl bg-mist p-3">
                     <span className="font-medium">{p.name}</span> · {p.is_high_risk ? "high risk" : "not high risk"} · {p.expected_additives.join(", ") || "no additives"}
                     <span className="flex gap-4">
                       {p.images.map((side) => (
@@ -187,7 +229,7 @@ export default function AdminPage() {
             <label>Back photo<input name="back_image" type="file" accept="image/*" className="field" /></label>
             <label className="sm:col-span-2">Notes<input name="notes" maxLength={2000} className="field" /></label>
             <label className="flex min-h-11 items-center gap-3">
-              <input name="is_high_risk" type="checkbox" className="h-6 w-6 accent-emerald-500" /> High risk or best avoided
+              <input name="is_high_risk" type="checkbox" className="h-6 w-6 accent-brand" /> High risk or best avoided
             </label>
             <button type="submit" disabled={saving} className="btn-main">
               {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />} Save pack

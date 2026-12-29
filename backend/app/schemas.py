@@ -9,7 +9,13 @@ HealthGoal = Literal[
     "gut_preservative_sensitive",
     "diabetes_metabolic",
     "general_wellness",
+    "weight_loss",
+    "high_blood_pressure",
+    "heart_cholesterol",
+    "kidney_disease",
+    "pregnancy",
 ]
+AgeGroup = Literal["child", "teen", "adult", "senior"]  # under 13, 13-17, 18-59, 60 and over
 
 # English plus the 22 languages of the Eighth Schedule; see services/languages.py
 LanguageCode = Literal[
@@ -27,16 +33,23 @@ Barcode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{
 
 
 class UserProfile(BaseModel):
-    goals: list[HealthGoal] = Field(default_factory=lambda: ["low_sugar"], max_length=6)
+    goals: list[HealthGoal] = Field(default_factory=lambda: ["low_sugar"], max_length=11)
     sensitivities: list[Annotated[str, StringConstraints(max_length=60)]] = Field(
         default_factory=list,
         max_length=20,
         description="e.g. ['potato', 'palm oil', 'refined sugar', 'INS 211']",
     )
+    age_group: AgeGroup | None = Field(default=None, description="Who the food is for")
     language: LanguageCode = "en-IN"
     share_health_with_ai: bool = Field(
-        default=False, description="Consent to send goals and sensitivities to the AI provider"
+        default=False, description="Consent to send goals, age group and sensitivities to the AI provider"
     )
+
+    def for_ai(self) -> str:
+        """One line for the AI prompt. Use only when share_health_with_ai is on."""
+        age = f"Food is for: {self.age_group}. " if self.age_group else ""
+        goals, avoids = (", ".join(items) or "none" for items in (self.goals, self.sensitivities))
+        return f"{age}User goals and health conditions: {goals}. Avoids: {avoids}."
 
 
 # More than this in 100 g or 100 ml is impossible (pure fat, pure salt), so it is a typing or reading mistake
@@ -141,14 +154,6 @@ class OriginAndFreshness(BaseModel):
     freshness_note: str
 
 
-class CompanyHealthIntelligence(BaseModel):
-    """Written by the AI from memory and not checked against any source; the UI says so."""
-
-    company_name: str
-    parent_company: str | None = None
-    headquarters_country: str | None = None
-
-
 class EvidenceCitation(BaseModel):
     source_name: str
     jurisdiction: str
@@ -202,7 +207,6 @@ class RiskReport(BaseModel):
     skin_and_hormonal_impact: str
     future_health_risks: str
     addiction_and_gut_microbiome_impact: str
-    company_intelligence: CompanyHealthIntelligence | None = None
     personalized_recommendations: list[str] = Field(default_factory=list)
     voice_summary_script: str
     language: LanguageCode = "en-IN"

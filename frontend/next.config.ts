@@ -11,6 +11,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  devIndicators: false, // the developer badge covers the first tab on a phone
   output: "standalone",
   outputFileTracingRoot: import.meta.dirname, // not the repository root, which has its own lockfile
   // Tests build into their own folder so that they never disturb a running `next dev`

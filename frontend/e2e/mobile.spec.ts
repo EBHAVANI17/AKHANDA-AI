@@ -24,11 +24,20 @@ async function mock(page: Page, routes: Record<string, unknown> = {}, signedIn =
       const claims = Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 900 })).toString("base64url");
       return session ? route.fulfill({ json: { token: `x.${claims}.x` } }) : route.fulfill({ status: 401, json: {} });
     }
+    if (path.includes("/get-session")) {
+      if (path.includes("neon_auth_session_verifier=good")) session = true;
+      return route.fulfill({ json: { user: session ? { name: "Asha", email: "a@example.test" } : null } });
+    }
+    if (path.endsWith("/sign-in/social")) return route.fulfill({ json: { url: "https://accounts.google.test/start" } });
     session = !path.endsWith("/sign-out");
     return route.fulfill({ json: {} });
   });
   return requests;
 }
+
+/** Most tests are about a phone where the health questions were already answered. */
+const answered = (page: Page) =>
+  page.addInitScript(() => localStorage.getItem("akhanda_profile") ?? localStorage.setItem("akhanda_profile", JSON.stringify({ health_asked: true, language: "en-IN" })));
 
 const fits = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -48,10 +57,126 @@ test("every language fits the screen and keeps English beside the warnings", asy
     await expect(page.getByText("Allergy warning").first()).toBeVisible();
     await fits(page);
   }
-  for (const path of ["/", "/profile", "/login", "/history", "/privacy"]) {
+  for (const path of ["/", "/profile", "/login", "/history", "/privacy", "/home", "/login/done", "/welcome"]) {
     await page.goto(path);
     await fits(page);
   }
+});
+
+const SCANS = ["high_risk", "safe", "high_risk", "insufficient_data"].map((verdict, i) => ({
+  id: `s${i + 1}`, product_name: `Pack ${i + 1}`, verdict, health_score: verdict === "insufficient_data" ? null : 16 + i, created_at: "2026-12-28T10:00:00Z",
+}));
+const ACCOUNT = { "/api/me": { id: "u1", email: "a@example.test", role: "user" }, "/api/me/scans": { scans: SCANS }, "/api/me/scans/s1": report };
+
+test("the landing page and the user's home page fit in every language", async ({ page }) => {
+  test.setTimeout(120_000);
+  await mock(page, ACCOUNT, true);
+  await answered(page);
+  for (const path of ["/", "/home"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "Start scanning" }).first()).toBeVisible();
+    for (const { code } of LANGUAGES) {
+      await page.locator("header select").selectOption(code);
+      await expect(page.locator("html")).toHaveAttribute("dir", RTL.includes(code) ? "rtl" : "ltr");
+      await fits(page);
+    }
+    await page.locator("header select").selectOption("en-IN");
+  }
+});
+
+test("the landing page leads a guest to the scanner and to sign-in", async ({ page }) => {
+  await mock(page);
+  await page.goto("/");
+  await expect(page.getByText("Example report")).toBeVisible();
+  await expect(page.locator("nav")).toHaveCount(0);
+  await page.getByRole("button", { name: /Hindi/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await page.getByRole("button", { name: "English" }).click();
+  await page.locator("main").getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("link", { name: "Start scanning" }).first().click();
+  await expect(page.getByText("Take a photo", { exact: true })).toBeVisible();
+  await expect(page.locator("nav").getByRole("link")).toHaveCount(3);
+});
+
+test("the Google button opens Google", async ({ page }) => {
+  await mock(page);
+  await page.route("https://accounts.google.test/**", (route) => route.fulfill({ body: "Google page" }));
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByText("Google page")).toBeVisible();
+});
+
+test("coming back from Google opens the user's home page", async ({ page }) => {
+  await mock(page, ACCOUNT);
+  await answered(page);
+  await page.goto("/login/done?neon_auth_session_verifier=good");
+  await page.waitForURL("**/home");
+  await expect(page.getByRole("heading", { name: "Welcome, Asha" })).toBeVisible();
+  await expect(page.locator("dl")).toContainText("Packs scanned4");
+  await expect(page.locator("dl")).toContainText("High-risk packs2");
+  await expect(page.locator("main li.card")).toHaveCount(3);
+  await expect(page.locator("nav").getByRole("link")).toHaveCount(4);
+  await page.locator("main li.card").getByRole("link", { name: /Pack 1/ }).click();
+  await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha" })).toBeVisible();
+});
+
+for (const query of ["", "?error=access_denied", "?neon_auth_session_verifier=used"]) {
+  test(`an unfinished Google sign-in is explained (${query || "no code"})`, async ({ page }) => {
+    await mock(page, ACCOUNT);
+    await page.goto(`/login/done${query}`);
+    await expect(page.getByText("The Google sign-in did not finish")).toBeVisible();
+    await expect(page).toHaveURL(/\/login\/done$/);
+  });
+}
+
+test("the sign-in service is reached only from this site and only for listed calls", async ({ request }) => {
+  const google = (origin?: string) =>
+    request.post("/api/neon-auth/sign-in/social", { headers: origin ? { origin } : {}, data: { callbackURL: "https://evil.test" } });
+  expect((await google("https://evil.test")).status()).toBe(403);
+  expect((await google()).status()).toBe(403);
+  expect((await google("null")).status()).toBe(403);
+  expect((await google("http://localhost:3200")).status()).toBe(503); // allowed through; the test login service is switched off
+  expect((await request.get("/api/neon-auth/list-sessions")).status()).toBe(404);
+});
+
+test("the first visit after sign-in asks about health, once, and the answers go with a scan", async ({ page }) => {
+  const requests = await mock(page, { ...ACCOUNT, "/api/analyze/label": report }, true);
+  await page.goto("/home");
+  await page.waitForURL("**/welcome");
+  await page.getByRole("button", { name: "60 or older" }).click();
+  await page.getByRole("button", { name: "High blood pressure" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Peanut" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Lose weight" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL("**/home");
+  await expect(page.getByText("60 or older")).toBeVisible();
+  await expect(page.getByText("High blood pressure")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha" })).toBeVisible();
+  await page.getByRole("link", { name: "Scan", exact: true }).click();
+  await scanPhoto(page);
+  await expect(page.getByText("High risk").first()).toBeVisible();
+  const sent = requests.find((r) => r.path === "/api/analyze/label")!.body;
+  for (const part of ['"age_group":"senior"', "high_blood_pressure", "weight_loss", '"sensitivities":["peanut"]']) expect(sent).toContain(part);
+});
+
+test("the health questions can be skipped", async ({ page }) => {
+  await mock(page, ACCOUNT, true);
+  await page.goto("/home");
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha" })).toBeVisible();
+});
+
+test("the user's home page asks guests to sign in", async ({ page }) => {
+  await mock(page);
+  await page.goto("/home");
+  await expect(page.getByText("Sign in to see your own page")).toBeVisible();
 });
 
 test("allergies saved on the phone are sent with the photo and shown first", async ({ page }) => {
@@ -68,6 +193,26 @@ test("allergies saved on the phone are sent with the photo and shown first", asy
   const sent = requests.find((r) => r.path === "/api/analyze/label")!.body;
   expect(sent).toContain('"sensitivities":["peanut"]');
   expect(sent).toContain('"share_health_with_ai":false');
+});
+
+test("a report says what it could not confirm and who to ask", async ({ page }) => {
+  const product = {
+    ...report.product, manufacturer_company: null, expiry_date: null,
+    raw_ocr_text: "Customer care: 1800-425-1234, Care@Maker.example FSSAI Lic. No. 10012022000123, 1800 112 100",
+    nutrition: { ...report.product.nutrition, sodium_mg: null },
+  };
+  await mock(page, { "/api/analyze/label": { ...report, product } });
+  await page.goto("/app");
+  await scanPhoto(page);
+  const gaps = page.locator("section", { has: page.getByRole("heading", { name: "What we could not confirm" }) });
+  await expect(gaps).toContainText("Expiry date");
+  await expect(gaps).toContainText("Company that makes it");
+  const ask = page.locator("section", { has: page.getByRole("heading", { name: "Who to ask" }) });
+  // Only the numbers printed on the pack and the two official helplines, each once; a licence number is not a phone number
+  expect(await ask.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual([
+    "tel:18004251234", "mailto:care@maker.example", "tel:1800112100", "tel:1915",
+  ]);
+  await expect(page.getByText("Ask about this food")).toBeVisible();
 });
 
 test("an unknown barcode asks for a photo and keeps the number", async ({ page }) => {
@@ -119,16 +264,18 @@ test("a medicine shows facts and the doctor notice, never a score, in every lang
   expect(requests.at(-1)!.body).toContain('"kind":"food"');
 });
 
-test("the admin page shows failures and fits a phone", async ({ page }) => {
+test("the admin page shows how many people use the app, failures, and fits a phone", async ({ page }) => {
   await mock(page, {
     "/api/me": { id: "u1", email: "boss@example.test", role: "admin" },
     "/api/admin/overview": {
-      stats: { total_users: 1, total_scans: 2, scans_24h: 2, collected_products: 0, total_reviews: 0, flagged_reviews: 0 },
+      stats: { total_users: 1, new_users_7d: 1, active_users_24h: 1, active_users_7d: 1, total_scans: 2, scans_24h: 2, collected_products: 0, total_reviews: 0, flagged_reviews: 0 },
       health_24h: [{ name: "POST /api/analyze/label", total: 9, failed: 3, average_ms: 8200, slowest_ms: 14000 }],
+      daily_people: [{ day: "2026-12-29", accounts: 12, guests: 30, scans: 55 }, { day: "2026-12-28", accounts: 0, guests: 0, scans: 0 }],
       daily_unit_cap: 5000, daily_units: [], recent_scans: [], recent_reviews: [], collected_products: [],
     },
   }, true);
   await page.goto("/admin");
+  await expect(page.getByRole("row", { name: "29 Dec 42 12 30 55" })).toBeVisible();
   await expect(page.getByRole("row", { name: /analyze\/label 9 3 8.2 s/ })).toBeVisible();
   await fits(page);
 });
@@ -150,14 +297,15 @@ test("sign in, history and deleting data", async ({ page }) => {
     "/api/me/scans": { scans: [scan] },
     "/api/me/scans/s1": report,
   });
+  await answered(page);
   await page.goto("/history");
   await page.locator("main").getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill("a@example.test");
   await page.getByLabel("Password").fill("long-enough");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL("**/app");
+  await page.waitForURL("**/home");
   await page.getByRole("link", { name: "History" }).click();
-  await page.getByRole("button", { name: /^16/ }).click();
+  await page.getByRole("link", { name: /^16/ }).click();
   await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
   expect(requests.find((r) => r.path === "/api/me/scans")!.auth).toMatch(/^Bearer /);
   await page.getByRole("link", { name: "Profile" }).click();

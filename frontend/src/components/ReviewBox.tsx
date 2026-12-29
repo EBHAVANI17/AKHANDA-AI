@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { Star } from "@/components/icons";
 import { submitReview } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
 import type { ProductData } from "@/lib/types";
@@ -58,7 +58,7 @@ export function ReviewBox({ product }: { product: ProductData }) {
             <div className="flex">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} type="button" aria-label={`${n} / 5`} aria-pressed={rating === n} onClick={() => setRating(n)} className="grid h-11 w-11 place-items-center">
-                  <Star className={`h-7 w-7 ${n <= rating ? "fill-amber-400 text-amber-400" : "text-slate-400"}`} aria-hidden />
+                  <Star className={`h-7 w-7 ${n <= rating ? "fill-amber-400 text-amber-500" : "text-muted"}`} aria-hidden />
                 </button>
               ))}
             </div>

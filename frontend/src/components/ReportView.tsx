@@ -1,28 +1,30 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, CircleAlert } from "lucide-react";
+import { AlertTriangle, Check, CircleAlert } from "@/components/icons";
 import { useApp, useTranslated, type TextKey } from "@/lib/app-state";
 import type { AnalysisResponse, NutritionFacts, ProductData, Verdict } from "@/lib/types";
+import { ScoreGauge } from "./charts";
 import { AskBox } from "./AskBox";
 import { ListenButton } from "./ListenButton";
 import { MedicineView } from "./MedicineView";
 import { ReviewBox } from "./ReviewBox";
+import { Unconfirmed, WhoToAsk } from "./WhoToAsk";
 import { Both, English, Notice, Section } from "./ui";
 
 const VERDICTS: Record<Verdict, { label: TextKey; style: string }> = {
-  safe: { label: "verdict_safe", style: "border-emerald-400 bg-emerald-500/15 text-emerald-200" },
-  moderate_caution: { label: "verdict_moderate", style: "border-amber-400 bg-amber-500/15 text-amber-200" },
-  avoid_regularly: { label: "verdict_avoid", style: "border-orange-400 bg-orange-500/15 text-orange-200" },
-  high_risk: { label: "verdict_high", style: "border-rose-400 bg-rose-500/15 text-rose-200" },
-  insufficient_data: { label: "verdict_unknown", style: "border-slate-400 bg-slate-500/15 text-slate-100" },
+  safe: { label: "verdict_safe", style: "border-emerald-400 bg-emerald-50 text-emerald-800" },
+  moderate_caution: { label: "verdict_moderate", style: "border-amber-400 bg-amber-50 text-amber-900" },
+  avoid_regularly: { label: "verdict_avoid", style: "border-orange-400 bg-orange-50 text-orange-900" },
+  high_risk: { label: "verdict_high", style: "border-rose-400 bg-rose-50 text-rose-900" },
+  insufficient_data: { label: "verdict_unknown", style: "border-slate-400 bg-slate-100 text-body" },
 };
 
 const RISKS = {
-  low: { label: "risk_low", style: "bg-emerald-500/15 text-emerald-200" },
-  moderate: { label: "risk_moderate", style: "bg-amber-500/15 text-amber-200" },
-  high: { label: "risk_high", style: "bg-rose-500/15 text-rose-200" },
-  unrated: { label: "risk_unrated", style: "bg-slate-500/20 text-slate-200" },
+  low: { label: "risk_low", style: "bg-emerald-50 text-emerald-800" },
+  moderate: { label: "risk_moderate", style: "bg-amber-50 text-amber-900" },
+  high: { label: "risk_high", style: "bg-rose-50 text-rose-900" },
+  unrated: { label: "risk_unrated", style: "bg-slate-100 text-body" },
 } as const;
 
 const NUTRITION: { field: keyof NutritionFacts; label: TextKey; unit: string }[] = [
@@ -82,26 +84,23 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
   const summary = tr(report.executive_summary);
 
   return (
-    <article className="space-y-4">
+    <article className="enter mx-auto max-w-4xl space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-white">{product.product_name}</h1>
-        {product.brand && <p className="text-sm text-slate-300">{product.brand}</p>}
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">{product.product_name}</h1>
+        {product.brand && <p className="text-sm text-muted">{product.brand}</p>}
       </header>
 
       <AllergyAlert alerts={report.allergen_alerts} tr={tr} />
 
-      <section className={`flex items-center justify-between gap-4 rounded-2xl border-2 p-4 ${verdict.style}`}>
-        <p className="text-xl font-bold">
+      <section className={`flex flex-col items-center justify-between gap-4 rounded-3xl border p-6 text-center sm:flex-row sm:p-8 sm:text-start ${verdict.style}`}>
+        <p className="text-3xl font-semibold leading-tight">
           <Both k={verdict.label} />
         </p>
         {report.health_score !== null && (
-          <p className="shrink-0 text-end">
-            <span className="block text-xs">{t("score")}</span>
-            <bdi className="text-3xl font-extrabold">
-              {report.health_score}
-              <span className="text-base font-semibold">/100</span>
-            </bdi>
-          </p>
+          <div className="shrink-0 rounded-2xl bg-white p-4 text-center text-body shadow-soft">
+            <p className="mb-1 text-sm font-semibold">{t("score")}</p>
+            <ScoreGauge score={report.health_score} verdict={report.overall_verdict} className="w-44" />
+          </div>
         )}
       </section>
 
@@ -109,43 +108,43 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
         text={sameLanguage ? report.voice_summary_script : summary}
         language={sameLanguage || language === "en-IN" || summary !== report.executive_summary ? language : "en-IN"}
       />
-      {sameLanguage && report.closest_voice && <p className="text-xs text-slate-400">{t("close_voice")}</p>}
+      {sameLanguage && report.closest_voice && <p className="text-xs text-muted">{t("close_voice")}</p>}
 
       {status === "working" && <Notice>{t("translating")}</Notice>}
       {status === "failed" && <Notice>{t("translate_failed")}</Notice>}
       {!report.ai_explained && report.health_score !== null && <Notice>{t("rules_only")}</Notice>}
 
-      <p className="card text-base leading-relaxed text-slate-100">{summary}</p>
+      <p className="card text-base leading-relaxed text-body">{summary}</p>
 
       <AllergiesNotFound items={report.allergens_not_found} />
 
-      <section className="card space-y-4 text-sm leading-relaxed">
+      <section className="card space-y-4 text-base leading-relaxed">
         <PointList title={t("good_points")} items={report.diet_pros.map(tr)} good />
         <PointList title={t("watch_points")} items={report.diet_cons.map(tr)} />
-        <p className="text-slate-200">{tr(report.how_it_is_helpful)}</p>
+        <p className="text-body">{tr(report.how_it_is_helpful)}</p>
       </section>
 
       <Section title={`${t("additives")} (${report.preservatives_and_additives.length})`} open>
         {report.preservatives_and_additives.length === 0 && <p>{t("no_additives")}</p>}
-        <ul className="divide-y divide-slate-800">
+        <ul className="divide-y divide-line">
           {report.preservatives_and_additives.map((a) => (
             <li key={a.code ?? a.name} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-white">{tr(a.name)}</h3>
+                <h3 className="text-base font-semibold text-ink">{tr(a.name)}</h3>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${RISKS[a.risk_level].style}`}><Both k={RISKS[a.risk_level].label} /></span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 <bdi>{[a.code, tr(a.name) === a.name ? null : a.name].filter(Boolean).join(" · ")}</bdi>
                 {a.functional_role && ` · ${tr(a.functional_role)}`}
               </p>
               {a.why_used_in_food && (
                 <p>
-                  <strong className="font-semibold text-slate-300">{t("additive_use")}: </strong>
+                  <strong className="font-semibold text-muted">{t("additive_use")}: </strong>
                   {tr(a.why_used_in_food)}
                 </p>
               )}
               <p>
-                <strong className="font-semibold text-slate-300">{t("additive_effect")}: </strong>
+                <strong className="font-semibold text-muted">{t("additive_effect")}: </strong>
                 {tr(a.effect_summary)}
               </p>
             </li>
@@ -154,21 +153,21 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
       </Section>
 
       <Section title={t("nutrition")}>
-        <p className="text-slate-300">
+        <p className="text-muted">
           {t(product.nutrition.basis)}
           {product.nutrition.basis === "per_serving" && product.nutrition.serving_size && ` (${product.nutrition.serving_size})`}
         </p>
-        <dl className="divide-y divide-slate-800">
+        <dl className="divide-y divide-line">
           {NUTRITION.map(({ field, label, unit }) => (
             <div key={field} className="flex items-baseline justify-between gap-4 py-2">
               <dt>{t(label)}</dt>
-              <dd className="shrink-0 font-semibold text-white">
+              <dd className="shrink-0 font-semibold text-ink">
                 {typeof product.nutrition[field] === "number" ? (
                   <bdi>
                     {product.nutrition[field]} {unit}
                   </bdi>
                 ) : (
-                  <span className="font-normal text-slate-400">{t("not_read")}</span>
+                  <span className="font-normal text-muted">{t("not_read")}</span>
                 )}
               </dd>
             </div>
@@ -197,7 +196,7 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
             ] as const
           ).map(([title, text]) => (
             <div key={title}>
-              <h3 className="font-semibold text-white">{t(title)}</h3>
+              <h3 className="font-semibold text-ink">{t(title)}</h3>
               <p>{tr(text)}</p>
             </div>
           ))}
@@ -217,16 +216,7 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
       {origin && (
         <Section title={t("origin")}>
           <p>{tr(origin.origin_summary)}</p>
-          <p className={origin.freshness_status === "expired" ? "font-semibold text-rose-300" : ""}>{tr(origin.freshness_note)}</p>
-          {report.company_intelligence?.parent_company && (
-            <div className="rounded-xl bg-slate-950 p-3">
-              <p>
-                {report.company_intelligence.company_name} · {report.company_intelligence.parent_company}
-                {report.company_intelligence.headquarters_country && ` · ${report.company_intelligence.headquarters_country}`}
-              </p>
-              <p className="mt-1 text-xs text-slate-400">{t("company_note")}</p>
-            </div>
-          )}
+          <p className={origin.freshness_status === "expired" ? "font-semibold text-rose-700" : ""}>{tr(origin.freshness_note)}</p>
         </Section>
       )}
 
@@ -235,7 +225,7 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
           <ul className="space-y-2">
             {report.evidence_citations.map((c) => (
               <li key={c.source_name}>
-                <bdi className="block font-semibold text-white">
+                <bdi className="block font-semibold text-ink">
                   {c.source_name} ({c.publication_year})
                 </bdi>
                 {tr(c.summary)}
@@ -245,10 +235,19 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
         </Section>
       )}
 
+      <Unconfirmed
+        missing={[
+          ...(product.ingredients_text.trim() ? [] : [t("ingredients")]),
+          ...NUTRITION.filter(({ field }) => typeof product.nutrition[field] !== "number").map(({ label }) => t(label)),
+          ...(product.expiry_date ? [] : [t("expiry_date")]),
+          ...(product.manufacturer_company ? [] : [t("maker")]),
+        ]}
+      />
+      <WhoToAsk product={product} />
       <AskBox product={product} />
       {onCorrect && <CorrectionForm product={product} photoUrl={photoUrl} onCorrect={onCorrect} />}
       <ReviewBox product={product} />
-      <p className="px-1 text-xs leading-relaxed text-slate-400">{t("ai_note")}</p>
+      <p className="px-1 text-xs leading-relaxed text-muted">{t("ai_note")}</p>
     </article>
   );
 }
@@ -256,7 +255,7 @@ function FoodView({ result, photoUrl, onCorrect }: Props) {
 export function AllergyAlert({ alerts, tr }: { alerts: string[]; tr: (text: string) => string }) {
   if (alerts.length === 0) return null;
   return (
-    <section role="alert" className="space-y-2 rounded-2xl border-2 border-rose-400 bg-rose-600/25 p-4 text-rose-50">
+    <section role="alert" className="space-y-2 rounded-2xl border-2 border-rose-400 bg-rose-100 p-4 text-rose-900">
       <h2 className="flex items-center gap-2 text-lg font-bold">
         <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden />
         <Both k="allergy_warning" />
@@ -277,7 +276,7 @@ export function AllergiesNotFound({ items }: { items: string[] }) {
   const { t, en } = useApp();
   if (items.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-50">
+    <section className="rounded-2xl border border-amber-500/40 bg-amber-50 p-4 text-sm text-amber-900">
       <p className="mb-1 font-semibold">{items.map((s) => foodLabel(s, t)).join(", ")}</p>
       <p>{t("allergens_missing")}</p>
       <English text={en("allergens_missing") && `${items.join(", ")}: ${en("allergens_missing")}`} />
@@ -290,11 +289,11 @@ function PointList({ title, items, good }: { title: string; items: string[]; goo
   const Icon = good ? Check : CircleAlert;
   return (
     <div>
-      <h2 className={`mb-1.5 text-base font-semibold ${good ? "text-emerald-300" : "text-amber-300"}`}>{title}</h2>
+      <h2 className={`mb-1.5 text-base font-semibold ${good ? "text-emerald-800" : "text-amber-900"}`}>{title}</h2>
       <ul className="space-y-1.5">
         {items.map((item) => (
           <li key={item} className="flex gap-2">
-            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${good ? "text-emerald-400" : "text-amber-400"}`} aria-hidden />
+            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${good ? "text-emerald-600" : "text-amber-500"}`} aria-hidden />
             <span>{item}</span>
           </li>
         ))}
@@ -428,8 +427,8 @@ function CorrectionForm({ product, photoUrl, onCorrect }: { product: ProductData
       </form>
       {product.raw_ocr_text && (
         <details>
-          <summary className="min-h-11 cursor-pointer py-3 text-slate-300">{t("text_read")}</summary>
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-950 p-3 text-xs">{product.raw_ocr_text}</pre>
+          <summary className="min-h-11 cursor-pointer py-3 text-muted">{t("text_read")}</summary>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-mist p-3 text-xs">{product.raw_ocr_text}</pre>
         </details>
       )}
     </Section>
