@@ -1,6 +1,26 @@
 import type { NextConfig } from "next";
 
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8010";
+const LIVE = process.env.NEXT_PUBLIC_NEON_REALTIME_URL || ""; // the admin page's live feed
+const DEV = process.env.NODE_ENV === "development"; // the development tools use eval
+
+const contentPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${DEV ? " 'unsafe-eval'" : ""}`, // Next.js starts each page with inline scripts
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${API} ${LIVE} ${LIVE.replace(/^http/, "ws")}${DEV ? " ws:" : ""}`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

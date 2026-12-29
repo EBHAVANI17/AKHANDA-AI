@@ -1,6 +1,6 @@
 # Third-party notices
 
-The files in `frontend/src/components/vendor` come from the projects below. Other packages are listed in `frontend/package.json` and keep their own licences (Apache ECharts: Apache-2.0; Anime.js: MIT; three.js: MIT; Anek and Noto fonts: SIL Open Font License).
+The files in `frontend/src/components/vendor` come from the projects below. Other packages are listed in `frontend/package.json` and keep their own licences (Apache ECharts: Apache-2.0; Anime.js: MIT; Anek, Noto, Bricolage Grotesque and Plus Jakarta Sans fonts: SIL Open Font License).
 
 ## React Bits: `ClickSpark.tsx`, `GlareHover.tsx`
 

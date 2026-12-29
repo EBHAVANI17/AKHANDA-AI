@@ -13,7 +13,9 @@
   --color-brand-deep: #0b1a42;
   --color-glow: #8fb2ff;
   --color-ice: #86c5ff;
-  --font-sans: var(--f-latin), var(--f-deva), var(--f-beng), var(--f-gujr), var(--f-guru), var(--f-knda), var(--f-mlym), var(--f-orya), var(--f-taml), var(--f-telu), var(--f-olck), var(--f-mtei), system-ui, "Noto Sans", "Nirmala UI", "Noto Nastaliq Urdu", sans-serif;
+  --font-indic: var(--f-deva), var(--f-beng), var(--f-gujr), var(--f-guru), var(--f-knda), var(--f-mlym), var(--f-orya), var(--f-taml), var(--f-telu), var(--f-olck), var(--f-mtei), system-ui, "Noto Sans", "Nirmala UI", "Noto Nastaliq Urdu", sans-serif;
+  --font-sans: var(--f-latin), var(--font-indic);
+  --font-display: var(--f-display), var(--font-indic);
   --shadow-soft: 0 1px 2px rgb(12 20 40 / 0.04), 0 8px 24px -16px rgb(12 20 40 / 0.16);
   --shadow-lift: 0 32px 64px -28px rgb(5 10 26 / 0.55);
 }
@@ -26,11 +28,15 @@ body {
 }
 
 h1, h2, h3 {
-  font-stretch: 116%;
+  font-family: var(--font-display);
+}
+/* Tighter letters suit the Latin titles; Urdu and Indian scripts need their own spacing */
+:is(h1, h2, h3):lang(en) {
+  letter-spacing: -0.02em;
 }
 
 @utility btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-3xl px-5 py-2.5 text-base font-semibold transition duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-3xl px-5 py-2.5 font-display text-base font-semibold transition duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
 }
 
 /* The dark blue of the theme as a gradient: buttons, chosen answers, bars. It slides on hover. */

@@ -6,7 +6,7 @@ import type { First } from "@/components/AskBox";
 import { ASK_FIRST_ID, AskFirst, type FirstQuestion } from "@/components/AskFirst";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { ReportView } from "@/components/ReportView";
-import { PackArt } from "@/components/art";
+import { Person, personaOf } from "@/components/FoodArc";
 import { Both, Notice, Scanning } from "@/components/ui";
 import { analyzeBarcode, analyzeLabel, analyzeManual } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
@@ -150,7 +150,7 @@ export default function ScanPage() {
               <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{t("scan_title")}</h1>
               <p className="text-base leading-relaxed text-white/90">{t("scan_help")}</p>
             </div>
-            <PackArt className="hidden h-56 shrink-0 min-[400px]:block max-sm:h-32" />
+            <Person persona={personaOf(profile)} className="-mb-6 -mt-4 hidden h-40 w-40 shrink-0 self-end min-[400px]:block sm:-mb-10 sm:h-64 sm:w-64" />
           </header>
           <PhotoButton main capture label={t("take_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
           <PhotoButton label={t("choose_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />

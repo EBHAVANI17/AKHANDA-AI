@@ -1,12 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, Barcode, Check, Globe, ScanLine, ShieldCheck, Star, UserRound } from "@/components/icons";
-import { AlertArt, CapsuleArt, Logo, MoleculeArt, PackArt, Tilt, VoiceArt } from "@/components/art";
+import { AlertArt, CapsuleArt, Logo, MoleculeArt, Tilt, VoiceArt } from "@/components/art";
 import { ScoreGauge } from "@/components/charts";
-import { FoodArc, PERSONAS, type Persona } from "@/components/FoodArc";
+import { Family, FoodArc, PERSONAS, type Persona } from "@/components/FoodArc";
 import { Ripple, Words } from "@/components/motion";
 import BackgroundPaths from "@/components/vendor/BackgroundPaths";
 import ClickSpark from "@/components/vendor/ClickSpark";
@@ -14,9 +13,6 @@ import GlareHover from "@/components/vendor/GlareHover";
 import { FOODS } from "@/components/ReportView";
 import { useApp, type TextKey } from "@/lib/app-state";
 import { LANGUAGES } from "@/lib/languages";
-
-// three.js is large, so it loads after the page can already be read and used
-const PackScene = dynamic(() => import("@/components/PackScene"), { ssr: false });
 
 const FEATURES: { Art: (props: { className?: string }) => React.ReactNode; title: TextKey; text: TextKey; size: string }[] = [
   { Art: MoleculeArt, title: "feature_additives", text: "feature_additives_text", size: "lg:col-span-3" },
@@ -35,8 +31,6 @@ function titleSize(title: string, language: string) {
 
 export default function LandingPage() {
   const { t, user, profile, updateProfile } = useApp();
-  const [ready, setReady] = useState(false);
-  const onReady = useCallback(() => setReady(true), []);
 
   return (
     <ClickSpark sparkColor={["#ffffff", "#8fb2ff", "#f0b41c"]} sparkRadius={34}>
@@ -62,14 +56,10 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="relative h-[27rem] sm:h-[34rem] lg:h-[38rem]">
-            {/* The drawing shows until the 3D pack is ready, and stays on devices without 3D */}
-            <PackArt className={`absolute inset-0 m-auto h-3/5 transition-opacity duration-700 ${ready ? "opacity-0" : ""}`} />
-            <div aria-hidden className={`absolute inset-0 transition-opacity duration-1000 lg:-inset-x-10 ${ready ? "" : "opacity-0"}`}>
-              <PackScene onReady={onReady} />
-            </div>
-            <Reading className="start-0 top-4 lg:top-[8%]" value="INS 102" label={t("risk_high")} delay={0} />
-            <Reading className="bottom-[10%] end-0" value="19.72 g" label={t("added_sugar")} delay={1.4} />
+          <div className="relative h-[25rem] sm:h-[34rem] lg:h-[38rem]">
+            <Family className="absolute inset-0 mx-auto aspect-square h-full max-w-full" />
+            <Reading className="start-0 top-4 z-10 lg:top-[6%]" value="INS 102" label={t("risk_high")} delay={0} />
+            <Reading className="end-0 top-[12%] z-10 lg:top-[14%]" value="19.72 g" label={t("added_sugar")} delay={1.4} />
           </div>
         </div>
       </Frame>

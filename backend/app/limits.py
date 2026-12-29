@@ -55,22 +55,26 @@ def _add(subject: str, window: int, units: int) -> int:
             return _memory[(subject, start, window)]
 
 
+def charge(request: Request, user: User | None, units: int) -> None:
+    subject = _subject(request, user)
+    hourly = settings.user_units_per_hour if user else settings.guest_units_per_hour
+    daily = settings.user_units_per_day if user else settings.guest_units_per_day
+    for window, limit in ((HOUR, hourly), (DAY, daily)):
+        if _add(subject, window, units) > limit:
+            now = int(datetime.now(UTC).timestamp())
+            raise HTTPException(
+                status_code=429,
+                detail="You have reached the limit for now. Please try again later.",
+                headers={"Retry-After": str(window - now % window)},
+            )
+    if _add("global", DAY, units) > settings.global_units_per_day:
+        logger.error("Global daily spend cap reached")
+        raise HTTPException(status_code=503, detail="The scanner is at its daily limit. Please try again tomorrow.")
+
+
 def spend(units: int) -> Callable[..., None]:
     def check(request: Request, user: OptionalUser) -> None:
-        subject = _subject(request, user)
-        hourly = settings.user_units_per_hour if user else settings.guest_units_per_hour
-        daily = settings.user_units_per_day if user else settings.guest_units_per_day
-        for window, limit in ((HOUR, hourly), (DAY, daily)):
-            if _add(subject, window, units) > limit:
-                now = int(datetime.now(UTC).timestamp())
-                raise HTTPException(
-                    status_code=429,
-                    detail="You have reached the limit for now. Please try again later.",
-                    headers={"Retry-After": str(window - now % window)},
-                )
-        if _add("global", DAY, units) > settings.global_units_per_day:
-            logger.error("Global daily spend cap reached")
-            raise HTTPException(status_code=503, detail="The scanner is at its daily limit. Please try again tomorrow.")
+        charge(request, user, units)
 
     return check
 
