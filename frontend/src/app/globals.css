@@ -3,4 +3,48 @@
 body {
   background: #090d16;
   color: #f8fafc;
+  /* Later fonts cover scripts that phones and Windows ship under different names */
+  font-family: system-ui, "Noto Sans", "Nirmala UI", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", "Noto Nastaliq Urdu", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold disabled:opacity-50;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-800 bg-slate-900/70 p-4;
+  }
+  .btn-main {
+    @apply btn bg-emerald-500 text-slate-950 hover:bg-emerald-400;
+  }
+  .btn-soft {
+    @apply btn border border-slate-600 bg-slate-900 text-slate-100 hover:border-slate-400;
+  }
+  .btn-danger {
+    @apply btn border border-rose-500/60 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20;
+  }
+  /* 16px or larger: iPhones zoom the page when a smaller field is focused */
+  .field {
+    @apply min-h-12 w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-2.5 text-base text-white placeholder:text-slate-500;
+  }
+  .chip {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 px-4 py-2 text-sm text-slate-200;
+  }
+  .chip-on {
+    @apply border-emerald-400 bg-emerald-500/20 text-emerald-100;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #34d399;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

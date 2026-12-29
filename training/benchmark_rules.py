@@ -1,5 +1,5 @@
 """
-Runs the deterministic FSSAI/WHO/INS Rule Engine v2.0.0 across any ingested
+Runs the deterministic FSSAI/WHO/INS Rule Engine across any ingested
 Open Food Facts JSONL dataset (50, 10k, or 50k products) to compute:
 - Additive frequency & top INS/E-numbers
 - Sugar / Saturated Fat / Sodium threshold violations
@@ -17,7 +17,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 from app.schemas import NutritionFacts, ProductData, UserProfile
-from app.services.rule_engine import RULE_ENGINE_VERSION, evaluate_deterministic_rules
+from app.services.rule_engine import RULE_ENGINE_VERSION, assess_product
 
 
 def run_benchmark(input_jsonl: Path) -> None:
@@ -45,10 +45,11 @@ def run_benchmark(input_jsonl: Path) -> None:
             additives_tags=rec.get("additives_tags", []),
             nutrition=NutritionFacts(**{k: nut.get(k) for k in NutritionFacts.model_fields if k in nut}),
         )
-        flags, warnings, penalty = evaluate_deterministic_rules(product, profile)
-        scores.append(max(10, 95 - penalty))
-        warning_count += len(warnings)
-        for f in flags:
+        result = assess_product(product, profile)
+        if result.score is not None:
+            scores.append(result.score)
+        warning_count += len(result.warnings) + len(result.personal_warnings)
+        for f in result.additives:
             if f.code:
                 additive_counts[f.code] += 1
 
@@ -56,7 +57,8 @@ def run_benchmark(input_jsonl: Path) -> None:
     summary = {
         "rule_engine_version": RULE_ENGINE_VERSION,
         "total_products_analyzed": n,
-        "avg_baseline_health_score": round(sum(scores) / n, 2) if n else 0,
+        "products_scored": len(scores),  # the rest had too little label data
+        "avg_baseline_health_score": round(sum(scores) / len(scores), 2) if scores else 0,
         "avg_nutrition_completeness_pct": round(sum(completeness_scores) / n, 2) if n else 0,
         "total_rule_warnings_triggered": warning_count,
         "top_10_detected_additives": additive_counts.most_common(10),

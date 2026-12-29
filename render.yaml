@@ -8,17 +8,17 @@ services:
     envVars:
       - key: SARVAM_API_KEY
         sync: false
-      - key: SARVAM_CHAT_MODEL
-        value: sarvam-105b
-      - key: SARVAM_TTS_MODEL
-        value: bulbul:v4-flash
-      - key: DEFAULT_LLM_PROVIDER
-        value: sarvam
-      - key: ALLOWED_ORIGINS
+      - key: GROQ_API_KEY # optional backup when Sarvam is busy
         sync: false
-      - key: DATABASE_URL
+      - key: DATABASE_URL # Neon pooled connection string
         sync: false
-      - key: GROQ_API_KEY
+      - key: NEON_AUTH_BASE_URL
         sync: false
-      - key: OPENROUTER_API_KEY
+      - key: NEON_AUTH_JWKS_URL
         sync: false
+      - key: ALLOWED_ORIGINS # the Vercel address, for example https://your-app.vercel.app
+        sync: false
+      # Without this every guest shares one rate limit. Confirm after the first deploy that visitors
+      # cannot set this header themselves (see "Check the rate limit" in the README).
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

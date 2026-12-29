@@ -5,6 +5,9 @@ raw ingredient/nutrition text -> normalized JSON.
 
 Requirements (GPU recommended):
     pip install torch transformers peft datasets accelerate bitsandbytes
+
+PAUSED: the training target holds nutrition values and brand names that are not in the prompt, so a model
+trained on it learns to invent them. Fix `build_sft_examples` (put every target value in the input) first.
 """
 
 import argparse
