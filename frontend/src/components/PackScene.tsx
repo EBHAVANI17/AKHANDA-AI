@@ -147,7 +147,8 @@ export default function PackScene({ onReady }: { onReady: () => void }) {
     const box = host.current!;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+      // Refuses when the processor would have to draw it: that makes the whole page slow
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
     } catch {
       return; // no 3D on this device: the drawing underneath stays
     }
