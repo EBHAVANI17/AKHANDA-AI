@@ -1,382 +1,171 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  Database,
-  Download,
-  Loader2,
-  LogOut,
-  PlusCircle,
-  Shield,
-  Users,
-} from "lucide-react";
-import {
-  AdminOverview,
-  clearAuth,
-  collectProductDataset,
-  exportEvalDataset,
-  fetchAdminOverview,
-  getSavedAuth,
-} from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
+import { Download, Loader2, Trash2 } from "lucide-react";
+import { NeonLiveFeed } from "@/components/NeonLiveFeed";
+import { Busy, Notice } from "@/components/ui";
+import { collectProduct, deleteReview, downloadJson, exportEvalDataset, fetchAdminOverview, fetchCollectedImage } from "@/lib/api";
+import { useApp } from "@/lib/app-state";
+import { shrinkPhoto } from "@/lib/photo";
+import type { AdminOverview } from "@/lib/types";
 
+/** Staff page, English only. The server checks the admin role on every request. */
 export default function AdminPage() {
-  const router = useRouter();
-  const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Product Image Collector Form
-  const [name, setName] = useState("");
-  const [priceInr, setPriceInr] = useState("");
-  const [barcode, setBarcode] = useState("");
-  const [isHighRisk, setIsHighRisk] = useState(true);
-  const [expectedAdditives, setExpectedAdditives] = useState("");
-  const [notes, setNotes] = useState("");
-  const [frontImage, setFrontImage] = useState<File | null>(null);
-  const [backImage, setBackImage] = useState<File | null>(null);
+  const { user } = useApp();
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [message, setMessage] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const isAdmin = user?.role === "admin";
 
-  const loadOverview = async () => {
-    setLoading(true);
-    setError(null);
+  const attempt = useCallback(async (work: () => Promise<unknown>, done?: string) => {
+    setMessage(null);
     try {
-      const data = await fetchAdminOverview();
-      setOverview(data);
+      await work();
+      if (done) setMessage({ tone: "good", text: done });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Admin access required. Login as admin@akhanda.ai.");
-    } finally {
-      setLoading(false);
+      setMessage({ tone: "bad", text: err instanceof Error ? err.message : "Request failed" });
     }
-  };
+  }, []);
+  const load = useCallback(() => attempt(async () => setData(await fetchAdminOverview())), [attempt]);
 
   useEffect(() => {
-    const auth = getSavedAuth();
-    if (!auth || auth.user.role !== "admin") {
-      setError("Admin login required. Use admin@akhanda.ai / admin123 on the Login page.");
-      setLoading(false);
-      return;
-    }
-    loadOverview();
-  }, []);
+    if (isAdmin) void load();
+  }, [isAdmin, load]);
 
-  const handleCollectSubmit = async (e: React.FormEvent) => {
+  if (user === undefined) return <Busy label="Checking your account" />;
+  if (!isAdmin) {
+    return (
+      <div className="card space-y-3">
+        <p>This page is for admins.</p>
+        <Link href="/login" className="btn-main">
+          Sign in
+        </Link>
+      </div>
+    );
+  }
+
+  const collect = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const formElement = e.currentTarget;
+    const body = new FormData(formElement);
+    body.set("is_high_risk", String(body.has("is_high_risk")));
     setSaving(true);
-    setSaveMsg(null);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("name", name);
-      if (priceInr) fd.append("price_inr", priceInr);
-      if (barcode) fd.append("barcode", barcode);
-      fd.append("is_high_risk", String(isHighRisk));
-      fd.append("expected_additives", expectedAdditives);
-      fd.append("notes", notes);
-      if (frontImage) fd.append("front_image", frontImage);
-      if (backImage) fd.append("back_image", backImage);
-
-      await collectProductDataset(fd);
-      setSaveMsg(`Saved "${name}" + images to backend/data/collected_images/!`);
-      setName("");
-      setPriceInr("");
-      setBarcode("");
-      setExpectedAdditives("");
-      setNotes("");
-      setFrontImage(null);
-      setBackImage(null);
-      await loadOverview();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save product.");
-    } finally {
-      setSaving(false);
-    }
+    await attempt(async () => {
+      for (const field of ["front_image", "back_image"]) {
+        const file = body.get(field);
+        if (file instanceof File && file.size > 0) body.set(field, await shrinkPhoto(file), `${field}.jpg`);
+        else body.delete(field);
+      }
+      for (const field of ["price_inr", "barcode"]) if (!body.get(field)) body.delete(field);
+      await collectProduct(body);
+      formElement.reset();
+      await load();
+    }, "Pack saved.");
+    setSaving(false);
   };
 
-  const handleExportEval = async () => {
-    try {
-      const items = await exportEvalDataset();
-      const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "collected_eval_dataset.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Export failed.");
-    }
-  };
-
+  const today = data?.daily_units[0];
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-violet-300">
-            <Shield className="h-4 w-4" />
-            Admin Control &amp; Dataset Collector
-          </div>
-          <h1 className="text-2xl font-bold text-white">Akhanda Admin Dashboard</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/app"
-            className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-slate-500"
-          >
-            Open Scanner
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              clearAuth();
-              router.push("/login");
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Logout
-          </button>
-        </div>
-      </header>
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold">Admin</h1>
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+      {!data && !message && <Busy label="Loading" />}
+      {data && (
+        <>
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {[
+              ["Users", data.stats.total_users],
+              ["Scans", data.stats.total_scans],
+              ["Scans in 24 hours", data.stats.scans_24h],
+              ["Wrong-label flags", data.stats.flagged_reviews],
+              ["AI units, latest day", `${today?.units ?? 0} / ${data.daily_unit_cap}`],
+            ].map(([label, value]) => (
+              <div key={label} className="card">
+                <dt className="text-sm text-slate-300">{label}</dt>
+                <dd className="text-2xl font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
-      {error && (
-        <div className="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
-          {error}{" "}
-          <Link href="/login" className="underline">
-            Go to Login
-          </Link>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex items-center gap-2 text-sm text-slate-400">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading admin dashboard...
-        </div>
-      ) : (
-        overview && (
-          <div className="space-y-8">
-            {/* KPI Cards */}
-            <section className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Users className="h-4 w-4 text-emerald-400" /> Registered Users
-                </div>
-                <div className="mt-1 text-3xl font-bold text-white">{overview.stats.total_users}</div>
-              </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <div className="text-xs text-slate-400">Total Food Scans</div>
-                <div className="mt-1 text-3xl font-bold text-white">{overview.stats.total_scans}</div>
-              </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Database className="h-4 w-4 text-sky-400" /> Collected Product Packs
-                </div>
-                <div className="mt-1 text-3xl font-bold text-white">{overview.stats.collected_products}</div>
-              </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <NeonLiveFeed />
+            <section className="card">
+              <h2 className="mb-3 font-semibold">Recent scans</h2>
+              <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
+                {data.recent_scans.map((s) => (
+                  <li key={s.id} className="flex justify-between gap-3 rounded-xl bg-slate-950 p-3">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{s.product_name}</span>
+                      <span className="text-xs text-slate-400">{s.source} · {s.engine}</span>
+                    </span>
+                    <span className="shrink-0">{s.health_score === null ? "Not scored" : `${s.health_score}/100`}</span>
+                  </li>
+                ))}
+              </ul>
             </section>
 
-            {/* Dataset Benchmark Analytics */}
-            {overview.dataset_benchmark && (
-              <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-                <h2 className="mb-3 text-base font-semibold text-white">
-                  Dataset Benchmark Analytics ({overview.dataset_benchmark.total_products_analyzed} Products)
-                </h2>
-                <div className="mb-4 grid gap-3 text-xs sm:grid-cols-3">
-                  <div className="rounded-xl bg-slate-950 p-3">
-                    <span className="text-slate-400">Avg Baseline Health Score</span>
-                    <div className="text-xl font-bold text-emerald-300">
-                      {overview.dataset_benchmark.avg_baseline_health_score}/100
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-slate-950 p-3">
-                    <span className="text-slate-400">Avg Nutrition Completeness</span>
-                    <div className="text-xl font-bold text-sky-300">
-                      {overview.dataset_benchmark.avg_nutrition_completeness_pct}%
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-slate-950 p-3">
-                    <span className="text-slate-400">Total Rule Warnings</span>
-                    <div className="text-xl font-bold text-amber-300">
-                      {overview.dataset_benchmark.total_rule_warnings_triggered}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {overview.dataset_benchmark.top_10_detected_additives.map(([code, count]) => (
-                    <span
-                      key={code}
-                      className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300"
-                    >
-                      {code}: <strong className="text-white">{count}</strong>
+            <section className="card">
+              <h2 className="mb-3 font-semibold">Recent reviews</h2>
+              <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
+                {data.recent_reviews.map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-3 rounded-xl bg-slate-950 p-3">
+                    <span className="min-w-0">
+                      <span className="block font-medium">
+                        {r.product_name} · {r.rating}/5 {r.flag_wrong_label && <span className="text-amber-300">· wrong label</span>}
+                      </span>
+                      <span className="text-slate-300">{r.comment}</span>
                     </span>
-                  ))}
-                </div>
-              </section>
-            )}
+                    <button type="button" aria-label={`Delete review ${r.id}`} onClick={() => attempt(() => deleteReview(r.id).then(load))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-slate-800">
+                      <Trash2 className="h-4 w-4" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-            {/* Product Image & Ground-Truth Collector */}
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-                    <PlusCircle className="h-4 w-4 text-emerald-400" />
-                    Collect Packaged Food Images (Front + Back Dataset Builder)
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Upload photos of any Rs. 1 to Rs. 1Cr product to build your training &amp; evaluation dataset.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleExportEval}
-                  className="inline-flex items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/20"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export Eval JSON (for evaluate.py)
+            <section className="card">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="font-semibold">Collected packs</h2>
+                <button type="button" onClick={() => attempt(async () => downloadJson(await exportEvalDataset(), "collected_eval_dataset.json"))} className="btn-soft">
+                  <Download className="h-4 w-4" aria-hidden /> Export
                 </button>
               </div>
-
-              <form onSubmit={handleCollectSubmit} className="grid gap-4 sm:grid-cols-2">
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Product Name (e.g. Dairy Milk Rs. 5)"
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={priceInr}
-                    onChange={(e) => setPriceInr(e.target.value)}
-                    placeholder="Price (Rs.)"
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                  />
-                  <input
-                    type="text"
-                    value={barcode}
-                    onChange={(e) => setBarcode(e.target.value)}
-                    placeholder="Barcode (optional)"
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs text-slate-400">Front Pack Image</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setFrontImage(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs text-slate-400">Back Label Image (Nutrition/Ingredients)</label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setBackImage(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-slate-300"
-                  />
-                </div>
-
-                <input
-                  type="text"
-                  value={expectedAdditives}
-                  onChange={(e) => setExpectedAdditives(e.target.value)}
-                  placeholder="Expected Additives (comma-separated, e.g. INS 322, INS 476)"
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                />
-                <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 text-xs text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={isHighRisk}
-                      onChange={(e) => setIsHighRisk(e.target.checked)}
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-                    Ground Truth: High Risk / Avoid Regularly
-                  </label>
-                </div>
-
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Notes (e.g. high added sugar, palm oil, skin trigger)"
-                  className="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                />
-
-                <div className="sm:col-span-2 flex items-center gap-3">
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
-                  >
-                    {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Save Product to Dataset
-                  </button>
-                  {saveMsg && <span className="text-xs text-emerald-300">{saveMsg}</span>}
-                </div>
-              </form>
-            </section>
-
-            {/* Recent Scans & Collected Packs */}
-            <section className="grid gap-6 lg:grid-cols-2">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <h3 className="mb-3 text-sm font-semibold text-white">Recent Scans</h3>
-                <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
-                  {overview.recent_scans.length === 0 ? (
-                    <p className="text-slate-400">No scans logged yet.</p>
-                  ) : (
-                    overview.recent_scans.map((s) => (
-                      <div key={s.id} className="flex items-center justify-between rounded-xl bg-slate-950 p-3">
-                        <div>
-                          <div className="font-medium text-white">{s.product_name}</div>
-                          <div className="text-slate-400">
-                            {s.user_email || "Guest"} · {s.source} · {s.llm_provider}
-                          </div>
-                        </div>
-                        <span className="font-semibold text-emerald-300">{s.verdict === "insufficient_data" ? "Not scored" : `${s.health_score}/100`}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <h3 className="mb-3 text-sm font-semibold text-white">Collected Dataset Packs</h3>
-                <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
-                  {overview.collected_products.length === 0 ? (
-                    <p className="text-slate-400">No product packs collected yet. Use the form above!</p>
-                  ) : (
-                    overview.collected_products.map((p) => (
-                      <div key={p.id} className="rounded-xl bg-slate-950 p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-white">
-                            {p.name} {p.price_inr ? `(Rs. ${p.price_inr})` : ""}
-                          </span>
-                          <span className={p.is_high_risk ? "text-rose-300" : "text-emerald-300"}>
-                            {p.is_high_risk ? "High Risk" : "Safe/Moderate"}
-                          </span>
-                        </div>
-                        <div className="mt-1 text-slate-400">
-                          Additives: {p.expected_additives.join(", ") || "None"} · Back:{" "}
-                          {p.back_image_path || "—"}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+              <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
+                {data.collected_products.map((p) => (
+                  <li key={p.id} className="rounded-xl bg-slate-950 p-3">
+                    <span className="font-medium">{p.name}</span> · {p.is_high_risk ? "high risk" : "not high risk"} · {p.expected_additives.join(", ") || "no additives"}
+                    <span className="flex gap-4">
+                      {p.images.map((side) => (
+                        <button key={side} type="button" className="min-h-11 underline" onClick={() => attempt(async () => window.open(await fetchCollectedImage(p.id, side)))}>
+                          {side} photo
+                        </button>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           </div>
-        )
+
+          <form onSubmit={collect} className="card grid gap-3 sm:grid-cols-2">
+            <h2 className="font-semibold sm:col-span-2">Add a pack to the evaluation set</h2>
+            <label>Product name<input name="name" required maxLength={300} className="field" /></label>
+            <label>Barcode<input name="barcode" inputMode="numeric" pattern="\d{8,14}" className="field" /></label>
+            <label>Price in rupees<input name="price_inr" type="number" min="0" step="0.5" className="field" /></label>
+            <label>Additives printed on the pack<input name="expected_additives" placeholder="INS 322, INS 476" className="field" /></label>
+            <label>Front photo<input name="front_image" type="file" accept="image/*" className="field" /></label>
+            <label>Back photo<input name="back_image" type="file" accept="image/*" className="field" /></label>
+            <label className="sm:col-span-2">Notes<input name="notes" maxLength={2000} className="field" /></label>
+            <label className="flex min-h-11 items-center gap-3">
+              <input name="is_high_risk" type="checkbox" className="h-6 w-6 accent-emerald-500" /> High risk or best avoided
+            </label>
+            <button type="submit" disabled={saving} className="btn-main">
+              {saving && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />} Save pack
+            </button>
+          </form>
+        </>
       )}
-    </main>
+    </div>
   );
 }

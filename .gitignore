@@ -26,4 +26,6 @@ out/
 eval_results.json
 .neon
 *.tsbuildinfo
-.neon
+frontend/.next-*/
+frontend/test-results/
+frontend/playwright-report/

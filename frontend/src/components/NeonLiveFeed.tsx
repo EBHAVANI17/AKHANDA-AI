@@ -4,10 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Radio } from "lucide-react";
 import { createRealtimeClient, type SealedLiveQuery } from "@neon/realtime/client";
 import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
+import { getToken } from "@/lib/auth";
 import type { LiveScanRow } from "@/app/api/realtime/scans/route";
 
 async function fetchSealedScans(): Promise<SealedLiveQuery<LiveScanRow>> {
-  const res = await fetch("/api/realtime/scans", { method: "POST" });
+  const res = await fetch("/api/realtime/scans", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await getToken()}` },
+  });
   if (!res.ok) {
     throw new Error(`Failed to seal live query (${res.status})`);
   }
@@ -22,7 +26,7 @@ function LiveScanList({ initialSealed }: { initialSealed: SealedLiveQuery<LiveSc
     return <p className="text-xs text-rose-300">Realtime error: {error?.message}</p>;
   }
   if (!data || data.length === 0) {
-    return <p className="text-xs text-slate-400">Connected to Neon Realtime — scan a product to see live rows appear.</p>;
+    return <p className="text-xs text-slate-400">Connected. New scans appear here.</p>;
   }
 
   return (
@@ -34,7 +38,7 @@ function LiveScanList({ initialSealed }: { initialSealed: SealedLiveQuery<LiveSc
         >
           <span className="truncate font-medium text-slate-200">{row.product_name}</span>
           <span className="shrink-0 text-slate-400">
-            {row.health_score}/100 · {row.verdict.replaceAll("_", " ")}
+            {row.health_score === null ? "Not scored" : `${row.health_score}/100`} · {row.verdict.replaceAll("_", " ")}
           </span>
         </li>
       ))}
@@ -70,10 +74,10 @@ export function NeonLiveFeed() {
   if (!realtimeUrl || !client) return null;
 
   return (
-    <div className="mt-6 rounded-2xl border border-emerald-500/20 bg-slate-900/60 p-4">
+    <div className="card">
       <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-emerald-300">
         <Radio className="h-3.5 w-3.5" />
-        Live Scan Feed (Neon Lakebase Postgres + Realtime)
+        Live scans (Neon Realtime)
       </div>
       {initError ? (
         <p className="text-xs text-amber-300">{initError}</p>
@@ -82,7 +86,7 @@ export function NeonLiveFeed() {
           <LiveScanList initialSealed={sealed} />
         </RealtimeProvider>
       ) : (
-        <p className="text-xs text-slate-400">Subscribing to live Postgres feed…</p>
+        <p className="text-xs text-slate-400">Connecting…</p>
       )}
     </div>
   );

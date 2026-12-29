@@ -1,5 +1,5 @@
 """
-Evaluation script for Dec 29: computes Accuracy, Precision, Recall, and F1
+Computes Accuracy, Precision, Recall, and F1
 for high-risk / avoid classification and additive extraction across test packs.
 
 Usage:
@@ -17,16 +17,20 @@ import asyncio
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.schemas import NutritionFacts, ProductData, UserProfile
-from app.services.open_food_facts import fetch_product_by_barcode
+from app.services.open_food_facts import fetch_product_by_barcode, merge_with_label
 from app.services.risk_analyzer import analyze_product_risk
-from app.services.rule_engine import RULE_ENGINE_VERSION, evaluate_deterministic_rules, is_product_incomplete
+from app.services.rule_engine import (
+    RULE_ENGINE_VERSION,
+    assess_product,
+    is_product_incomplete,
+)
 from app.services.sarvam_vision import parse_label_image
 
 DEFAULT_ANNOTATIONS = Path(__file__).resolve().parent.parent.parent / "dataset" / "annotations" / "products.json"
@@ -67,23 +71,15 @@ def _match_additives(expected: set[str], predicted_sets: list[set[str]]) -> tupl
 
 def _load_product_from_annotation(ann: dict[str, Any]) -> ProductData:
     vd = ann.get("verified_data") or {}
-    nutr_raw = vd.get("nutrition_per_100g") or vd.get("nutrition_per_100ml") or {}
-    if not nutr_raw and vd.get("nutrition_per_serve_11g"):
-        # Explicit scale-to-100g for instant dry soup powder (11g serve)
-        serve = vd["nutrition_per_serve_11g"]
-        factor = 100.0 / 11.0
-        nutr_raw = {k: round(float(v) * factor, 2) for k, v in serve.items() if v is not None}
-
+    basis, serving_size_g, raw = "per_100g", None, vd.get("nutrition_per_100g") or {}
+    if vd.get("nutrition_per_100ml"):
+        basis, raw = "per_100ml", vd["nutrition_per_100ml"]
+    elif vd.get("nutrition_per_serve_11g"):
+        basis, serving_size_g, raw = "per_serving", 11, vd["nutrition_per_serve_11g"]
     nutrition = NutritionFacts(
-        energy_kcal=nutr_raw.get("energy_kcal"),
-        protein_g=nutr_raw.get("protein_g"),
-        carbohydrates_g=nutr_raw.get("carbohydrates_g"),
-        sugars_g=nutr_raw.get("sugars_g"),
-        added_sugars_g=nutr_raw.get("added_sugars_g"),
-        fat_g=nutr_raw.get("fat_g"),
-        saturated_fat_g=nutr_raw.get("saturated_fat_g"),
-        sodium_mg=nutr_raw.get("sodium_mg"),
-        fiber_g=nutr_raw.get("fiber_g"),
+        basis=basis,
+        serving_size_g=serving_size_g,
+        **{k: v for k, v in raw.items() if k in NutritionFacts.model_fields},
     )
     ingredients_list = vd.get("ingredients") or []
     return ProductData(
@@ -93,18 +89,8 @@ def _load_product_from_annotation(ann: dict[str, Any]) -> ProductData:
         source="sarvam_vision",
         ingredients_text=", ".join(ingredients_list),
         nutrition=nutrition,
-        additives_tags=[],
+        allergen_statement=", ".join(vd.get("allergens") or []),
     )
-
-
-def _offline_verdict(score: int) -> str:
-    if score < 40:
-        return "high_risk"
-    if score < 60:
-        return "avoid_regularly"
-    if score < 80:
-        return "moderate"
-    return "good"
 
 
 async def evaluate(
@@ -140,44 +126,22 @@ async def evaluate(
                 print(f"[SKIP] {item['id']} ({item['name']}): missing in {annotations_path}")
                 continue
             product = _load_product_from_annotation(ann)
-            matched_flags, warnings, penalty = evaluate_deterministic_rules(product, profile)
-            score = max(0, 100 - penalty)
-            verdict = _offline_verdict(score)
+            result = assess_product(product, profile)
+            score, verdict = result.score, result.verdict
             source_label = "dataset_annotation"
             provider = f"rule_engine_v{RULE_ENGINE_VERSION}"
-            predicted_code_sets = [_expand_flag_codes(f.code) for f in matched_flags]
-            detail_warnings = len(warnings)
+            predicted_code_sets = [_expand_flag_codes(f.code) for f in result.additives]
+            detail_warnings = len(result.warnings) + len(result.personal_warnings)
         else:
             product = await fetch_product_by_barcode(barcode) if barcode else None
-            if product is not None and is_product_incomplete(product) and image_path.exists():
-                print(
-                    f"[FALLBACK] {item['id']}: incomplete OFF record "
-                    f"(ingredients_len={len((product.ingredients_text or '').strip())}) -> Sarvam Vision"
-                )
-                product = await parse_label_image(
-                    image_path.read_bytes(),
-                    image_path.name,
-                    barcode=barcode,
-                    llm_provider=profile.llm_provider,
-                )
-            elif product is None and image_path.exists():
-                product = await parse_label_image(
-                    image_path.read_bytes(),
-                    image_path.name,
-                    barcode=barcode,
-                    llm_provider=profile.llm_provider,
-                )
+            if (product is None or is_product_incomplete(product)) and image_path.is_file():
+                label = await parse_label_image(image_path.read_bytes(), barcode=barcode)
+                product = merge_with_label(product, label) if product else label
             if product is None:
                 print(f"[SKIP] {item['id']} ({item['name']}): no barcode hit and image not found at {image_path}")
                 continue
             report = await analyze_product_risk(product, profile)
-            if report.overall_verdict == "insufficient_data":
-                # An abstention is neither right nor wrong; count it separately from accuracy.
-                abstained.append(item["id"])
-                print(f"[ABSTAIN] {item['id']} ({item['name']}): label data too incomplete to score")
-                continue
-            score = report.health_score
-            verdict = report.overall_verdict
+            score, verdict = report.health_score, report.overall_verdict
             source_label = product.source
             provider = report.llm_provider_used
             predicted_code_sets = [_expand_flag_codes(a) for a in product.additives_tags]
@@ -185,6 +149,12 @@ async def evaluate(
                 if flag.code:
                     predicted_code_sets.append(_expand_flag_codes(flag.code))
             detail_warnings = len(report.deterministic_rule_flags)
+
+        if verdict == "insufficient_data":
+            # An abstention is neither right nor wrong; count it separately from accuracy.
+            abstained.append(item["id"])
+            print(f"[ABSTAIN] {item['id']} ({item['name']}): label data too incomplete to score")
+            continue
 
         pred_positive = verdict in {"avoid_regularly", "high_risk"}
         true_positive = bool(item["ground_truth"]["is_high_risk_or_avoid"])
@@ -246,7 +216,7 @@ async def evaluate(
     summary: dict[str, Any] = {
         "mode": "offline_deterministic" if offline else "live_end_to_end",
         "rule_engine_version": RULE_ENGINE_VERSION,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "dataset": str(dataset_path),
         "evaluated": total,
         "abstained": abstained,
@@ -285,11 +255,32 @@ async def evaluate(
     return summary
 
 
+def check_gate(summary: dict[str, Any], minimum: float) -> bool:
+    """CI gate: every listed pack must be judged, and no metric may fall below the minimum."""
+    additives = summary.get("additive_extraction") or {}
+    metrics = {
+        **(summary.get("classification") or {"accuracy": 0.0}),
+        "additive_precision": additives.get("avg_precision") or 0.0,
+        "additive_recall": additives.get("avg_recall") or 0.0,
+    }
+    failed = {name: value for name, value in metrics.items() if value < minimum}
+    if failed or summary.get("abstained"):
+        print(f"\nGATE FAILED (minimum {minimum}): {failed} abstained={summary.get('abstained')}")
+        return False
+    print(f"\nGate passed (minimum {minimum})")
+    return True
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", type=Path, default=Path("eval/dataset_template.json"))
     parser.add_argument("--offline", action="store_true", help="Use local verified annotations + deterministic rules (no API calls)")
     parser.add_argument("--annotations", type=Path, default=DEFAULT_ANNOTATIONS, help="Annotations JSON for --offline mode")
     parser.add_argument("--output", type=Path, default=None, help="Optional JSON output path")
+    parser.add_argument("--min", type=float, default=None, help="Exit with an error when any metric is below this")
     args = parser.parse_args()
-    asyncio.run(evaluate(args.dataset, offline=args.offline, annotations_path=args.annotations, output_path=args.output))
+    result = asyncio.run(
+        evaluate(args.dataset, offline=args.offline, annotations_path=args.annotations, output_path=args.output)
+    )
+    if args.min is not None and not check_gate(result, args.min):
+        sys.exit(1)

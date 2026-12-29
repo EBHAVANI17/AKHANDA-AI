@@ -1,7 +1,7 @@
 """Negation-aware text matching shared by the additive, ingredient, and allergen rules."""
 
 import re
-from typing import Iterator
+from collections.abc import Iterator
 
 _NEGATED_BEFORE_RE = re.compile(
     r"(?:\b(?:no|non|not|without|zero|free\s+(?:from|of)))[\s-]+(?:(?:added|artificial|refined|any)\s+)*$"
