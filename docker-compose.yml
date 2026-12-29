@@ -1,3 +1,4 @@
+# Local copy of the whole app. Sign-in and AI keys come from the two env files.
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -6,42 +7,12 @@ services:
       POSTGRES_USER: akhanda_migrator
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-akhanda_dev_only}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U akhanda_migrator -d akhanda"]
       interval: 5s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-akhanda_minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-akhanda_dev_minio_only}
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - miniodata:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
       timeout: 5s
       retries: 10
 
@@ -51,28 +22,26 @@ services:
       - "8000:8000"
     env_file:
       - ./backend/.env
+      - path: ./.env.local
+        required: false
     environment:
-      - DATABASE_URL=postgresql://akhanda_app:${AKHANDA_APP_PASSWORD:-akhanda_dev_app_only}@postgres:5432/akhanda
-      - REDIS_URL=redis://redis:6379/0
-      - S3_ENDPOINT_URL=http://minio:9000
-    volumes:
-      - ./backend/data:/app/data
+      DATABASE_URL: postgresql://akhanda_migrator:${POSTGRES_PASSWORD:-akhanda_dev_only}@postgres:5432/akhanda
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
     ports:
       - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+    env_file:
+      - path: ./frontend/.env.local
+        required: false
     depends_on:
       - backend
 
 volumes:
   pgdata:
-  redisdata:
-  miniodata:

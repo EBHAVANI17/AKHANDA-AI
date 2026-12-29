@@ -1,0 +1,64 @@
+"use client";
+
+import { Notice } from "@/components/ui";
+import { useApp, useTranslated } from "@/lib/app-state";
+
+// Changing what this page promises means changing POLICY_VERSION in backend/app/routers/account.py too
+const SECTIONS: { title: string; points: string[] }[] = [
+  {
+    title: "What stays on your phone",
+    points: ["Your health goals, allergies, foods to avoid and language are saved on this phone, not in your account."],
+  },
+  {
+    title: "What is sent when you scan",
+    points: [
+      "The label photo is sent to Sarvam AI to read the text. Location details inside the photo are removed first. Our server does not keep the photo.",
+      "A barcode is looked up in Open Food Facts, a public food database.",
+      "Your goals and allergies go to our server with each scan so that it can check them against the label. For guests they are not stored.",
+      "Your goals and allergies go to the AI company only if you turn on sharing in your profile.",
+      "When you listen to, translate or ask about a report, that text is sent to Sarvam AI. It can include an allergy warning.",
+      "If Sarvam AI is busy, label text may go to another AI company that we have set up as a backup.",
+    ],
+  },
+  {
+    title: "What we keep",
+    points: [
+      "If you sign in, we keep your email, your scan reports and your reviews. A saved report can show which of your allergies matched.",
+      "For guests we keep the product name and the result, without anything that identifies you.",
+      "To prevent misuse we count requests using a scrambled form of your internet address, and delete those counts after 14 days.",
+      "Scans are deleted after one year.",
+    ],
+  },
+  {
+    title: "Your choices",
+    points: [
+      "You can use the scanner without an account.",
+      "In your profile you can download or delete everything we keep about you. Your login itself is held by Neon Auth and is not removed by that button.",
+    ],
+  },
+];
+
+export default function PrivacyPage() {
+  const { t, profile } = useApp();
+  const { tr, status } = useTranslated(
+    SECTIONS.flatMap((s) => [s.title, ...s.points]),
+    profile.language
+  );
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold text-white">{t("privacy")}</h1>
+      {status === "working" && <Notice>{t("translating")}</Notice>}
+      {status === "failed" && <Notice>{t("translate_failed")}</Notice>}
+      {SECTIONS.map((section) => (
+        <section key={section.title} className="card space-y-2">
+          <h2 className="text-lg font-semibold text-white">{tr(section.title)}</h2>
+          <ul className="list-disc space-y-2 ps-5 text-base leading-relaxed text-slate-200">
+            {section.points.map((point) => (
+              <li key={point}>{tr(point)}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

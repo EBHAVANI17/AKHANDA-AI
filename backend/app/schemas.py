@@ -1,6 +1,6 @@
-from typing import Literal, Optional
-from pydantic import BaseModel, Field
+from typing import Annotated, Literal
 
+from pydantic import BaseModel, Field, StringConstraints
 
 HealthGoal = Literal[
     "low_sugar",
@@ -18,29 +18,40 @@ LanguageCode = Literal[
     "ne-IN", "sd-IN", "kok-IN", "doi-IN", "mni-IN", "brx-IN", "sa-IN",
 ]
 LLMProvider = Literal["sarvam", "groq", "ollama", "openrouter", "neon_ai_gateway"]
+Verdict = Literal["safe", "moderate_caution", "avoid_regularly", "high_risk", "insufficient_data"]
+
+Short = Annotated[str, StringConstraints(max_length=300)]
+Long = Annotated[str, StringConstraints(max_length=12_000)]
+Amount = Annotated[float, Field(ge=0, le=100_000, allow_inf_nan=False)]
+Barcode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8,14}$")]
 
 
 class UserProfile(BaseModel):
-    goals: list[HealthGoal] = Field(default_factory=lambda: ["low_sugar"])
-    sensitivities: list[str] = Field(
+    goals: list[HealthGoal] = Field(default_factory=lambda: ["low_sugar"], max_length=6)
+    sensitivities: list[Annotated[str, StringConstraints(max_length=60)]] = Field(
         default_factory=list,
+        max_length=20,
         description="e.g. ['potato', 'palm oil', 'refined sugar', 'INS 211']",
     )
     language: LanguageCode = "en-IN"
-    llm_provider: LLMProvider = "sarvam"
+    share_health_with_ai: bool = Field(
+        default=False, description="Consent to send goals and sensitivities to the AI provider"
+    )
 
 
 class NutritionFacts(BaseModel):
-    energy_kcal: Optional[float] = None
-    carbohydrates_g: Optional[float] = None
-    sugars_g: Optional[float] = None
-    added_sugars_g: Optional[float] = None
-    protein_g: Optional[float] = None
-    fat_g: Optional[float] = None
-    saturated_fat_g: Optional[float] = None
-    sodium_mg: Optional[float] = None
-    fiber_g: Optional[float] = None
-    serving_size: Optional[str] = None
+    basis: Literal["per_100g", "per_100ml", "per_serving"] = "per_100g"
+    energy_kcal: Amount | None = None
+    carbohydrates_g: Amount | None = None
+    sugars_g: Amount | None = None
+    added_sugars_g: Amount | None = None
+    protein_g: Amount | None = None
+    fat_g: Amount | None = None
+    saturated_fat_g: Amount | None = None
+    sodium_mg: Amount | None = None
+    fiber_g: Amount | None = None
+    serving_size: Short | None = None
+    serving_size_g: float | None = Field(default=None, gt=0, le=5000)
 
 
 class VisionSegment(BaseModel):
@@ -54,68 +65,66 @@ class VisionSegment(BaseModel):
         "fssai_regulatory",
         "other_text",
     ]
-    extracted_text: str
-    bbox_norm: Optional[list[float]] = Field(
+    extracted_text: Long
+    bbox_norm: list[float] | None = Field(
         default=None,
         description="Normalized [x1, y1, x2, y2] measured by OCR; None when OCR gave no usable box",
     )
 
 
 class ProductData(BaseModel):
-    source: Literal["open_food_facts", "sarvam_vision"]
-    barcode: Optional[str] = None
-    product_name: str = "Unknown Packaged Food"
-    brand: Optional[str] = None
-    manufacturer_company: Optional[str] = None
-    origin_area: Optional[str] = Field(
+    source: Literal["open_food_facts", "sarvam_vision", "combined"]
+    barcode: Barcode | None = None
+    product_name: Short = "Unknown Packaged Food"
+    brand: Short | None = None
+    manufacturer_company: Short | None = None
+    origin_area: Short | None = Field(
         default=None,
         description="City/state/country of manufacture or marketing, if visible on pack",
     )
-    mfg_date: Optional[str] = Field(default=None, description="Printed manufacturing/packing date (e.g. 08/10/2026)")
-    expiry_date: Optional[str] = Field(default=None, description="Printed Use By / Best Before date (e.g. 07/04/2027)")
-    fssai_license: Optional[str] = None
-    ingredients_text: str = ""
-    allergen_statement: str = Field(default="", description="Declared allergens and 'may contain' traces, if known")
-    additives_tags: list[str] = Field(default_factory=list)
+    mfg_date: Short | None = Field(default=None, description="Printed manufacturing/packing date (e.g. 08/10/2026)")
+    expiry_date: Short | None = Field(default=None, description="Printed Use By / Best Before date (e.g. 07/04/2027)")
+    fssai_license: Short | None = None
+    ingredients_text: Long = ""
+    allergen_statement: Long = Field(default="", description="Declared allergens and 'may contain' traces, if known")
+    additives_tags: list[Short] = Field(default_factory=list, max_length=100)
     nutrition: NutritionFacts = Field(default_factory=NutritionFacts)
-    raw_ocr_text: Optional[str] = None
-    vision_segments: list[VisionSegment] = Field(default_factory=list)
+    raw_ocr_text: Annotated[str, StringConstraints(max_length=40000)] | None = None
+    vision_segments: list[VisionSegment] = Field(default_factory=list, max_length=200)
 
 
 class AdditiveFlag(BaseModel):
     name: str
-    code: Optional[str] = None
-    risk_level: Literal["low", "moderate", "high"]
-    functional_role: Optional[str] = Field(
+    code: str | None = None
+    risk_level: Literal["low", "moderate", "high", "unrated"]
+    functional_role: str | None = Field(
         default=None,
         description="Plain-English category, e.g. Preservative, Emulsifier, Food Colour, Leavening Agent",
     )
-    why_used_in_food: Optional[str] = Field(
+    why_used_in_food: str | None = Field(
         default=None,
         description="Why manufacturers add this chemical and how it is useful in food",
     )
     effect_summary: str
-    source_rule: Optional[str] = None
+    source_rule: str | None = None
 
 
 class OriginAndFreshness(BaseModel):
     origin_summary: str
-    fssai_license_decoded: Optional[str] = None
-    mfg_date: Optional[str] = None
-    expiry_date: Optional[str] = None
+    fssai_license_decoded: str | None = None
+    mfg_date: str | None = None
+    expiry_date: str | None = None
     freshness_status: Literal["fresh", "expiring_soon", "expired", "unknown"] = "unknown"
-    days_remaining: Optional[int] = None
+    days_remaining: int | None = None
     freshness_note: str
 
 
 class CompanyHealthIntelligence(BaseModel):
+    """Written by the AI from memory and not checked against any source; the UI says so."""
+
     company_name: str
-    parent_company: Optional[str] = None
-    headquarters_country: Optional[str] = None
-    pros: list[str] = Field(default_factory=list)
-    cons: list[str] = Field(default_factory=list)
-    notable_health_reports_and_cases: list[str] = Field(default_factory=list)
-    transparency_rating: Literal["high", "moderate", "low", "unknown"] = "unknown"
+    parent_company: str | None = None
+    headquarters_country: str | None = None
 
 
 class EvidenceCitation(BaseModel):
@@ -127,9 +136,9 @@ class EvidenceCitation(BaseModel):
 
 
 class RiskReport(BaseModel):
-    llm_provider_used: str = "sarvam"
-    overall_verdict: Literal["safe", "moderate_caution", "avoid_regularly", "high_risk", "insufficient_data"]
-    health_score: Optional[int] = Field(
+    llm_provider_used: str
+    overall_verdict: Verdict
+    health_score: int | None = Field(
         default=None, ge=0, le=100, description="None when the label data is too incomplete to score"
     )
     data_completeness_pct: int = Field(default=100, ge=0, le=100)
@@ -143,7 +152,7 @@ class RiskReport(BaseModel):
     how_it_is_helpful: str = ""
     diet_pros: list[str] = Field(default_factory=list)
     diet_cons: list[str] = Field(default_factory=list)
-    origin_and_freshness: Optional[OriginAndFreshness] = None
+    origin_and_freshness: OriginAndFreshness | None = None
     macro_breakdown_notes: str
     preservatives_and_additives: list[AdditiveFlag] = Field(default_factory=list)
     allergen_alerts: list[str] = Field(
@@ -153,10 +162,12 @@ class RiskReport(BaseModel):
         default_factory=list, description="Declared sensitivities not seen in the text read. NOT proof of absence"
     )
     deterministic_rule_flags: list[str] = Field(default_factory=list)
+    rule_version: str = ""
+    ai_explained: bool = Field(default=True, description="False when only label rules were available")
     skin_and_hormonal_impact: str
     future_health_risks: str
     addiction_and_gut_microbiome_impact: str
-    company_intelligence: Optional[CompanyHealthIntelligence] = None
+    company_intelligence: CompanyHealthIntelligence | None = None
     personalized_recommendations: list[str] = Field(default_factory=list)
     voice_summary_script: str
     language: LanguageCode = "en-IN"
@@ -166,10 +177,11 @@ class RiskReport(BaseModel):
 class AnalysisResponse(BaseModel):
     product: ProductData
     report: RiskReport
+    scan_id: str | None = Field(default=None, description="Set when the scan was saved to the user's history")
 
 
 class BarcodeAnalyzeRequest(BaseModel):
-    barcode: str
+    barcode: Barcode
     profile: UserProfile = Field(default_factory=UserProfile)
 
 
@@ -179,6 +191,24 @@ class ManualAnalyzeRequest(BaseModel):
 
 
 class TTSRequest(BaseModel):
-    text: str
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
     language_code: LanguageCode = "en-IN"
     pace: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
+class TranslateRequest(BaseModel):
+    texts: list[Annotated[str, StringConstraints(max_length=1800)]] = Field(min_length=1, max_length=60)
+    language: LanguageCode
+
+
+class ReviewCreateRequest(BaseModel):
+    product_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    barcode: Barcode | None = None
+    rating: int = Field(ge=1, le=5)
+    report_accurate: bool = True
+    flag_wrong_label: bool = False
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
+class ConsentRequest(BaseModel):
+    granted: bool

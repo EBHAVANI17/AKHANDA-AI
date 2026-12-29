@@ -1,347 +1,44 @@
 """
-Versioned Deterministic FSSAI / WHO / INS Additive & Nutrition Rule Engine (v2.5.0).
-Grounds LLM reasoning in verifiable thresholds, regulatory sources,
-parenthetical Indian INS codes (e.g. '(508, 635)', '(627 & 631)'),
-named additive aliases (e.g. 'Citric Acid' -> INS 330, 'Steviol Glycosides' -> INS 960),
-sensitivity synonym groups (e.g. 'palm oil' <-> 'palmolein'),
-plain-English chemical roles (why added in food + how it affects the body),
-balanced diet pros/cons, and deterministic FSSAI origin / shelf-life checks.
+Rule engine: the only place that decides a product's score and verdict.
+
+Production, eval/evaluate.py, training/benchmark_rules.py and mcp_server.py all call `assess_product`.
+The LLM explains the result; it cannot change it. Additive data lives in data/additives.json.
+Thresholds and wording have not been reviewed by a nutrition professional.
 """
 
 from __future__ import annotations
 
+import json
 import re
-from datetime import date, datetime
-from app.schemas import AdditiveFlag, OriginAndFreshness, ProductData, UserProfile
-from app.services.allergens import allergens_for, match_allergens
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from app.schemas import (
+    AdditiveFlag,
+    NutritionFacts,
+    OriginAndFreshness,
+    ProductData,
+    UserProfile,
+    Verdict,
+)
+from app.services.allergens import AllergenMatch, allergens_for, match_allergens
 from app.services.text_match import is_negated, mentions
 
-RULE_ENGINE_VERSION = "2.5.0"
-RULE_EFFECTIVE_DATE = "2026-12-28"
+RULE_ENGINE_VERSION = "3.0.0"
 
-# Verified FSSAI 14-digit licence state/central prefix mapping (digits 2-3)
-FSSAI_LICENSE_PREFIXES: dict[str, str] = {
-    "00": "Central License (inter-state / large-scale manufacturer)",
-    "07": "Delhi",
+# Digits 2-3 of a licence number. FSSAI publishes no list we could find and other sources contradict
+# each other, so only codes confirmed on a pack we hold are named; others show as the bare code.
+FSSAI_REGIONS: dict[str, str] = {
+    "00": "Central licence",
     "12": "Karnataka",
-    "15": "Maharashtra",
-    "24": "Tamil Nadu",
-    "27": "Uttar Pradesh",
-    "08": "Gujarat",
-    "19": "Punjab",
-    "21": "Rajasthan",
-    "28": "West Bengal",
-    "36": "Telangana",
-    "37": "Andhra Pradesh",
 }
 
-KNOWN_ADDITIVES: dict[str, dict[str, str]] = {
-    "211": {
-        "name": "Sodium Benzoate",
-        "code": "INS 211 / E211",
-        "risk": "high",
-        "role": "Preservative",
-        "why_used": "Stops yeast, mold, and bacteria growth in acidic drinks and sauces so they last months.",
-        "source": "FSSAI / EFSA ADI 5 mg/kg bw",
-        "effect": "Preservative; can irritate sensitive gut lining and form trace benzene when combined with ascorbic acid (Vitamin C).",
-    },
-    "202": {
-        "name": "Potassium Sorbate",
-        "code": "INS 202 / E202",
-        "risk": "moderate",
-        "role": "Preservative",
-        "why_used": "Prevents mold and yeast spoilage in cheeses, baked goods, and packaged sauces.",
-        "source": "FSSAI / JECFA",
-        "effect": "Generally safe within ADI; occasional mild skin or digestive sensitivity in sensitive individuals.",
-    },
-    "224": {
-        "name": "Potassium Metabisulphite",
-        "code": "INS 224 / E224",
-        "risk": "high",
-        "role": "Preservative & Antioxidant",
-        "why_used": "Prevents browning and bacterial spoilage in fruit juices, squashes, and dried fruits.",
-        "source": "FSSAI / WHO Sulfite Guidance",
-        "effect": "Sulfite preservative; known trigger for asthma flare-ups and sulfite sensitivity.",
-    },
-    "319": {
-        "name": "TBHQ (Tertiary Butylhydroquinone)",
-        "code": "INS 319 / E319",
-        "risk": "high",
-        "role": "Antioxidant (Shelf-Life Stabilizer)",
-        "why_used": "Keeps frying oils in chips, noodles, and snacks from going rancid during storage.",
-        "source": "FSSAI / EFSA",
-        "effect": "Synthetic oil antioxidant; tightly capped by regulators due to immune/gut concerns at high chronic doses.",
-    },
-    "320": {
-        "name": "BHA (Butylated Hydroxyanisole)",
-        "code": "INS 320 / E320",
-        "risk": "high",
-        "role": "Antioxidant (Shelf-Life Stabilizer)",
-        "why_used": "Slows fat/oil oxidation and off-flavours in packaged snacks and cereals.",
-        "source": "IARC Group 2B / FSSAI",
-        "effect": "Synthetic antioxidant flagged in animal studies for possible endocrine/carcinogenic concern at high intake.",
-    },
-    "322": {
-        "name": "Lecithin (Soy/Sunflower)",
-        "code": "INS 322 / E322",
-        "risk": "low",
-        "role": "Emulsifier",
-        "why_used": "Helps oil and water mix smoothly for consistent biscuit, chocolate, and sauce texture.",
-        "source": "FSSAI GMP",
-        "effect": "Plant-derived phospholipid; generally safe for most people unless you have a soy allergy.",
-    },
-    "330": {
-        "name": "Citric Acid",
-        "code": "INS 330 / E330",
-        "risk": "low",
-        "role": "Acidity Regulator",
-        "why_used": "Adds tangy taste, balances pH, and helps keep flavours fresh without adding sugar.",
-        "source": "FSSAI GMP",
-        "effect": "Naturally found in citrus fruits; safe in normal amounts (frequent acidic sipping may wear tooth enamel).",
-    },
-    "338": {
-        "name": "Phosphoric Acid",
-        "code": "INS 338 / E338",
-        "risk": "moderate",
-        "role": "Acidity Regulator",
-        "why_used": "Gives cola drinks a sharp, crisp bite and keeps pH acidic enough to inhibit microbial growth.",
-        "source": "FSSAI / EFSA Phosphate Guidance",
-        "effect": "Strong food acid with zero nutrition; frequent cola consumption is linked to tooth-enamel erosion and high inorganic phosphate load (caution in kidney/bone-health concerns).",
-    },
-    "412": {
-        "name": "Guar Gum",
-        "code": "INS 412 / E412",
-        "risk": "low",
-        "role": "Thickener / Stabilizer",
-        "why_used": "Thickens soups, gravies, and dairy desserts so ingredients stay evenly suspended.",
-        "source": "FSSAI / EFSA",
-        "effect": "Plant-derived soluble fiber; generally safe, though large doses may cause mild bloating.",
-    },
-    "415": {
-        "name": "Xanthan Gum",
-        "code": "INS 415 / E415",
-        "risk": "low",
-        "role": "Thickener / Stabilizer",
-        "why_used": "Gives instant soups and dressings smooth body without requiring heavy starch or fat.",
-        "source": "FSSAI / EFSA",
-        "effect": "Fermentation-derived soluble fiber; safe for most people, mild gas/bloating in sensitive guts.",
-    },
-    "471": {
-        "name": "Mono- and Diglycerides of Fatty Acids",
-        "code": "INS 471 / E471",
-        "risk": "moderate",
-        "role": "Emulsifier",
-        "why_used": "Keeps breads soft longer and prevents ice crystals in frozen desserts.",
-        "source": "EFSA / Gut Emulsifier Studies",
-        "effect": "Often derived from palm or seed oils; frequent intake is studied for possible effects on gut mucus barrier.",
-    },
-    "476": {
-        "name": "Polyglycerol Polyricinoleate (PGPR)",
-        "code": "INS 476 / E476",
-        "risk": "moderate",
-        "role": "Emulsifier",
-        "why_used": "Makes melted chocolate flow easily in factories so less cocoa butter is needed.",
-        "source": "FSSAI / EFSA ADI 7.5 mg/kg bw",
-        "effect": "Synthetic chocolate emulsifier; safe within ADI, though used mostly to lower cost/cocoa butter content.",
-    },
-    "500": {
-        "name": "Sodium Bicarbonate (Baking Soda)",
-        "code": "INS 500 / E500",
-        "risk": "low",
-        "role": "Leavening Agent (Raising Agent)",
-        "why_used": "Releases gentle CO2 bubbles when baked so biscuits and cakes rise light and crisp.",
-        "source": "FSSAI GMP",
-        "effect": "Standard baking soda; safe in normal bakery amounts (contributes minor sodium).",
-    },
-    "503": {
-        "name": "Ammonium Carbonate",
-        "code": "INS 503 / E503",
-        "risk": "low",
-        "role": "Leavening Agent (Raising Agent)",
-        "why_used": "Creates airy crunch in thin biscuits and cookies; dissipates as gas during baking.",
-        "source": "FSSAI / JECFA GMP",
-        "effect": "Traditional bakery raising agent; breaks down during baking and is considered low risk in finished biscuits.",
-    },
-    "508": {
-        "name": "Potassium Chloride",
-        "code": "INS 508 / E508",
-        "risk": "low",
-        "role": "Salt Substitute / Flavour Enhancer",
-        "why_used": "Replaces part of regular sodium salt while keeping a salty snack taste.",
-        "source": "FSSAI / WHO Salt Substitute",
-        "effect": "Helps reduce sodium intake for healthy adults; caution only if you have severe kidney disease.",
-    },
-    "551": {
-        "name": "Silicon Dioxide",
-        "code": "INS 551 / E551",
-        "risk": "low",
-        "role": "Anti-Caking Agent",
-        "why_used": "Keeps spice mixes and instant soup powders dry and free-flowing without clumping.",
-        "source": "FSSAI / EFSA",
-        "effect": "Inert mineral flow agent; regulated within GMP limits and largely passes through unabsorbed.",
-    },
-    "621": {
-        "name": "Monosodium Glutamate (MSG)",
-        "code": "INS 621 / E621",
-        "risk": "moderate",
-        "role": "Flavour Enhancer (Umami)",
-        "why_used": "Boosts savory 'umami' taste so snacks feel richer and more appetizing.",
-        "source": "FSSAI / JECFA",
-        "effect": "Increases palatability and snacking cravings; sensitive people may report headache or flushing at high doses.",
-    },
-    "627": {
-        "name": "Disodium Guanylate",
-        "code": "INS 627 / E627",
-        "risk": "moderate",
-        "role": "Flavour Enhancer (Umami)",
-        "why_used": "Works together with salt/MSG to give soups and noodles an intense savory punch.",
-        "source": "FSSAI / JECFA",
-        "effect": "Purine-based enhancer that boosts snacking drive; caution advised for people managing gout or high uric acid.",
-    },
-    "631": {
-        "name": "Disodium Inosinate",
-        "code": "INS 631 / E631",
-        "risk": "moderate",
-        "role": "Flavour Enhancer (Umami)",
-        "why_used": "Amplifies meaty/savory taste in packaged chips, noodles, and instant soups.",
-        "source": "FSSAI / JECFA",
-        "effect": "Purine-based enhancer that increases hyper-palatability; caution advised for gout/hyperuricemia.",
-    },
-    "635": {
-        "name": "Disodium 5'-Ribonucleotides",
-        "code": "INS 635 / E635",
-        "risk": "moderate",
-        "role": "Flavour Enhancer (Synergistic Umami)",
-        "why_used": "A 50/50 blend of INS 627 + 631 that makes masala/tangy seasonings taste punchier at low cost.",
-        "source": "FSSAI / JECFA",
-        "effect": "Drives strong snack cravings ('can't eat just one'); avoid frequent high intake if sensitive or managing uric acid.",
-    },
-    "950": {
-        "name": "Acesulfame Potassium",
-        "code": "INS 950 / E950",
-        "risk": "moderate",
-        "role": "Non-Sugar Sweetener",
-        "why_used": "Provides zero-calorie sweetness without spiking calories or sugar grams on the label.",
-        "source": "FSSAI / WHO NSS Guideline",
-        "effect": "Artificial sweetener; WHO advises against non-sugar sweeteners for long-term weight control.",
-    },
-    "951": {
-        "name": "Aspartame",
-        "code": "INS 951 / E951",
-        "risk": "moderate",
-        "role": "Non-Sugar Sweetener",
-        "why_used": "Delivers intense sugar-like sweetness in diet drinks and sugar-free gums.",
-        "source": "WHO/IARC Group 2B / JECFA",
-        "effect": "Classified IARC Group 2B (possibly carcinogenic) with safe ADI 40 mg/kg bw; unsafe for PKU patients.",
-    },
-    "955": {
-        "name": "Sucralose",
-        "code": "INS 955 / E955",
-        "risk": "moderate",
-        "role": "Non-Sugar Sweetener",
-        "why_used": "Stays sweet even during baking/heating for low-sugar beverages and protein products.",
-        "source": "WHO NSS Guideline / EFSA",
-        "effect": "Zero-calorie sweetener; some studies suggest frequent high intake may alter gut microbiome balance.",
-    },
-    "960": {
-        "name": "Steviol Glycosides (Stevia)",
-        "code": "INS 960 / E960",
-        "risk": "low",
-        "role": "Plant-Derived Sweetener",
-        "why_used": "Adds sweetness naturally with zero calories and no added sugar.",
-        "source": "FSSAI / JECFA ADI 4 mg/kg bw",
-        "effect": "Extracted from Stevia leaf; does not spike blood glucose and is a better swap than refined sugar in moderation.",
-    },
-    "102": {
-        "name": "Tartrazine (Yellow 5)",
-        "code": "INS 102 / E102",
-        "risk": "high",
-        "role": "Synthetic Food Colour",
-        "why_used": "Gives biscuits, custard powders, drinks, and sweets a bright golden-yellow appearance.",
-        "source": "FSSAI / UK FSA Southampton Study",
-        "effect": "Synthetic azo dye with zero nutritional value; linked to skin sensitivity/hives and hyperactivity concerns in children.",
-    },
-    "110": {
-        "name": "Sunset Yellow FCF",
-        "code": "INS 110 / E110",
-        "risk": "high",
-        "role": "Synthetic Food Colour",
-        "why_used": "Creates an attractive orange-gold colour in bakery custard, snacks, and beverages.",
-        "source": "FSSAI / EFSA",
-        "effect": "Synthetic azo dye with no nutritional benefit; associated with allergic skin reactions and hyperactivity concerns.",
-    },
-    "124": {
-        "name": "Ponceau 4R (Cochineal Red A)",
-        "code": "INS 124 / E124",
-        "risk": "high",
-        "role": "Synthetic Food Colour",
-        "why_used": "Adds bright red/warm tint to desserts, custard mixes, biscuits, and soft drinks.",
-        "source": "FSSAI / EFSA / UK FSA",
-        "effect": "Synthetic azo dye (banned in the US, restricted in EU with hyperactivity warning); avoid frequent intake, especially for children or skin-sensitive users.",
-    },
-    "129": {
-        "name": "Allura Red AC",
-        "code": "INS 129 / E129",
-        "risk": "high",
-        "role": "Synthetic Food Colour",
-        "why_used": "Gives candies, drinks, and snacks a vibrant red shade.",
-        "source": "FSSAI / EFSA",
-        "effect": "Synthetic azo dye; flagged for hyperactivity and potential gut inflammation concerns in frequent consumption.",
-    },
-    "150": {
-        "name": "Caramel Color (Class III/IV)",
-        "code": "INS 150c/150d",
-        "risk": "moderate",
-        "role": "Food Colour",
-        "why_used": "Gives dark brown colour to colas, instant soups, and sauces.",
-        "source": "FSSAI / EFSA / IARC",
-        "effect": "Mostly cosmetic; Class III/IV caramel colors can contain trace 4-MEI monitored by regulators.",
-    },
-}
-
-ADDITIVE_NAME_ALIASES: list[tuple[str, str]] = [
-    ("sodium benzoate", "211"),
-    ("potassium sorbate", "202"),
-    ("potassium metabisulphite", "224"),
-    ("potassium metabisulfite", "224"),
-    ("tbhq", "319"),
-    ("tertiary butylhydroquinone", "319"),
-    ("butylated hydroxyanisole", "320"),
-    ("lecithin", "322"),
-    ("citric acid", "330"),
-    ("phosphoric acid", "338"),
-    ("guar gum", "412"),
-    ("xanthan gum", "415"),
-    ("mono- and diglycerides", "471"),
-    ("monoglycerides", "471"),
-    ("pgpr", "476"),
-    ("polyglycerol polyricinoleate", "476"),
-    ("sodium bicarbonate", "500"),
-    ("baking soda", "500"),
-    ("ammonium carbonate", "503"),
-    ("potassium chloride", "508"),
-    ("silicon dioxide", "551"),
-    ("monosodium glutamate", "621"),
-    ("disodium guanylate", "627"),
-    ("disodium inosinate", "631"),
-    ("disodium 5'-ribonucleotides", "635"),
-    ("acesulfame", "950"),
-    ("aspartame", "951"),
-    ("sucralose", "955"),
-    ("steviol glycosides", "960"),
-    ("stevia", "960"),
-    ("tartrazine", "102"),
-    ("sunset yellow", "110"),
-    ("ponceau 4r", "124"),
-    ("allura red", "129"),
-    ("caramel colour", "150"),
-    ("caramel color", "150"),
-]
-
-SHORT_ADDITIVE_ALIASES: list[tuple[str, str]] = [
-    (r"\bmsg\b", "621"),
-    (r"\bbha\b", "320"),
-]
+_ADDITIVE_DATA = json.loads(
+    (Path(__file__).resolve().parent.parent / "data" / "additives.json").read_text(encoding="utf-8")
+)
+KNOWN_ADDITIVES: dict[str, dict[str, str]] = _ADDITIVE_DATA["additives"]
+ADDITIVE_NAMES: list[tuple[str, str]] = [(rf"\b(?:{n['pattern']})s?(?!\w)", n["code"]) for n in _ADDITIVE_DATA["names"]]
 
 SENSITIVITY_SYNONYMS: dict[str, tuple[str, ...]] = {
     "palm oil": ("palm oil", "palmolein", "palm kernel", "palm fat"),
@@ -351,20 +48,41 @@ SENSITIVITY_SYNONYMS: dict[str, tuple[str, ...]] = {
     "msg": ("monosodium glutamate", "621"),
 }
 
-INGREDIENT_KEYWORDS: list[tuple[str, str, str, str]] = [
-    ("palm oil", "high", "FSSAI / WHO Saturated Fat", "Refined palm oil is high in palmitic acid; frequent intake raises LDL cholesterol and inflammatory load."),
-    ("palmolein", "high", "FSSAI / WHO Saturated Fat", "Refined palmolein oil: high saturated fat; linked to metabolic inflammation with frequent snacking."),
-    ("maltodextrin", "high", "Clinical Glycemic Index", "Maltodextrin has a high glycemic index (~85–105), causing rapid blood-glucose and insulin spikes."),
-    ("high fructose corn syrup", "high", "WHO Free Sugars Guideline", "HFCS drives hepatic fat accumulation and strong sugar-reward loops."),
-    ("invert sugar", "high", "WHO Free Sugars Guideline", "Invert sugar syrup causes rapid glucose spikes."),
-    ("invert syrup", "high", "WHO Free Sugars Guideline", "Invert syrup is concentrated simple sugar that spikes blood glucose rapidly."),
-    ("refined wheat flour", "moderate", "ICMR-NIN Dietary Guidelines", "Maida (refined flour) lacks fiber and causes fast post-meal glucose spikes."),
-    ("maida", "moderate", "ICMR-NIN Dietary Guidelines", "Maida (refined wheat flour) spikes blood glucose quickly."),
-    ("hydrogenated", "high", "WHO REPLACE Trans Fat", "Hydrogenated vegetable oil may contain trans fats, increasing cardiovascular risk."),
-    ("caffeine", "moderate", "FSSAI / Stimulant Advisory", "Contains caffeine (stimulant); may disrupt sleep, raise anxiety/cortisol, and increase beverage habit loops — avoid late in the day or if sensitive."),
-    ("potato", "moderate", "User Sensitivity & High GI", "Contains potato/potato starch (matched against user sensitivity & glycemic load)."),
+INGREDIENT_KEYWORDS: list[tuple[str, str, str]] = [
+    ("palm oil", "high", "High in saturated fat, which can raise LDL (bad) cholesterol (WHO)."),
+    ("palmolein", "high", "Palm-based oil, high in saturated fat, which can raise LDL (bad) cholesterol (WHO)."),
+    ("maltodextrin", "high", "Refined starch that raises blood sugar about as fast as glucose."),
+    ("high fructose corn syrup", "high", "Counts as free sugar; WHO advises limiting it."),
+    ("invert sugar", "high", "Counts as free sugar; WHO advises limiting it."),
+    ("invert syrup", "high", "Counts as free sugar; WHO advises limiting it."),
+    ("refined wheat flour", "moderate", "Maida: low in fibre and raises blood sugar quickly (ICMR-NIN)."),
+    ("maida", "moderate", "Refined wheat flour: low in fibre and raises blood sugar quickly (ICMR-NIN)."),
+    ("hydrogenated", "high", "Hydrogenated oil may contain trans fat, which raises heart risk (WHO)."),
+    ("caffeine", "moderate", "A stimulant; can disturb sleep. Limit it for children and in pregnancy."),
 ]
 
+SUGAR_GOALS = {
+    "low_sugar": "low sugar",
+    "skin_acne_sensitive": "skin and acne",
+    "hormonal_pcos": "hormonal balance / PCOS",
+    "diabetes_metabolic": "diabetes / metabolic health",
+}
+
+
+@dataclass(frozen=True)
+class Limits:
+    """Per 100 g or 100 ml. Sugar and saturated fat: UK FSA front-of-pack 'high' lines, half for drinks."""
+
+    unit: str
+    sugar_high: float
+    sugar_moderate: float
+    added_sugar_high: float
+    saturated_fat_high: float
+    sodium_high_mg: float
+
+
+SOLID = Limits("100 g", 22.5, 10.0, 10.0, 5.0, 600.0)
+LIQUID = Limits("100 ml", 11.25, 5.0, 5.0, 2.5, 300.0)
 
 CORE_NUTRITION_FIELDS: tuple[str, ...] = (
     "energy_kcal",
@@ -397,9 +115,33 @@ def _find_additive_codes(text: str) -> set[str]:
     return codes
 
 
+def _serving_amount(n: NutritionFacts) -> float | None:
+    if n.serving_size_g:
+        return n.serving_size_g
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:g|gm|gms|ml)\b", (n.serving_size or "").lower())
+    return float(m.group(1)) if m and float(m.group(1)) > 0 else None
+
+
+def nutrition_per_100(n: NutritionFacts) -> NutritionFacts | None:
+    """Scales a per-serving panel to 100 g. None when the serving size is unknown, so nothing can be judged."""
+    if n.basis != "per_serving":
+        return n
+    amount = _serving_amount(n)
+    if amount is None:
+        return None
+    is_liquid = bool(re.search(r"\d\s*ml\b", (n.serving_size or "").lower()))
+    scaled = {
+        f: round(value * 100 / amount, 2)
+        for f in (*CORE_NUTRITION_FIELDS, "added_sugars_g", "fiber_g")
+        if (value := getattr(n, f)) is not None
+    }
+    return n.model_copy(update={**scaled, "basis": "per_100ml" if is_liquid else "per_100g"})
+
+
 def nutrition_completeness(product: ProductData) -> tuple[int, list[str]]:
     """Returns (percent of core nutrition fields present, missing field names)."""
-    missing = [f for f in CORE_NUTRITION_FIELDS if getattr(product.nutrition, f) is None]
+    n = nutrition_per_100(product.nutrition)
+    missing = [f for f in CORE_NUTRITION_FIELDS if n is None or getattr(n, f) is None]
     total = len(CORE_NUTRITION_FIELDS)
     return round((total - len(missing)) / total * 100), missing
 
@@ -413,14 +155,21 @@ def is_product_incomplete(product: ProductData) -> bool:
 
 
 def _parse_pack_date(raw: str | None) -> date | None:
+    """Reads day-first Indian pack dates. "12/2026" and "DEC 26" mean the last day of that month."""
     if not raw:
         return None
-    s = raw.strip()
-    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y", "%d %b %Y", "%d%b%y"):
+    text = re.sub(r"[\s./-]+", " ", raw.strip()).title()
+    for fmt in ("%d %m %Y", "%Y %m %d", "%d %m %y", "%d %b %Y", "%d %B %Y", "%d %b %y", "%d%b%y", "%d%b%Y"):
         try:
-            return datetime.strptime(s, fmt).date()
+            return datetime.strptime(text, fmt).date()
         except ValueError:
             continue
+    for fmt in ("%m %Y", "%b %Y", "%B %Y", "%b %y", "%m %y"):
+        try:
+            first = datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+        return (first + timedelta(days=31)).replace(day=1) - timedelta(days=1)
     return None
 
 
@@ -442,22 +191,21 @@ def decode_origin_and_freshness(product: ProductData, today: date | None = None)
         if len(digits) == 14:
             prefix = digits[1:3]
             year_2d = digits[3:5]
-            region = FSSAI_LICENSE_PREFIXES.get(prefix, f"State code {prefix}")
-            decoded_fssai = f"{region} · Reg. year ~20{year_2d}"
+            region = FSSAI_REGIONS.get(prefix, f"State code {prefix}")
+            decoded_fssai = f"{region} · issued 20{year_2d}"
             origin_parts.append(f"FSSAI {digits} ({decoded_fssai})")
         else:
             origin_parts.append(f"FSSAI: {product.fssai_license}")
 
     if not origin_parts:
-        origin_parts.append("Manufacturing area / FSSAI license not available — scan the back manufacturer panel.")
+        origin_parts.append("The maker and FSSAI licence were not read. Check the back of the pack.")
 
     exp_dt = _parse_pack_date(product.expiry_date)
     if exp_dt is None:
         freshness_status = "unknown"
         days_remaining = None
         freshness_note = (
-            f"Use-by date not printed/extracted"
-            + (f" (MFG: {product.mfg_date})." if product.mfg_date else ". Always check the stamped pack date before eating.")
+            "The use-by date was not read. Check the date stamped on the pack before eating."
         )
     else:
         days_remaining = (exp_dt - today).days
@@ -466,10 +214,10 @@ def decode_origin_and_freshness(product: ProductData, today: date | None = None)
             freshness_note = f"Expired {abs(days_remaining)} day(s) ago (Use By {product.expiry_date}). Do not consume."
         elif days_remaining <= 14:
             freshness_status = "expiring_soon"
-            freshness_note = f"Expiring soon — {days_remaining} day(s) left (Use By {product.expiry_date})."
+            freshness_note = f"Expiring soon: {days_remaining} day(s) left (Use By {product.expiry_date})."
         else:
             freshness_status = "fresh"
-            freshness_note = f"Within shelf life — {days_remaining} day(s) remaining (Use By {product.expiry_date})."
+            freshness_note = f"Within shelf life: {days_remaining} day(s) left (Use By {product.expiry_date})."
 
     return OriginAndFreshness(
         origin_summary=" · ".join(origin_parts),
@@ -482,172 +230,195 @@ def decode_origin_and_freshness(product: ProductData, today: date | None = None)
     )
 
 
-def build_diet_pros_cons(
+def _pros_and_cons(
     product: ProductData,
-    matched_flags: list[AdditiveFlag],
+    n: NutritionFacts,
+    limits: Limits,
+    additives: list[AdditiveFlag],
     warnings: list[str],
+    incomplete: bool,
 ) -> tuple[str, list[str], list[str]]:
-    """Deterministic balanced diet breakdown: how it can help, pros, and cons."""
     pros: list[str] = []
     cons: list[str] = []
-    n = product.nutrition
     text = product.ingredients_text.lower()
 
-    if n.protein_g is not None and n.protein_g >= 10.0:
-        pros.append(f"Good protein source ({n.protein_g} g/100g) supporting satiety and muscle repair.")
-    elif n.protein_g is not None and n.protein_g >= 3.0 and (n.energy_kcal or 0) <= 120:
-        pros.append(f"Balanced protein-to-calorie ratio ({n.protein_g} g protein for {n.energy_kcal} kcal).")
+    if (n.protein_g or 0) >= 10:
+        pros.append(f"Good source of protein ({n.protein_g:g} g per {limits.unit}).")
+    if (n.fiber_g or 0) >= 6:
+        pros.append(f"High in fibre ({n.fiber_g:g} g per {limits.unit}).")
+    if n.added_sugars_g == 0:
+        pros.append("No added sugar listed. Check total sugar and sweeteners too.")
+    if any(mentions(rf"\b{grain}", text) for grain in ("whole wheat", "oats?", "jowar", "bajra", "ragi", "millets?")):
+        pros.append("Contains whole grains.")
+    if not incomplete and not additives and not warnings:
+        pros.append("No flagged additives or ingredients were found in the text we read.")
 
-    if n.fiber_g is not None and n.fiber_g >= 6.0:
-        pros.append(f"High dietary fiber ({n.fiber_g} g/100g) that slows glucose spikes and supports gut health.")
-
-    if n.added_sugars_g is not None and n.added_sugars_g == 0.0:
-        pros.append("Zero added sugar (check total naturally occurring sugars and sweeteners).")
-
-    if "whole wheat" in text or "oats" in text or "jowar" in text or "millet" in text:
-        pros.append("Contains whole grains rather than relying solely on refined maida.")
-
-    if "rice bran oil" in text and "palm" not in text:
-        pros.append("Uses rice bran oil instead of palm oil (better fatty-acid profile than palmolein).")
-
-    incomplete = is_product_incomplete(product)
-    if not incomplete and not matched_flags and not warnings and n.added_sugars_g in (None, 0.0):
-        pros.append("Clean minimal ingredient label with no flagged chemical additives.")
-
-    # Cons
-    if n.added_sugars_g is not None and n.added_sugars_g >= 10.0:
-        cons.append(f"High added sugar ({n.added_sugars_g} g/100g) — drives glucose/insulin spikes and acne/metabolic risk.")
-    if n.saturated_fat_g is not None and n.saturated_fat_g >= 5.0:
-        cons.append(f"High saturated fat ({n.saturated_fat_g} g/100g) — watch daily heart-health limits.")
-    if n.sodium_mg is not None and n.sodium_mg >= 600.0:
-        cons.append(f"High sodium ({n.sodium_mg} mg/100g) — increases water retention and blood-pressure load.")
-
-    high_risk_adds = [f for f in matched_flags if f.risk_level == "high"]
-    if high_risk_adds:
-        names = ", ".join(f.code or f.name for f in high_risk_adds[:4])
-        cons.append(f"Contains high-concern additive(s): {names} — no nutritional value for your diet.")
-
-    mod_adds = [f for f in matched_flags if f.risk_level == "moderate"]
-    if mod_adds:
-        names = ", ".join(f.code or f.name for f in mod_adds[:3])
-        cons.append(f"Contains moderate-concern additive(s): {names} (taste/stability enhancers).")
-
-    if any("sensitivity match" in w.lower() for w in warnings):
-        cons.append("Triggers one or more of your personal diet sensitivities.")
+    if (n.added_sugars_g or 0) >= limits.added_sugar_high:
+        cons.append(f"High in added sugar ({n.added_sugars_g:g} g per {limits.unit}).")
+    elif (n.sugars_g or 0) >= limits.sugar_high:
+        cons.append(f"High in sugar ({n.sugars_g:g} g per {limits.unit}).")
+    if (n.saturated_fat_g or 0) >= limits.saturated_fat_high:
+        cons.append(f"High in saturated fat ({n.saturated_fat_g:g} g per {limits.unit}).")
+    if (n.sodium_mg or 0) >= limits.sodium_high_mg:
+        cons.append(f"High in salt ({n.sodium_mg:g} mg sodium per {limits.unit}).")
+    for level, wording in (("high", "high-concern"), ("moderate", "moderate-concern")):
+        names = [f.name for f in additives if f.risk_level == level]
+        if names:
+            cons.append(f"Contains {wording} additives: {', '.join(names[:4])}.")
 
     if incomplete:
         cons.append("Too little label data was read to judge this product. Scan the ingredients and nutrition panel.")
-
-    if not pros and not incomplete:
-        pros.append("Convenient packaged option for occasional energy when fresh whole food isn't available.")
-    if not cons:
-        cons.append("Minimal red flags on the available label — still watch portion size and missing fields.")
-
-    if incomplete:
         helpful = "Cannot tell yet: the ingredients list or most nutrition values are missing."
-    elif len(high_risk_adds) == 0 and (n.added_sugars_g or 0) < 10 and (n.sodium_mg or 0) < 600:
-        helpful = "Useful as a regular or controlled-portion staple that supports your stated diet profile when paired with whole foods."
-    elif (n.protein_g or 0) >= 6 or (n.fiber_g or 0) >= 5:
-        helpful = "Helpful mainly as an occasional energy/protein bridge, though sugar, fat, or additives mean you should cap portions."
+    elif not cons:
+        cons.append("No major concern was found in the text we read. Portion size still matters.")
+        helpful = "Can be a regular choice in sensible portions, alongside fresh food."
+    elif len(cons) == 1 and not any(f.risk_level == "high" for f in additives):
+        helpful = "Fine now and then; keep an eye on the point listed under cons."
     else:
-        helpful = "Primarily a quick-convenience taste/calorie snack — low daily nutritional value, best kept occasional rather than a diet staple."
-
+        helpful = "Best kept as an occasional treat rather than an everyday food."
     return helpful, pros, cons
 
 
-def evaluate_deterministic_rules(
-    product: ProductData, profile: UserProfile
-) -> tuple[list[AdditiveFlag], list[str], int]:
-    """
-    Returns (matched_additives, rule_warnings, suggested_score_penalty).
-    """
-    text_blob = f"{product.ingredients_text} {' '.join(product.additives_tags)}".lower()
-    matched_flags: list[AdditiveFlag] = []
-    seen_codes: set[str] = set()
+@dataclass(frozen=True)
+class Assessment:
+    verdict: Verdict
+    score: int | None  # None when the label is too incomplete to judge
+    additives: list[AdditiveFlag]
+    warnings: list[str]
+    personal_warnings: list[str]  # kept apart: these reveal the user's health profile
+    allergen_matches: list[AllergenMatch]
+    not_found: list[str]  # sensitivities we did not see; never proof of absence
+    completeness_pct: int
+    missing_fields: list[str]
+    origin: OriginAndFreshness
+    nutrition: NutritionFacts  # per 100 g or 100 ml
+    helpful: str
+    pros: list[str]
+    cons: list[str]
+
+
+def _verdict_for_score(score: int) -> Verdict:
+    if score < 40:
+        return "high_risk"
+    if score < 60:
+        return "avoid_regularly"
+    if score < 80:
+        return "moderate_caution"
+    return "safe"
+
+
+def _find_additives(text: str) -> list[AdditiveFlag]:
+    numbers = _find_additive_codes(text)
+    numbers |= {number for pattern, number in ADDITIVE_NAMES if mentions(pattern, text)}
+    flags = []
+    for number in sorted(numbers, key=int):
+        info = KNOWN_ADDITIVES.get(number)
+        if info:
+            flags.append(AdditiveFlag(
+                name=info["name"],
+                code=info["code"],
+                risk_level=info["risk"],  # type: ignore[arg-type]
+                functional_role=info["role"],
+                why_used_in_food=info["why_used"],
+                effect_summary=info["effect"],
+                source_rule=info["source"],
+            ))
+        elif any(m.group(1) == number for m in _EXPLICIT_CODE_RE.finditer(text)):
+            # Only codes printed as "INS 999": a bare unknown number in brackets is probably not an additive
+            flags.append(AdditiveFlag(
+                name=f"INS {number}",
+                code=f"INS {number}",
+                risk_level="unrated",
+                effect_summary="This additive is printed on the label but is not in our list yet, so it is not scored.",
+            ))
+    return flags
+
+
+def assess_product(product: ProductData, profile: UserProfile, today: date | None = None) -> Assessment:
+    text = f"{product.ingredients_text} {' '.join(product.additives_tags)}".lower()
     warnings: list[str] = []
+    personal: list[str] = []
     penalty = 0
 
-    def _add_flag(num: str) -> None:
-        nonlocal penalty
-        if num in KNOWN_ADDITIVES and num not in seen_codes:
-            info = KNOWN_ADDITIVES[num]
-            seen_codes.add(num)
-            matched_flags.append(
-                AdditiveFlag(
-                    name=info["name"],
-                    code=info["code"],
-                    risk_level=info["risk"],  # type: ignore[arg-type]
-                    functional_role=info.get("role"),
-                    why_used_in_food=info.get("why_used"),
-                    effect_summary=info["effect"],
-                    source_rule=f"RuleEngine v{RULE_ENGINE_VERSION} ({info['source']})",
-                )
-            )
-            penalty += 12 if info["risk"] == "high" else (6 if info["risk"] == "moderate" else 1)
+    additives = _find_additives(text)
+    penalty += sum({"high": 12, "moderate": 6, "low": 1}.get(f.risk_level, 0) for f in additives)
 
-    # 1a. Detect INS/E-numbers AND parenthetical Indian additive numbers like "(508, 635)" or "(415 & 412)"
-    for num in sorted(_find_additive_codes(text_blob)):
-        _add_flag(num)
-
-    # 1b. Detect named additives (e.g. "Citric Acid" -> INS 330, "Steviol Glycosides" -> INS 960)
-    for alias, num in ADDITIVE_NAME_ALIASES:
-        if mentions(re.escape(alias), text_blob):
-            _add_flag(num)
-    for pattern, num in SHORT_ADDITIVE_ALIASES:
-        if mentions(pattern, text_blob):
-            _add_flag(num)
-
-    # 2. Detect high-concern ingredients
-    for kw, level, source, msg in INGREDIENT_KEYWORDS:
-        if mentions(re.escape(kw), text_blob):
-            if kw == "potato" and not any("potato" in s.lower() for s in profile.sensitivities):
-                continue
-            warnings.append(f"[{source}] {kw.title()}: {msg}")
+    for keyword, level, message in INGREDIENT_KEYWORDS:
+        if mentions(re.escape(keyword), text):
+            warnings.append(f"{keyword.capitalize()}: {message}")
             penalty += 10 if level == "high" else 5
 
-    # 3. User custom sensitivities match (with ingredient synonym expansion)
-    allergen_matches, _ = match_allergens(product, profile)
-    for match in allergen_matches:
-        warnings.append(
-            f"[Allergen] Sensitivity Match: '{match.sensitivity}' - label mentions '{match.found_term}' (\"{match.context}\")."
-        )
-        penalty += 15
+    # Nutrition, always compared per 100 g or 100 ml
+    n = nutrition_per_100(product.nutrition)
+    if n is None:
+        warnings.append("Nutrition is printed per serving but the serving size was not read, so it cannot be compared.")
+        n = NutritionFacts()
+    limits = LIQUID if n.basis == "per_100ml" else SOLID
+    if n.sugars_g is not None:
+        if n.sugars_g >= limits.sugar_high:
+            warnings.append(f"High sugar: {n.sugars_g:g} g per {limits.unit}.")
+            penalty += 18
+        elif n.sugars_g >= limits.sugar_moderate:
+            # Milk and whole fruit are not marked down for their own sugar; juice, honey and syrup are free sugars
+            natural = n.added_sugars_g == 0 and not re.search(r"\b(?:juice|honey|syrup|concentrate|jaggery)", text)
+            if not natural:
+                warnings.append(f"Moderate sugar: {n.sugars_g:g} g per {limits.unit}.")
+                penalty += 8
+    if n.added_sugars_g is not None and n.added_sugars_g >= limits.added_sugar_high:
+        warnings.append(f"High added sugar: {n.added_sugars_g:g} g per {limits.unit}.")
+        penalty += 12
+    if n.saturated_fat_g is not None and n.saturated_fat_g >= limits.saturated_fat_high:
+        warnings.append(f"High saturated fat: {n.saturated_fat_g:g} g per {limits.unit}.")
+        penalty += 10
+    if n.sodium_mg is not None and n.sodium_mg >= limits.sodium_high_mg:
+        warnings.append(f"High salt: {n.sodium_mg:g} mg sodium per {limits.unit}.")
+        penalty += 10
 
-    for sens in profile.sensitivities:
-        if allergens_for(sens):
+    # The user's own goals and sensitivities
+    goals = [label for goal, label in SUGAR_GOALS.items() if goal in profile.goals]
+    if goals and (n.sugars_g or 0) >= limits.sugar_moderate:
+        personal.append(f"Sugar matters for your goals: {', '.join(goals)}.")
+        penalty += 5
+    if "gut_preservative_sensitive" in profile.goals:
+        preservatives = [f.name for f in additives if "preservative" in (f.functional_role or "").lower()]
+        if preservatives:
+            personal.append(f"You asked to avoid preservatives: {', '.join(preservatives)}.")
+            penalty += 5
+
+    allergen_matches, _ = match_allergens(product, profile)
+    penalty += 15 * len(allergen_matches)
+    found = {m.sensitivity for m in allergen_matches}
+    for match in allergen_matches:
+        personal.append(f'Allergen: you listed "{match.sensitivity}" and the label mentions "{match.found_term}".')
+
+    not_found: list[str] = []
+    for sensitivity in dict.fromkeys(s.strip() for s in profile.sensitivities if s.strip()):
+        if sensitivity in found:
             continue
-        s_clean = sens.strip().lower()
-        if not s_clean:
-            continue
-        candidates = SENSITIVITY_SYNONYMS.get(s_clean, (s_clean,))
-        matched_term = next((term for term in candidates if mentions(re.escape(term), text_blob)), None)
-        if matched_term is None and s_clean == "msg" and mentions(r"\bmsg\b", text_blob):
-            matched_term = "msg"
-        if matched_term is not None:
-            note = f" (via '{matched_term}')" if matched_term != s_clean else ""
-            warnings.append(f"[Personal Profile] Sensitivity Match: '{sens}' detected in ingredients{note}.")
+        term = sensitivity.lower()
+        candidates = () if allergens_for(sensitivity) else SENSITIVITY_SYNONYMS.get(term, (term,))
+        hit = next((c for c in candidates if mentions(re.escape(c), text)), None)
+        if hit is None and term == "msg" and mentions(r"\bmsg\b", text):
+            hit = "msg"
+        if hit is None:
+            not_found.append(sensitivity)
+        else:
+            personal.append(f'You listed "{sensitivity}" and the ingredients mention "{hit}".')
             penalty += 15
 
-    # 4. WHO / FSSAI nutrition thresholds (per 100g)
-    n = product.nutrition
-    if n.sugars_g is not None:
-        if n.sugars_g >= 22.5:
-            warnings.append(f"[WHO/UK-FSA High Sugar] {n.sugars_g}g sugars/100g (>= 22.5g threshold).")
-            penalty += 18
-        elif n.sugars_g >= 10.0:
-            warnings.append(f"[Moderate-High Sugar] {n.sugars_g}g sugars/100g.")
-            penalty += 8
+    origin = decode_origin_and_freshness(product, today)
+    completeness_pct, missing = nutrition_completeness(product)
+    incomplete = is_product_incomplete(product)
+    helpful, pros, cons = _pros_and_cons(product, n, limits, additives, warnings, incomplete)
 
-    if n.added_sugars_g is not None and n.added_sugars_g >= 10.0:
-        warnings.append(f"[WHO Free Sugars] High Added Sugar: {n.added_sugars_g}g/100g.")
-        penalty += 12
+    score: int | None = None if incomplete else max(10, 95 - penalty)
+    verdict: Verdict = "insufficient_data" if score is None else _verdict_for_score(score)
+    if allergen_matches or origin.freshness_status == "expired":
+        verdict = "high_risk"  # overrides even an incomplete label
+        score = None if score is None else min(score, 20)  # the number must not contradict the warning
 
-    if n.saturated_fat_g is not None and n.saturated_fat_g >= 5.0:
-        warnings.append(f"[WHO Saturated Fat] High Saturated Fat: {n.saturated_fat_g}g/100g (>= 5g threshold).")
-        penalty += 10
-
-    if n.sodium_mg is not None and n.sodium_mg >= 600.0:
-        warnings.append(f"[WHO/FSSAI Sodium] High Sodium: {n.sodium_mg}mg/100g (>= 600mg threshold).")
-        penalty += 10
-
-    return matched_flags, warnings, min(penalty, 85)
+    return Assessment(
+        verdict=verdict, score=score, additives=additives, warnings=warnings, personal_warnings=personal,
+        allergen_matches=allergen_matches, not_found=not_found, completeness_pct=completeness_pct,
+        missing_fields=missing, origin=origin, nutrition=n, helpful=helpful, pros=pros, cons=cons,
+    )

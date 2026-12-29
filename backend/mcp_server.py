@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.schemas import NutritionFacts, ProductData, UserProfile
 from app.services.open_food_facts import fetch_product_by_barcode
-from app.services.rule_engine import evaluate_deterministic_rules
+from app.services.rule_engine import assess_product
 
 
 async def _lookup_barcode_impl(barcode: str) -> dict:
@@ -31,27 +31,23 @@ async def _lookup_barcode_impl(barcode: str) -> dict:
 def _check_food_rules_impl(
     product_name: str,
     ingredients_text: str,
-    sugars_g: float | None = None,
-    saturated_fat_g: float | None = None,
-    sodium_mg: float | None = None,
+    nutrition_per_100g: dict[str, float] | None = None,
     sensitivities: list[str] | None = None,
 ) -> dict:
     product = ProductData(
         source="sarvam_vision",
         product_name=product_name,
         ingredients_text=ingredients_text,
-        nutrition=NutritionFacts(
-            sugars_g=sugars_g,
-            saturated_fat_g=saturated_fat_g,
-            sodium_mg=sodium_mg,
-        ),
+        nutrition=NutritionFacts(**(nutrition_per_100g or {})),
     )
     profile = UserProfile(sensitivities=sensitivities or [])
-    flags, warnings, penalty = evaluate_deterministic_rules(product, profile)
+    result = assess_product(product, profile)
     return {
-        "baseline_health_score": max(10, 95 - penalty),
-        "matched_additives": [f.model_dump() for f in flags],
-        "rule_warnings": warnings,
+        "verdict": result.verdict,
+        "health_score": result.score,  # null when too little label data was given
+        "missing_nutrition_fields": result.missing_fields,
+        "matched_additives": [f.model_dump() for f in result.additives],
+        "rule_warnings": [*result.personal_warnings, *result.warnings],
     }
 
 
@@ -70,16 +66,16 @@ def main() -> None:
         def check_food_rules(
             product_name: str,
             ingredients_text: str,
-            sugars_g: float | None = None,
-            saturated_fat_g: float | None = None,
-            sodium_mg: float | None = None,
+            nutrition_per_100g: dict[str, float] | None = None,
             sensitivities: list[str] | None = None,
         ) -> str:
-            """Run deterministic FSSAI/WHO/INS additive & nutrition rules on a food label."""
+            """Score a food label with the additive and nutrition rules.
+
+            nutrition_per_100g keys: energy_kcal, carbohydrates_g, sugars_g, added_sugars_g, protein_g, fat_g,
+            saturated_fat_g, sodium_mg, fiber_g. At least 4 of the main 7 are needed for a score.
+            """
             return json.dumps(
-                _check_food_rules_impl(
-                    product_name, ingredients_text, sugars_g, saturated_fat_g, sodium_mg, sensitivities
-                ),
+                _check_food_rules_impl(product_name, ingredients_text, nutrition_per_100g, sensitivities),
                 indent=2,
             )
 

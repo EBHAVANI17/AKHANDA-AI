@@ -12,13 +12,13 @@ import asyncio
 import json
 import logging
 import re
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Literal, NamedTuple, Optional
-
-from sarvamai import SarvamAI
+from typing import Literal, NamedTuple
 
 from app.config import settings
 from app.schemas import LanguageCode
+from app.services import cache, sarvam_client
 from app.services.speech_scripts import manipuri_for_speech, santali_for_speech
 
 logger = logging.getLogger(__name__)
@@ -31,8 +31,8 @@ class Language(NamedTuple):
     english_name: str
     # Malayalam and Odia have no Bulbul v4 voice of their own, so they borrow a neighbouring one
     speaker: str
-    voice_code: Optional[LanguageCode] = None  # set when Bulbul must read this as another language
-    for_speech: Optional[Callable[[str], str]] = None  # respelling for scripts Bulbul rejects
+    voice_code: LanguageCode | None = None  # set when Bulbul must read this as another language
+    for_speech: Callable[[str], str] | None = None  # respelling for scripts Bulbul rejects
 
 
 LANGUAGES: dict[LanguageCode, Language] = {
@@ -91,11 +91,6 @@ def uses_closest_voice(language: LanguageCode) -> bool:
     return LANGUAGES[language].voice_code is not None
 
 
-def llm_language(language: LanguageCode) -> LanguageCode:
-    """Language the chat model should write in; the 12 smaller ones are more reliable via translation."""
-    return "en-IN" if uses_closest_voice(language) else language
-
-
 def detect_language(text: str, preferred: LanguageCode) -> LanguageCode:
     for pattern, candidates in _SCRIPTS:
         if re.search(pattern, text):
@@ -103,16 +98,15 @@ def detect_language(text: str, preferred: LanguageCode) -> LanguageCode:
     return "en-IN"
 
 
-async def translate(text: str, source: LanguageCode, target: LanguageCode) -> Optional[str]:
+async def translate(text: str, source: LanguageCode, target: LanguageCode) -> str | None:
     """Returns None on failure so that callers choose a safe fallback."""
     if source == target or not text.strip():
         return text
-    if not settings.sarvam_api_key or settings.sarvam_api_key == "your_sarvam_api_key_here":
+    if not settings.has_sarvam():
         return None
-    client = SarvamAI(api_subscription_key=settings.sarvam_api_key)
     try:
-        response = await asyncio.to_thread(
-            client.text.translate,
+        response = await sarvam_client.call(
+            sarvam_client.get_client().text.translate,
             input=text[:MAX_TRANSLATE_CHARS],
             source_language_code=source,
             target_language_code=target,
@@ -121,7 +115,51 @@ async def translate(text: str, source: LanguageCode, target: LanguageCode) -> Op
     except Exception as exc:
         logger.warning("Translation %s -> %s failed: %s", source, target, type(exc).__name__)
         return None
-    return response.translated_text.strip() or None
+    translated = response.translated_text.replace("**", "").strip()
+    if len(translated) > 4 * len(text) + 60:  # the model sometimes repeats one phrase until it runs out of room
+        logger.warning("Translation %s -> %s failed: runaway output", source, target)
+        return None
+    return translated or None
+
+
+def _batches(texts: list[str]) -> list[list[str]]:
+    """Groups texts into newline-joined requests that stay well under the size limit."""
+    batches: list[list[str]] = []
+    size = 0
+    for text in texts:
+        if not batches or size + len(text) > MAX_TRANSLATE_CHARS * 0.6:
+            batches.append([])
+            size = 0
+        batches[-1].append(text)
+        size += len(text) + 1
+    return batches
+
+
+async def translate_many(texts: list[str], target: LanguageCode) -> list[str | None]:
+    """Translates English texts, one result per input; None where translation failed."""
+    if target == "en-IN":
+        return list(texts)
+    flat = {t: re.sub(r"\s+", " ", t).strip() for t in texts}
+    keys = {t: cache.cache_key(TRANSLATE_MODEL, target, f) for t, f in flat.items()}
+    done: dict[str, str] = await cache.get_many("translation", list(keys.values()), max_age_days=90)
+    todo = list(dict.fromkeys(f for t, f in flat.items() if f and keys[t] not in done))
+    limit = asyncio.Semaphore(3)  # Sarvam answers 429 to more parallel requests than this
+    fresh: dict[str, str] = {}
+
+    async def run(batch: list[str]) -> None:
+        async with limit:
+            joined = await translate("\n".join(batch), "en-IN", target)
+        lines = [line.strip() for line in (joined or "").split("\n") if line.strip()]
+        if len(lines) == len(batch):
+            fresh.update({cache.cache_key(TRANSLATE_MODEL, target, b): line for b, line in zip(batch, lines, strict=True)})
+        elif joined and len(batch) > 1:
+            # Lines were merged or split, so we cannot tell which is which: ask one at a time
+            await asyncio.gather(*(run([b]) for b in batch))
+
+    await asyncio.gather(*(run(b) for b in _batches(todo)))
+    await cache.put_many("translation", fresh)
+    done |= fresh
+    return [done.get(keys[t]) if flat[t] else t for t in texts]
 
 
 async def sensitivity_to_english(term: str, preferred: LanguageCode) -> str:

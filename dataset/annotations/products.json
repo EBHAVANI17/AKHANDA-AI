@@ -19,7 +19,7 @@
         "Flavour Enhancers (508, 635)"
       ],
       "allergens": ["Soy", "May contain Milk, Wheat, Barley"],
-      "expected_additives": ["INS 508", "INS 635", "INS 330"],
+      "expected_additives": ["INS 508", "INS 635", "INS 330", "INS 296", "INS 334"],
       "nutrition_per_100g": {
         "energy_kcal": 526,
         "protein_g": 5.6,

@@ -15,7 +15,7 @@ import argparse
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -140,7 +140,7 @@ def build_manifest(
 
     manifest = {
         "schema_version": "1.0",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "source_jsonl": str(jsonl_path.relative_to(ROOT_DIR)).replace("\\", "/"),
         "source_jsonl_sha256": _sha256_file(jsonl_path),
         "summary": {

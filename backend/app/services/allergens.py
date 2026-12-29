@@ -106,6 +106,12 @@ def match_allergens(product: ProductData, profile: UserProfile) -> tuple[list[Al
         if hit is None:
             not_found.append(sensitivity)
         else:
-            context = text[max(0, hit.start() - 30) : hit.end() + 30].strip()
+            before = text[max(0, hit.start() - 30) : hit.start()]
+            after = text[hit.end() : hit.end() + 30]
+            if hit.start() > 30:  # drop words that were cut in half
+                before = before.partition(" ")[2]
+            if hit.end() + 30 < len(text):
+                after = after.rpartition(" ")[0]
+            context = f"{before}{hit.group(0)}{after}".strip()
             matches.append(AllergenMatch(sensitivity, hit.group(0), context))
     return matches, not_found
