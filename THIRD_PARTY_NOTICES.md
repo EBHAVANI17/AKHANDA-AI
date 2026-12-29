@@ -87,3 +87,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+The four people in `frontend/public/people` are photos from [Pexels](https://www.pexels.com/license/), free to use and changed by us (cut out, with a white edge): [30672394](https://www.pexels.com/photo/30672394/), [26423890](https://www.pexels.com/photo/26423890/), [5497655](https://www.pexels.com/photo/5497655/) and [7129708](https://www.pexels.com/photo/7129708/). The people shown have no link to Akhanda AI and do not endorse it.

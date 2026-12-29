@@ -24,7 +24,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <header className={`sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-lg ${landing ? "border-white/10 bg-night text-white" : `border-line bg-white/85 ${menu ? "lg:ps-60" : ""}`}`}>
+      <header className={`sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-lg ${landing ? "border-line bg-white/90" : `border-line bg-white/85 ${menu ? "lg:ps-60" : ""}`}`}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
           <Link href="/" aria-label="Akhanda" className={`me-auto flex min-h-11 items-center gap-2.5 text-lg font-semibold tracking-tight ${menu ? "lg:invisible" : ""}`}>
             <span className="grid h-11 place-items-center rounded-xl bg-white px-1.5 sm:px-3">
@@ -32,22 +32,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Logo className="hidden h-8 w-auto sm:block" />
             </span>
           </Link>
-          <LanguagePicker dark={landing} />
+          <LanguagePicker />
           {user && (
             <Link href="/home" aria-label={t("welcome")} className="grid h-11 w-11 shrink-0 place-items-center navy rounded-full text-base font-semibold uppercase text-white">
               {[...(user.name || user.email || "A")][0]}
             </Link>
           )}
           {user === null && !login && (
-            <Link href="/login" aria-label={t("sign_in")} className={`${landing ? "btn-light" : "btn-main"} min-h-11 shrink-0 px-3 py-1 sm:px-5`}>
+            <Link href="/login" aria-label={t("sign_in")} className={`btn-main min-h-11 shrink-0 px-3 py-1 sm:px-5`}>
               <LogIn className="h-5 w-5 sm:hidden" aria-hidden />
               <span className="hidden sm:inline">{t("sign_in")}</span>
             </Link>
           )}
         </div>
-        {/* A light runs along the header, and on the landing page a line shows how far down you are */}
-        <span aria-hidden className={`trace absolute inset-x-0 -bottom-px h-px ${landing ? "text-ice" : "text-brand"}`} />
-        {landing && <span aria-hidden className="read-line absolute inset-x-0 -bottom-px h-0.5" />}
+        {/* Shows how far down the landing page you are */}
+        {landing && <span aria-hidden className="read-line absolute inset-x-0 -bottom-px h-1" />}
       </header>
 
       <div className={landing ? "overflow-x-clip" : menu ? "lg:ps-60" : ""}>
