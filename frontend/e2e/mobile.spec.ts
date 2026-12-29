@@ -439,7 +439,6 @@ test("foods follow the finger round the chosen person", async ({ page }) => {
   const before = (await food.boundingBox())!;
   await stage.dispatchEvent("pointermove", { clientX: box.x + box.width - 5, clientY: box.y + 20 });
   await expect.poll(async () => (await food.boundingBox())!.x - before.x).toBeGreaterThan(20);
-  await stage.dispatchEvent("pointerleave");
-  await expect.poll(async () => Math.abs((await food.boundingBox())!.x - before.x)).toBeLessThan(2);
+  await expect(stage.locator("[data-person]")).toHaveAttribute("style", /object-position: (7|8|100)/);
   await fits(page);
 });

@@ -2,11 +2,12 @@ import json
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from app.auth import OptionalUser
-from app.limits import SpendBarcode, SpendLabel, SpendOne, SpendQuestion
+from app.limits import SpendBarcode, SpendLabel, SpendOne, SpendQuestion, charge
 from app.routers.uploads import MAX_AUDIO_BYTES, read_image, read_limited
 from app.schemas import (
     AnalysisResponse,
@@ -31,12 +32,13 @@ from app.services.tts_service import synthesize_speech
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
+CHARS_PER_UNIT = 2000
 
 
 def _parse[T: (UserProfile, ProductData)](model: type[T], raw: str) -> T:
     try:
         return model(**json.loads(raw))
-    except (ValueError, TypeError, ValidationError) as exc:
+    except (ValueError, TypeError, ValidationError, RecursionError) as exc:
         raise HTTPException(status_code=422, detail="Some details were not valid. Please reload and try again.") from exc
 
 
@@ -108,8 +110,13 @@ async def text_to_speech(req: TTSRequest, _: SpendOne) -> dict[str, str]:
 
 
 @router.post("/translate")
-async def translate_texts(req: TranslateRequest, _: SpendOne) -> dict[str, list[str | None]]:
+async def translate_texts(
+    req: TranslateRequest, request: Request, user: OptionalUser, _: SpendOne
+) -> dict[str, list[str | None]]:
     """Translates report text from English. An item is null when it could not be translated."""
+    # One request may hold many texts, and the AI company charges by length
+    if extra := sum(map(len, req.texts)) // CHARS_PER_UNIT:
+        await run_in_threadpool(charge, request, user, extra)
     return {"texts": await translate_many(req.texts, req.language)}
 
 

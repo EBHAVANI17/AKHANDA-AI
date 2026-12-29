@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AlertTriangle, History, Pencil, ScanLine, ShieldCheck, UserRound } from "@/components/icons";
-import { PackArt } from "@/components/art";
+import { Person, personaOf } from "@/components/FoodArc";
 import { ScoreBars, VerdictRing } from "@/components/charts";
 import { AGES, CONDITIONS } from "@/components/HealthFields";
 import { foodLabel } from "@/components/ReportView";
@@ -99,7 +99,7 @@ export default function UserHomePage() {
             {t("home_start")}
           </Link>
         </div>
-        <PackArt className="hidden shrink-0 min-[360px]:block max-sm:h-40 sm:h-52" />
+        <Person persona={personaOf(profile)} className="-mb-6 -mt-4 hidden h-40 w-40 shrink-0 self-end min-[400px]:block sm:-mb-9 sm:h-64 sm:w-64" />
       </section>
       {error && <Notice tone="bad">{t(error)}</Notice>}
       {!scans && !error && <Busy label={t("recent_scans")} />}

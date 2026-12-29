@@ -5,20 +5,23 @@ import {
   Anek_Gujarati,
   Anek_Gurmukhi,
   Anek_Kannada,
-  Anek_Latin,
   Anek_Malayalam,
   Anek_Odia,
   Anek_Tamil,
   Anek_Telugu,
+  Bricolage_Grotesque,
   Noto_Sans_Meetei_Mayek,
   Noto_Sans_Ol_Chiki,
+  Plus_Jakarta_Sans,
 } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import { AppProvider } from "@/lib/app-state";
 import "./globals.css";
 
-// Anek is one family drawn in India for ten scripts. A browser downloads a script only when the page shows it.
-const latin = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--f-latin", display: "swap" });
+// Bricolage Grotesque for titles and buttons, Plus Jakarta Sans for reading.
+// Anek is one family drawn in India for the Indian scripts. A browser downloads a script only when the page shows it.
+const latin = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--f-latin", display: "swap" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--f-display", display: "swap" });
 const devanagari = Anek_Devanagari({ preload: false, variable: "--f-deva", display: "swap" });
 const bengali = Anek_Bangla({ preload: false, variable: "--f-beng", display: "swap" });
 const gujarati = Anek_Gujarati({ preload: false, variable: "--f-gujr", display: "swap" });
@@ -30,7 +33,7 @@ const tamil = Anek_Tamil({ preload: false, variable: "--f-taml", display: "swap"
 const telugu = Anek_Telugu({ preload: false, variable: "--f-telu", display: "swap" });
 const olChiki = Noto_Sans_Ol_Chiki({ preload: false, variable: "--f-olck", display: "swap" });
 const meetei = Noto_Sans_Meetei_Mayek({ preload: false, variable: "--f-mtei", display: "swap" });
-const FONTS = [latin, devanagari, bengali, gujarati, gurmukhi, kannada, malayalam, odia, tamil, telugu, olChiki, meetei].map((f) => f.variable).join(" ");
+const FONTS = [latin, display, devanagari, bengali, gujarati, gurmukhi, kannada, malayalam, odia, tamil, telugu, olChiki, meetei].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   title: "Akhanda Food Scanner",

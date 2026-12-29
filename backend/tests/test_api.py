@@ -384,6 +384,24 @@ class TestApi(ApiTestCase):
             with patch.object(settings, "groq_api_key", "test"):
                 self.assertEqual(asyncio.run(stt_service.transcribe_audio(b"abc", "q.webm")), "रोज़ खा सकते हैं?")
 
+    def test_hostile_requests_get_a_clear_refusal(self) -> None:
+        json_type = {"content-type": "application/json"}
+        product = '{"product":{"source":"sarvam_vision",%s}}'
+        for content in (product % '"nutrition":{"energy_kcal":NaN}', product % '"product_name":"\\ud800"'):
+            resp = self.client.post("/api/analyze/manual", content=content, headers=json_type)
+            self.assertEqual(resp.status_code, 422, content)
+        resp = self.client.post("/api/voice-qa", data={"product_json": "[" * 190_000})
+        self.assertEqual(resp.status_code, 422)
+        parts = (b"x" * 1024 * 1024 for _ in range(30))  # sent in pieces, so without a content-length
+        self.assertEqual(self.client.post("/api/translate", content=parts, headers=json_type).status_code, 400)
+
+    def test_a_long_translation_costs_more(self) -> None:
+        with patch("app.limits._add", return_value=1) as add, patch("app.routers.scanner.translate_many", new=AsyncMock(return_value=[])):
+            for texts, units in ((["Sugar"], 1), (["a" * 1800] * 60, 55)):
+                add.reset_mock()
+                self.client.post("/api/translate", json={"texts": texts, "language": "hi-IN"})
+                self.assertEqual(sum(c.args[2] for c in add.call_args_list if c.args[0] == "global"), units)
+
     def test_voice_question(self) -> None:
         product = json.dumps({"source": "sarvam_vision", "product_name": "Chips", "ingredients_text": "Potato"})
         ask = AsyncMock(return_value=("Limit it.", "x"))

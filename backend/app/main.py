@@ -5,10 +5,12 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import db, metrics, repo
 from app.config import settings
@@ -84,6 +86,8 @@ async def request_context(request: Request, call_next):
         response = JSONResponse(
             {"detail": "Saved data is unavailable right now. Please try again.", "request_id": request_id}, status_code=503
         )
+    except UnicodeEncodeError:  # half of an emoji: it can be read as JSON but not written back
+        response = JSONResponse({"detail": "Some details were not valid."}, status_code=422)
     except Exception:
         # Details stay in the server log; the visitor gets an ID to quote
         logger.exception("request=%s unhandled error", request_id)
@@ -103,6 +107,33 @@ async def request_context(request: Request, call_next):
     return response
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Without the values that were sent: some, such as NaN, cannot be written as JSON
+    return JSONResponse({"detail": [{k: e[k] for k in ("type", "loc", "msg")} for e in exc.errors()]}, status_code=422)
+
+
+class BodyLimit:
+    """Counts the bytes that arrive: a sender may leave out the content-length that request_context checks."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        size = 0
+
+        async def counted() -> Message:
+            nonlocal size
+            message = await receive()
+            size += len(message.get("body", b""))
+            if size > MAX_BODY_BYTES:
+                raise HTTPException(status_code=413, detail="The upload is too large.")
+            return message
+
+        await self.app(scope, counted if scope["type"] == "http" else receive, send)
+
+
+app.add_middleware(BodyLimit)
 # Added last so it wraps everything: error responses also need CORS headers to be readable by the page
 app.add_middleware(
     CORSMiddleware,
