@@ -14,7 +14,9 @@ export function BarcodeCamera({ onDetected, onClose }: Props) {
   const { t } = useApp();
   const [blocked, setBlocked] = useState(false);
   const detected = useRef(onDetected);
-  detected.current = onDetected;
+  useEffect(() => {
+    detected.current = onDetected;
+  });
 
   useEffect(() => {
     let finished = false;

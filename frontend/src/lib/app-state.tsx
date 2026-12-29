@@ -67,6 +67,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // The saved profile exists only in the browser, so it can be read only after the page has loaded
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setProfile(loadProfile());
     setReady(true);
     void refreshUser();
@@ -124,30 +126,24 @@ export function errorKey(error: unknown, photo = false): TextKey {
 
 /** Translates English report text into the user's language; shows English until it arrives. */
 export function useTranslated(texts: string[], language: LanguageCode) {
-  const [done, setDone] = useState<{ language: LanguageCode; map: Map<string, string> }>();
-  const [status, setStatus] = useState<"idle" | "working" | "failed">("idle");
+  const [done, setDone] = useState<{ language: LanguageCode; key: string; map: Map<string, string>; complete: boolean }>();
   const key = JSON.stringify(texts);
+  const needed = language !== "en-IN" && key !== "[]";
 
   useEffect(() => {
-    if (language === "en-IN" || key === "[]") {
-      setStatus("idle");
-      return;
-    }
+    if (!needed) return;
     let active = true;
-    setStatus("working");
     const wanted = JSON.parse(key) as string[];
     translateTexts(wanted, language)
-      .then((map) => {
-        if (!active) return;
-        setDone({ language, map });
-        setStatus(wanted.every((text) => !text.trim() || map.has(text)) ? "idle" : "failed");
-      })
-      .catch(() => active && setStatus("failed"));
+      .then((map) => active && setDone({ language, key, map, complete: wanted.every((text) => !text.trim() || map.has(text)) }))
+      .catch(() => active && setDone({ language, key, map: new Map(), complete: false }));
     return () => {
       active = false;
     };
-  }, [key, language]);
+  }, [key, language, needed]);
 
-  const map = done?.language === language ? done.map : undefined;
+  const current = done?.language === language && done.key === key ? done : undefined;
+  const status = !needed ? "idle" : !current ? "working" : current.complete ? "idle" : "failed";
+  const map = needed && done?.language === language ? done.map : undefined;
   return { tr: (text: string) => map?.get(text) ?? text, status };
 }

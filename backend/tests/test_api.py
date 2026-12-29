@@ -29,6 +29,8 @@ from app.services.sarvam_vision import (
     _clean_nutrition,
     _prepare_image,
     _printed_additives,
+    _printed_ingredients,
+    _serving_grams,
     parse_label_image,
 )
 from tests.common import FULL_NUTRITION, LLM, ApiTestCase
@@ -165,6 +167,12 @@ class TestApi(ApiTestCase):
             ("/api/translate", {"texts": ["x"] * 61, "language": "hi-IN"}),
         ):
             self.assertEqual(self.client.post(path, json=body).status_code, 422, (path, str(body)[:80]))
+
+    def test_other_file_types_cannot_pose_as_photos(self) -> None:
+        tiff = io.BytesIO()
+        Image.new("RGB", (4, 4)).save(tiff, format="TIFF")
+        resp = self.client.post("/api/analyze/label", files={"file": ("a.jpg", tiff.getvalue(), "image/jpeg")})
+        self.assertEqual(resp.status_code, 400)
 
     def test_client_cannot_choose_the_llm(self) -> None:
         llm = reply()
@@ -305,6 +313,31 @@ class TestApi(ApiTestCase):
         )
         self.assertEqual(_clean_nutrition({"sodium_mg": 1200}, text).sodium_mg, 1200)
 
+    def test_serving_size_is_the_food_not_the_added_water(self) -> None:
+        soup = "11g\nSingle serve pack. Per Serve: (Soup Powder + 150 ml water)"
+        self.assertEqual(_serving_grams(150, soup), 11)
+        self.assertEqual(_serving_grams(None, soup), 11)
+        self.assertIsNone(_serving_grams(250, "Per 50 g with 250 ml milk"))
+        self.assertEqual(_serving_grams(20, "Per serve (20 g)"), 20)
+
+    def test_ingredients_the_llm_left_out_are_taken_from_the_print(self) -> None:
+        text = "Energy 44 kcal\n\nINGREDIENTS: WATER, SUGAR,\nCOLOUR (150d)\n\nMFG BY X"
+        self.assertEqual(_printed_ingredients(text), "WATER, SUGAR, COLOUR (150d)")
+        self.assertEqual(_printed_ingredients("no list here"), "")
+
+    def test_empty_llm_reading_is_retried_and_dropped_codes_recovered(self) -> None:
+        empty = json.dumps({"ingredients_text": None, "nutrition": {"energy_kcal": None}})
+        full = json.dumps({"ingredients_text": "Water, Sugar", "nutrition": {"energy_kcal": 44}})
+        llm = AsyncMock(side_effect=[(empty, "x"), (full, "x")])
+        blocks = [NS(text="Energy 44 kcal\n\nIngredients: Water, Sugar, Colour (150d)", layout_tag="paragraph", bbox_norm=None)]
+        with (
+            patch("app.services.sarvam_vision._read_blocks", new=AsyncMock(return_value=blocks)),
+            patch("app.services.sarvam_vision.call_chat_completion", new=llm),
+        ):
+            product = asyncio.run(parse_label_image(b""))
+        self.assertEqual((llm.await_count, product.nutrition.energy_kcal), (2, 44))
+        self.assertIn("150", str(product.additives_tags))
+
     def test_photo_location_is_removed(self) -> None:
         exif = Image.Exif()
         exif[0x010F] = "PhoneMaker"
@@ -317,6 +350,7 @@ class TestApi(ApiTestCase):
     def test_label_scan_uses_ocr_boxes_and_survives_llm_failure(self) -> None:
         blocks = [
             NS(text="Ingredients: Sugar, Colour (102)", layout_tag="paragraph", bbox_norm=[0.1, 0.2, 0.6, 0.4]),
+            NS(text="The image shows peanuts and INS 211.", layout_tag="image", bbox_norm=[0, 0, 1, 1]),
             NS(text="<table><tr><td>Energy</td><td>Protein</td></tr></table>", layout_tag="table", bbox_norm=[0, 0, 5, 5]),
         ]
         client = MagicMock()

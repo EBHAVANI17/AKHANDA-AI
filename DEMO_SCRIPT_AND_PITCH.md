@@ -43,7 +43,7 @@
 3. **Hero Evidence (`AKH006`):** Side-by-side `95 / safe` (OFF-only) vs. **high risk** (Akhanda + Sarvam Vision, 6 of 6 additives found live).
 4. **How It Works:** Mermaid pipeline (`Barcode / Photo → Incomplete-OFF Fallback → Sarvam Vision → Deterministic FSSAI/WHO Rule Engine → sarvam-105b explanation → Translation → Bulbul v4 voice`).
 5. **Product Experience:** Allergy warnings, origin and expiry, good and bad points, plain-language additives, label correction, voice questions, 23 languages.
-6. **Measured results:** 6 real packs, live: 6 of 6 verdicts right, additive precision and recall 0.743. Say openly that the sample is small and that no nutrition professional has reviewed the rules yet.
+6. **Measured results:** 6 real packs, live: 6 of 6 verdicts right by barcode; from photos alone 5 of 5 right with 1 "not enough information", 93% of additives and all 19 allergens found. Say openly that the sample is small and that no nutrition professional has reviewed the rules yet.
 7. **Roadmap & Impact:** 200+ verified Indian packs, review by nutrition professionals and native speakers, food-intelligence APIs.
 
 ---
@@ -64,6 +64,6 @@
 - **"Why not just use an LLM directly without a rule engine?"**  
   LLMs can hallucinate thresholds or miss parenthetical Indian codes like `(508, 635)` or `(415 & 412)`. Our rules compute the score, allergens and shelf life first. `sarvam-105b` only explains them and cannot change them; if it is down, the report still works.
 - **"How accurate is it right now?"**  
-  Be transparent: on **6 real Indian packs**, all 6 live verdicts were right, with additive recall of **0.743**. Six packs is too few to claim general accuracy. No nutrition professional has reviewed the rules yet, and translations are machine-made.
+  Be transparent: on **6 real Indian packs**, all 6 live verdicts were right, and from photos the app found 93% of the additives and all 19 allergens. Six packs is too few to claim general accuracy. No nutrition professional has reviewed the rules yet, and translations are machine-made.
 - **"How do you use Sarvam AI deeply?"**  
   Five Sarvam APIs in one product loop: **`doc_ai.parse`** (async polling + layout blocks for Indian labels), **`sarvam-105b`** (`reasoning_effort="low"`, `response_format={"type": "json_object"}` for reliable structured clinical-style reports), **`bulbul:v4-flash`** (voice), **`saaras:v4`** (spoken questions) and **Sarvam Translate** (22 Indian languages).

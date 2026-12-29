@@ -6,6 +6,8 @@ Usage:
     cd backend
     # Offline deterministic baseline (zero API calls, uses dataset/annotations/products.json)
     python eval/evaluate.py --dataset eval/real_packs_eval.json --offline --output eval_results.json
+    # Photos only: how well labels are read, without help from Open Food Facts
+    python eval/evaluate.py --dataset eval/real_packs_eval.json --photos --output eval_results.json
     # Live end-to-end (Open Food Facts + Sarvam Vision + LLM router)
     python eval/evaluate.py --dataset eval/real_packs_eval.json --output eval_results.json
 """
@@ -24,12 +26,14 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.schemas import NutritionFacts, ProductData, UserProfile
+from app.services.allergens import ALLERGENS, match_allergens
 from app.services.open_food_facts import fetch_product_by_barcode, merge_with_label
 from app.services.risk_analyzer import analyze_product_risk
 from app.services.rule_engine import (
     RULE_ENGINE_VERSION,
     assess_product,
     is_product_incomplete,
+    nutrition_per_100,
 )
 from app.services.sarvam_vision import parse_label_image
 
@@ -93,18 +97,38 @@ def _load_product_from_annotation(ann: dict[str, Any]) -> ProductData:
     )
 
 
+# Broad groups only: "cashew" and "wheat" are already part of "tree nut" and "gluten"
+ALLERGEN_GROUPS = [name for name in ALLERGENS if name not in ("cashew", "almond", "wheat")]
+
+
+def _allergens(product: ProductData) -> set[str]:
+    matches, _ = match_allergens(product, UserProfile(sensitivities=ALLERGEN_GROUPS))
+    return {m.sensitivity for m in matches}
+
+
+def _nutrition_hits(truth: NutritionFacts, read: NutritionFacts) -> tuple[int, int, list[str]]:
+    """(values read correctly within 2%, values printed on the pack, wrong or missing ones), per 100 g or 100 ml."""
+    a, b = nutrition_per_100(truth), nutrition_per_100(read)
+    printed = {f: v for f, v in (a or truth).model_dump().items() if isinstance(v, float) and f != "serving_size_g"}
+    wrong = []
+    for field, value in printed.items():
+        got = getattr(b, field) if b else None
+        if got is None or abs(got - value) > max(0.02 * value, 0.06):
+            wrong.append(f"{field}: {got} instead of {value}")
+    return len(printed) - len(wrong), len(printed), wrong
+
+
 async def evaluate(
     dataset_path: Path,
     *,
     offline: bool = False,
+    photos_only: bool = False,
     annotations_path: Path = DEFAULT_ANNOTATIONS,
     output_path: Path | None = None,
 ) -> dict[str, Any]:
     items = json.loads(dataset_path.read_text(encoding="utf-8"))
     ann_by_id: dict[str, dict[str, Any]] = {}
-    if offline:
-        if not annotations_path.exists():
-            raise FileNotFoundError(f"Annotations file not found: {annotations_path}")
+    if annotations_path.exists():
         for entry in json.loads(annotations_path.read_text(encoding="utf-8")):
             if entry.get("product_id"):
                 ann_by_id[entry["product_id"]] = entry
@@ -114,6 +138,8 @@ async def evaluate(
     additive_precisions: list[float] = []
     per_item: list[dict[str, Any]] = []
     abstained: list[str] = []
+    allergens_found = allergens_expected = allergens_extra = 0
+    values_right = values_printed = 0
 
     for item in items:
         profile = UserProfile(**item.get("profile", {}))
@@ -133,7 +159,7 @@ async def evaluate(
             predicted_code_sets = [_expand_flag_codes(f.code) for f in result.additives]
             detail_warnings = len(result.warnings) + len(result.personal_warnings)
         else:
-            product = await fetch_product_by_barcode(barcode) if barcode else None
+            product = await fetch_product_by_barcode(barcode) if barcode and not photos_only else None
             if (product is None or is_product_incomplete(product)) and image_path.is_file():
                 label = await parse_label_image(image_path.read_bytes(), barcode=barcode)
                 product = merge_with_label(product, label) if product else label
@@ -150,10 +176,26 @@ async def evaluate(
                     predicted_code_sets.append(_expand_flag_codes(flag.code))
             detail_warnings = len(report.deterministic_rule_flags)
 
+        extra: dict[str, Any] = {}
+        if truth_ann := ann_by_id.get(item["id"]):
+            truth = _load_product_from_annotation(truth_ann)
+            expected_allergens, found_allergens = _allergens(truth), _allergens(product)
+            allergens_expected += len(expected_allergens)
+            allergens_found += len(expected_allergens & found_allergens)
+            allergens_extra += len(found_allergens - expected_allergens)
+            right, printed, wrong = _nutrition_hits(truth.nutrition, product.nutrition)
+            values_right += right
+            values_printed += printed
+            extra = {
+                "missed_allergens": sorted(expected_allergens - found_allergens),
+                "extra_allergens": sorted(found_allergens - expected_allergens),
+                "nutrition_mistakes": wrong,
+            }
+
         if verdict == "insufficient_data":
             # An abstention is neither right nor wrong; count it separately from accuracy.
             abstained.append(item["id"])
-            print(f"[ABSTAIN] {item['id']} ({item['name']}): label data too incomplete to score")
+            print(f"[ABSTAIN] {item['id']} ({item['name']}): label data too incomplete to score | {extra}")
             continue
 
         pred_positive = verdict in {"avoid_regularly", "high_risk"}
@@ -196,11 +238,12 @@ async def evaluate(
                 "missed_additives": missed_adds,
                 "additive_precision": round(item_prec, 3) if item_prec is not None else None,
                 "additive_recall": round(item_rec, 3) if item_rec is not None else None,
+                **extra,
             }
         )
         print(
             f"[DONE] {item['id']} | source={source_label} | engine={provider} | "
-            f"verdict={verdict} (score={score}) | truth={true_positive} | missed={missed_adds}"
+            f"verdict={verdict} (score={score}) | truth={true_positive} | missed={missed_adds} | {extra}"
         )
 
     total = tp + fp + tn + fn
@@ -214,7 +257,7 @@ async def evaluate(
     f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
 
     summary: dict[str, Any] = {
-        "mode": "offline_deterministic" if offline else "live_end_to_end",
+        "mode": "offline_deterministic" if offline else "live_photos_only" if photos_only else "live_end_to_end",
         "rule_engine_version": RULE_ENGINE_VERSION,
         "generated_at": datetime.now(UTC).isoformat(),
         "dataset": str(dataset_path),
@@ -230,6 +273,15 @@ async def evaluate(
         "additive_extraction": {
             "avg_precision": round(sum(additive_precisions) / len(additive_precisions), 3) if additive_precisions else None,
             "avg_recall": round(sum(additive_recalls) / len(additive_recalls), 3) if additive_recalls else None,
+        },
+        "allergens": {
+            "recall": round(allergens_found / allergens_expected, 3) if allergens_expected else None,
+            "expected": allergens_expected,
+            "extra": allergens_extra,
+        },
+        "nutrition_values": {
+            "read_correctly": round(values_right / values_printed, 3) if values_printed else None,
+            "printed": values_printed,
         },
         "items": per_item,
     }
@@ -248,6 +300,10 @@ async def evaluate(
         print(f"Avg Precision   : {summary['additive_extraction']['avg_precision']:.3f}")
         print(f"Avg Recall      : {summary['additive_extraction']['avg_recall']:.3f}")
 
+    print("\n=== Allergens and nutrition values (all packs, also those without a verdict) ===")
+    print(f"Allergen recall : {summary['allergens']['recall']} of {allergens_expected}, plus {allergens_extra} not on the pack")
+    print(f"Values correct  : {summary['nutrition_values']['read_correctly']} of {values_printed}")
+
     if output_path is not None:
         output_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(f"\nSaved JSON report -> {output_path}")
@@ -262,6 +318,7 @@ def check_gate(summary: dict[str, Any], minimum: float) -> bool:
         **(summary.get("classification") or {"accuracy": 0.0}),
         "additive_precision": additives.get("avg_precision") or 0.0,
         "additive_recall": additives.get("avg_recall") or 0.0,
+        "allergen_recall": (summary.get("allergens") or {}).get("recall") or 0.0,
     }
     failed = {name: value for name, value in metrics.items() if value < minimum}
     if failed or summary.get("abstained"):
@@ -275,12 +332,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", type=Path, default=Path("eval/dataset_template.json"))
     parser.add_argument("--offline", action="store_true", help="Use local verified annotations + deterministic rules (no API calls)")
+    parser.add_argument("--photos", action="store_true", help="Read every pack from its photo and ignore the barcode")
     parser.add_argument("--annotations", type=Path, default=DEFAULT_ANNOTATIONS, help="Annotations JSON for --offline mode")
     parser.add_argument("--output", type=Path, default=None, help="Optional JSON output path")
     parser.add_argument("--min", type=float, default=None, help="Exit with an error when any metric is below this")
     args = parser.parse_args()
     result = asyncio.run(
-        evaluate(args.dataset, offline=args.offline, annotations_path=args.annotations, output_path=args.output)
+        evaluate(args.dataset, offline=args.offline, photos_only=args.photos, annotations_path=args.annotations, output_path=args.output)
     )
     if args.min is not None and not check_gate(result, args.min):
         sys.exit(1)

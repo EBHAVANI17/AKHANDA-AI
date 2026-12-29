@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Barcode, Camera, ImageIcon, RotateCcw } from "lucide-react";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { ReportView } from "@/components/ReportView";
-import { Busy, Notice } from "@/components/ui";
+import { Both, Busy, Notice } from "@/components/ui";
 import { analyzeBarcode, analyzeLabel, analyzeManual } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
 import { shrinkPhoto } from "@/lib/photo";
@@ -78,9 +78,11 @@ export default function ScanPage() {
 
       {!busy && result && (
         <>
-          {incomplete && (
+          {(incomplete || result.product.source === "open_food_facts") && (
             <div className="space-y-3">
-              <Notice>{t("label_missing")}</Notice>
+              <Notice>
+                <Both k={incomplete ? "label_missing" : "public_record"} />
+              </Notice>
               <PhotoButton main capture label={t("take_photo")} onChange={(e) => readPhoto(e, result.product.barcode)} />
             </div>
           )}
