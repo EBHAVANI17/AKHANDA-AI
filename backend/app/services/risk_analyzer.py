@@ -18,6 +18,7 @@ from app.services.languages import (
     uses_closest_voice,
 )
 from app.services.llm_client import call_chat_completion
+from app.services.medicine import medicine_report
 from app.services.rule_engine import RULE_ENGINE_VERSION, Assessment, assess_product
 
 logger = logging.getLogger(__name__)
@@ -163,8 +164,11 @@ async def analyze_product_risk(product: ProductData, profile: UserProfile) -> Ri
         s: s if s.isascii() or not profile.share_health_with_ai else await sensitivity_to_english(s, profile.language)
         for s in typed
     }
-    result = assess_product(product, profile.model_copy(update={"sensitivities": list(english.values())}))
+    matchable = profile.model_copy(update={"sensitivities": list(english.values())})
     original = {e.strip(): s for s, e in english.items()}
+    if product.kind == "medicine":
+        return await medicine_report(product, matchable, original)
+    result = assess_product(product, matchable)
 
     if not product.ingredients_text.strip() and result.score is None and len(result.missing_fields) > 3:
         text, engine = {}, RULES_LABEL  # nothing readable for an LLM to explain

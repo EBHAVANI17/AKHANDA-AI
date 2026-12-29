@@ -61,7 +61,7 @@ LANGUAGES: dict[LanguageCode, Language] = {
     "sa-IN": Language("Sanskrit", "kavya_hi_conversational", "hi-IN"),
 }
 
-FixedMessage = Literal["insufficient", "allergen", "degraded"]
+FixedMessage = Literal["insufficient", "allergen", "degraded", "medicine", "medicine_allergy"]
 _FIXED_MESSAGES: dict[str, dict[str, str]] = json.loads(
     (Path(__file__).resolve().parent.parent / "data" / "fixed_messages.json").read_text(encoding="utf-8")
 )

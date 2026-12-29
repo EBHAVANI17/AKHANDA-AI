@@ -46,6 +46,7 @@ export interface VisionSegment {
 
 export interface ProductData {
   source: "open_food_facts" | "sarvam_vision" | "combined";
+  kind?: "food" | "medicine";
   barcode?: string | null;
   product_name: string;
   brand?: string | null;
@@ -97,6 +98,11 @@ export interface EvidenceCitation {
 
 export type Verdict = "safe" | "moderate_caution" | "avoid_regularly" | "high_risk" | "insufficient_data";
 
+export interface MedicineInfo {
+  ingredients: { name: string; used_for: string; caution: string }[];
+  prescription_only: boolean;
+}
+
 export interface RiskReport {
   overall_verdict: Verdict;
   health_score: number | null;
@@ -120,6 +126,8 @@ export interface RiskReport {
   voice_summary_script: string;
   language: LanguageCode;
   closest_voice: boolean;
+  /** Missing in reports saved before medicines were supported */
+  medicine?: MedicineInfo | null;
 }
 
 export interface AnalysisResponse {
