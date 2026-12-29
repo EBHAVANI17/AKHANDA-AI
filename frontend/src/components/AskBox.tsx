@@ -6,6 +6,7 @@ import { askQuestion } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
 import { useRecorder } from "@/lib/recorder";
 import type { ProductData, VoiceQAResponse } from "@/lib/types";
+import { ListenButton } from "./ListenButton";
 import { Notice } from "./ui";
 
 export interface First {
@@ -88,8 +89,10 @@ export function AskBox({ product, first, onFirstSent }: { product: ProductData; 
         <div role="status" className="space-y-2 rounded-xl bg-mist p-3 text-sm leading-relaxed">
           <p dir="auto" className="text-muted">{answer.question}</p>
           <p dir="auto" className="text-body">{answer.answer_text}</p>
-          {answer.audio_base64 && (
+          {answer.audio_base64 ? (
             <audio controls autoPlay className="w-full" src={`data:${answer.mime_type};base64,${answer.audio_base64}`} />
+          ) : (
+            <ListenButton text={answer.answer_text} language={profile.language} />
           )}
         </div>
       )}
