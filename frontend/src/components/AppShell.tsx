@@ -69,13 +69,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {tabs.map(({ href, label, Icon }) => {
               const active = path.startsWith(href);
               return (
-                <li key={href} className={active ? "min-w-0" : "grid flex-1 place-items-center lg:block"}>
+                <li key={href} className={active ? "min-w-0" : "flex flex-1 max-lg:justify-center"}>
                   {/* On phones only the open page shows its name, so the bar stays small in every language */}
                   <Link
                     href={href}
                     aria-label={t(label)}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-12 items-center gap-2.5 rounded-full text-sm font-semibold transition lg:px-4 ${
+                    className={`flex h-12 items-center gap-2.5 rounded-full text-sm font-semibold transition lg:w-full lg:px-4 ${
                       active ? "navy px-5 text-white" : "min-w-12 hover:bg-lilac hover:text-brand-deep max-lg:justify-center lg:hover:bg-white/10 lg:hover:text-white"
                     }`}
                   >
