@@ -94,5 +94,30 @@
       "is_high_risk_or_avoid": true,
       "expected_additives": ["INS 338", "INS 150D"]
     }
+  },
+  {
+    "id": "AKH008",
+    "name": "Fruit-tella Orange Flavour Chewy Toffee",
+    "price_inr": 35,
+    "barcode": null,
+    "image_path": "../dataset/raw/AKH008/back.jpg",
+    "profile": {
+      "goals": ["low_sugar", "skin_acne_sensitive", "gut_preservative_sensitive"],
+      "sensitivities": ["refined sugar"],
+      "language": "en-IN"
+    },
+    "ground_truth": {
+      "is_high_risk_or_avoid": true,
+      "expected_additives": [
+        "INS 330",
+        "INS 406",
+        "INS 410",
+        "INS 414",
+        "INS 422",
+        "INS 473",
+        "INS 1405",
+        "INS 110"
+      ]
+    }
   }
 ]
