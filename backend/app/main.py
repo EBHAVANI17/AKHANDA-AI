@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from app import db, repo
+from app import db, metrics, repo
 from app.config import settings
 from app.db import STORAGE_ERRORS
 from app.routers import account, admin, scanner
@@ -31,20 +31,39 @@ async def _daily_cleanup() -> None:
         await asyncio.sleep(24 * 3600)
 
 
+async def _save_metrics() -> None:
+    taken = metrics.take()
+    if not taken:
+        return  # an idle app must let the database sleep
+    try:
+        await asyncio.to_thread(repo.add_metrics, taken)
+    except STORAGE_ERRORS as exc:
+        metrics.put_back(taken)
+        logger.error("Saving metrics failed: %s", type(exc).__name__)
+
+
+async def _save_metrics_every_minute() -> None:
+    while True:
+        await asyncio.sleep(60)
+        await _save_metrics()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    cleanup = None
+    jobs: list[asyncio.Task[None]] = []
     if settings.database_url:
         try:
             await asyncio.to_thread(db.migrate)
         except STORAGE_ERRORS as exc:
             logger.error("Migrations failed; history and reviews will not work: %s", exc)
-        cleanup = asyncio.create_task(_daily_cleanup())
+        jobs = [asyncio.create_task(_daily_cleanup()), asyncio.create_task(_save_metrics_every_minute())]
     else:
         logger.warning("DATABASE_URL is not set: scanning works, but nothing is saved")
     yield
-    if cleanup:
-        cleanup.cancel()
+    for job in jobs:
+        job.cancel()
+    if settings.database_url:
+        await _save_metrics()
     await asyncio.to_thread(db.close_pool)
 
 
@@ -75,6 +94,9 @@ async def request_context(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     if request.url.path != "/health":
         ms = (time.perf_counter() - started) * 1000
+        route = getattr(request.scope.get("route"), "path", None)
+        if route and route != "/ready":  # the pattern, never the address itself: that can hold IDs
+            metrics.record(f"{request.method} {route}", response.status_code < 500, ms)
         logger.info(
             "request=%s %s %s status=%d ms=%d", request_id, request.method, request.url.path, response.status_code, ms
         )
@@ -110,4 +132,6 @@ async def ready() -> JSONResponse:
         await run_in_threadpool(check)
     except STORAGE_ERRORS:
         return JSONResponse({"status": "database unavailable"}, status_code=503)
+    if metrics.ai_is_down():
+        return JSONResponse({"status": "ai unavailable"}, status_code=503)
     return JSONResponse({"status": "ok"})

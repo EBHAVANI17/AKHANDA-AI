@@ -35,6 +35,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: python -m unittest -v
+      - name: Known security problems in Python packages
+        # CVE-2026-137940 (Pillow ImageMath): no fixed version yet, and the app does not use ImageMath.
+        # Remove this exception when a newer Pillow is out.
+        run: pipx run pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - name: Evaluation on real packs must not get worse
         run: python eval/evaluate.py --dataset eval/real_packs_eval.json --offline --min 0.9
 
@@ -51,6 +55,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium

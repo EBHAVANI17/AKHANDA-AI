@@ -1,0 +1,26 @@
+name: Is the live site up?
+
+# GitHub emails the repository owner when this fails. Set the two addresses under
+# Settings > Secrets and variables > Actions > Variables. Without them nothing is checked.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Server, database and AI
+        if: vars.BACKEND_URL != ''
+        run: curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors --max-time 90 "$URL/ready"
+        env:
+          URL: ${{ vars.BACKEND_URL }}
+      - name: Website
+        if: vars.FRONTEND_URL != ''
+        run: curl --fail --silent --show-error --output /dev/null --retry 3 --retry-delay 20 --retry-all-errors --max-time 60 "$URL/app"
+        env:
+          URL: ${{ vars.FRONTEND_URL }}

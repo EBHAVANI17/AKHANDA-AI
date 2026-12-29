@@ -24,7 +24,7 @@ async def read_image(file: UploadFile) -> bytes:
         raise HTTPException(status_code=415, detail="Please upload a JPG, PNG or WebP photo.")
     data = await read_limited(file, MAX_IMAGE_BYTES, "photo")
     try:
-        with Image.open(io.BytesIO(data)) as img:
+        with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as img:
             width, height = img.size
             too_big = width * height > MAX_IMAGE_PIXELS or max(width, height) >= MAX_IMAGE_EDGE
             if not too_big:

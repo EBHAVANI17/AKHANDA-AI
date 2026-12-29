@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 HealthGoal = Literal[
     "low_sugar",
@@ -39,6 +39,13 @@ class UserProfile(BaseModel):
     )
 
 
+# More than this in 100 g or 100 ml is impossible (pure fat, pure salt), so it is a typing or reading mistake
+_MOST_PER_100 = {
+    "energy_kcal": 905, "sodium_mg": 39_500,
+    **dict.fromkeys(("carbohydrates_g", "sugars_g", "added_sugars_g", "protein_g", "fat_g", "saturated_fat_g", "fiber_g"), 100),
+}
+
+
 class NutritionFacts(BaseModel):
     basis: Literal["per_100g", "per_100ml", "per_serving"] = "per_100g"
     energy_kcal: Amount | None = None
@@ -52,6 +59,20 @@ class NutritionFacts(BaseModel):
     fiber_g: Amount | None = None
     serving_size: Short | None = None
     serving_size_g: float | None = Field(default=None, gt=0, le=5000)
+
+    @model_validator(mode="after")
+    def _drop_impossible(self) -> "NutritionFacts":
+        if self.basis != "per_serving":
+            for field, most in _MOST_PER_100.items():
+                if (getattr(self, field) or 0) > most:
+                    setattr(self, field, None)
+        if None not in (self.energy_kcal, self.carbohydrates_g, self.protein_g, self.fat_g):
+            # Food energy follows from its contents. Far less than that means the table rows were mixed up.
+            contents = 4 * (self.carbohydrates_g + self.protein_g) + 9 * self.fat_g - 2 * (self.fiber_g or 0)
+            if self.energy_kcal < 0.5 * contents - 10:
+                for field in _MOST_PER_100:
+                    setattr(self, field, None)
+        return self
 
 
 class VisionSegment(BaseModel):

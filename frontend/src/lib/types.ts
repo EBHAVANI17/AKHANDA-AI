@@ -170,6 +170,7 @@ export interface AdminOverview {
     flagged_reviews: number;
   };
   daily_unit_cap: number;
+  health_24h: { name: string; total: number; failed: number; average_ms: number; slowest_ms: number }[];
   daily_units: { day: string; units: number }[];
   recent_scans: (ScanSummary & { source: string; engine: string })[];
   recent_reviews: Review[];

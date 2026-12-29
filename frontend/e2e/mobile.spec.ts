@@ -81,6 +81,29 @@ test("an unknown barcode asks for a photo and keeps the number", async ({ page }
   expect(requests.at(-1)!.body).toContain("8901058851298");
 });
 
+test("a barcode result says it comes from a public list and offers a photo", async ({ page }) => {
+  await mock(page, { "/api/analyze/barcode": { ...report, product: { ...report.product, source: "open_food_facts" } } });
+  await page.goto("/app");
+  await page.getByLabel("Or type the barcode number").fill("8901058851298");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.getByText("This comes from a public food list")).toBeVisible();
+  await expect(page.getByText("Take a photo", { exact: true })).toBeVisible();
+});
+
+test("the admin page shows failures and fits a phone", async ({ page }) => {
+  await mock(page, {
+    "/api/me": { id: "u1", email: "boss@example.test", role: "admin" },
+    "/api/admin/overview": {
+      stats: { total_users: 1, total_scans: 2, scans_24h: 2, collected_products: 0, total_reviews: 0, flagged_reviews: 0 },
+      health_24h: [{ name: "POST /api/analyze/label", total: 9, failed: 3, average_ms: 8200, slowest_ms: 14000 }],
+      daily_unit_cap: 5000, daily_units: [], recent_scans: [], recent_reviews: [], collected_products: [],
+    },
+  }, true);
+  await page.goto("/admin");
+  await expect(page.getByRole("row", { name: /analyze\/label 9 3 8.2 s/ })).toBeVisible();
+  await fits(page);
+});
+
 for (const [status, message] of [[429, "reached the limit"], [503, "service is busy"], [502, "could not be read"]] as const) {
   test(`error ${status} is explained`, async ({ page }) => {
     await mock(page, { "/api/analyze/label": status });
