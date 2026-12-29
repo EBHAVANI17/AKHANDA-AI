@@ -248,5 +248,57 @@
       "notes": "Barcode not visible in photos (QR code printed); neck expiry stamp partially blurred."
     },
     "verification_status": "verified"
+  },
+  {
+    "product_id": "AKH008",
+    "product_name": "Fruit-tella Orange Flavour Chewy Toffee",
+    "brand": "Fruit-tella (Perfetti Van Melle India / Vietnam)",
+    "price_inr": 35,
+    "net_weight": "45 g",
+    "barcode": null,
+    "images": {
+      "back": "raw/AKH008/back.jpg"
+    },
+    "verified_data": {
+      "ingredients": [
+        "Sugar",
+        "Liquid Glucose",
+        "Hydrogenated Vegetable Oil",
+        "Acidity Regulator (INS 330)",
+        "Thickeners (INS 406, INS 410, INS 414)",
+        "Humectant (INS 422)",
+        "Orange Juice Concentrate (0.52% — corresponding to 2.6% orange juice)",
+        "Flavour (Natural)",
+        "Emulsifier (INS 473)",
+        "Stabilizer (INS 1405)",
+        "Colour (INS 110)"
+      ],
+      "allergens": [],
+      "expected_additives": [
+        "INS 330",
+        "INS 406",
+        "INS 410",
+        "INS 414",
+        "INS 422",
+        "INS 473",
+        "INS 1405",
+        "INS 110"
+      ],
+      "nutrition_per_100g": {
+        "energy_kcal": 402,
+        "protein_g": 0.0,
+        "carbohydrates_g": 85.0,
+        "sugars_g": 60.0,
+        "added_sugars_g": 60.0,
+        "fat_g": 6.8,
+        "saturated_fat_g": 6.7,
+        "trans_fat_g": 0.07,
+        "sodium_mg": 65.0
+      },
+      "origin_area": "Ho Chi Minh City, Vietnam (Imported by Perfetti Van Melle India Pvt. Ltd., Gurugram, Haryana)",
+      "fssai_license": "10012064000149",
+      "notes": "Barcode right digits cropped (8935001726... Vietnam prefix); MFD/Best Before year digits cropped (BN: 2C537, SEP/...)."
+    },
+    "verification_status": "verified"
   }
 ]
