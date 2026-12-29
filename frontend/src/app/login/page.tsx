@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Loader2, LogIn } from "@/components/icons";
-import { Family } from "@/components/FoodArc";
+import { People } from "@/components/FoodArc";
 import { Notice } from "@/components/ui";
 import { useApp, type TextKey } from "@/lib/app-state";
 import { AuthError, resetPassword, sendResetCode, signIn, signInWithGoogle, signUp } from "@/lib/auth";
@@ -88,8 +88,8 @@ export default function LoginPage() {
   const isNew = mode === "sign_up" || mode === "reset";
   return (
     <div className="mx-auto grid max-w-5xl items-stretch lg:grid-cols-2 lg:overflow-hidden lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:shadow-lift" key={profile.language}>
-      <aside aria-hidden className="panel hidden rounded-none! flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
-        <Family className="relative isolate aspect-square w-96 max-w-full" />
+      <aside aria-hidden className="night hidden flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
+        <People className="h-96 w-full" />
         <p className="text-3xl font-semibold leading-tight">{t("home_title")}</p>
       </aside>
       <div className="enter mx-auto w-full max-w-md space-y-4 lg:px-6 lg:py-10">

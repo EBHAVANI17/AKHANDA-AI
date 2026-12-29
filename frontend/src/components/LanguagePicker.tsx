@@ -12,7 +12,7 @@ function names(label: string) {
 }
 
 /** Button in the header that opens all languages: a sheet from the bottom on phones, a window on larger screens. */
-export function LanguagePicker({ dark }: { dark: boolean }) {
+export function LanguagePicker() {
   const { t, profile, updateProfile } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
   const current = LANGUAGES.find(({ code }) => code === profile.language) ?? LANGUAGES[0];
@@ -25,9 +25,7 @@ export function LanguagePicker({ dark }: { dark: boolean }) {
         aria-haspopup="dialog"
         aria-label={`${t("language")}: ${current.label}`}
         onClick={() => dialog.current?.showModal()}
-        className={`flex h-11 min-w-0 items-center gap-2 rounded-xl border px-3 text-base font-medium transition ${
-          dark ? "border-white/20 bg-white/5 hover:border-white/50 hover:bg-white/10" : "border-line-strong bg-white hover:border-brand hover:bg-mist"
-        }`}
+        className="flex h-11 min-w-0 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-base font-medium transition hover:border-ink"
       >
         <Globe className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
         <bdi className="truncate leading-normal">{names(current.label).own}</bdi>

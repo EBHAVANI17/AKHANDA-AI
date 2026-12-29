@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { TextKey } from "@/lib/app-state";
+import { useEffect, useRef, useState } from "react";
+import { useApp, type TextKey } from "@/lib/app-state";
 import type { UserProfile } from "@/lib/types";
 
 export type Persona = "gym" | "women" | "senior" | "youth";
 
-/** What each person's report looks at first on a label, with foods they often buy. */
-export const PERSONAS: { id: Persona; label: TextKey; checks: TextKey[]; foods: string[]; glow: string }[] = [
-  { id: "gym", label: "goal_weight", checks: ["protein", "energy", "added_sugar", "fat"], foods: ["banana", "egg", "shaker", "nuts", "milk"], glow: "#2f6bff" },
-  { id: "women", label: "goal_pcos", checks: ["added_sugar", "carbohydrate", "fibre", "additives"], foods: ["leaf", "apple", "bowl", "nuts", "biscuit"], glow: "#e0358f" },
-  { id: "senior", label: "who_senior", checks: ["sodium", "sugar", "saturated_fat", "fibre"], foods: ["bread", "salt", "tea", "apple", "milk"], glow: "#129c86" },
-  { id: "youth", label: "who_teen", checks: ["added_sugar", "energy", "additives", "fat"], foods: ["biscuit", "drink", "chips", "banana", "egg"], glow: "#8b5cff" },
+/** What each person's report looks at first on a label, with foods they often buy. The people are made by AI and do not exist. */
+export const PERSONAS: { id: Persona; label: TextKey; checks: TextKey[]; foods: string[]; tone: string }[] = [
+  { id: "gym", label: "goal_general", checks: ["protein", "energy", "added_sugar", "fat"], foods: ["banana", "egg", "shaker", "nuts", "milk"], tone: "bg-rani text-ink" },
+  { id: "women", label: "goal_low_sugar", checks: ["added_sugar", "carbohydrate", "fibre", "additives"], foods: ["leaf", "apple", "bowl", "nuts", "biscuit"], tone: "bg-marigold text-ink" },
+  { id: "senior", label: "who_senior", checks: ["sodium", "sugar", "saturated_fat", "fibre"], foods: ["bread", "salt", "tea", "apple", "milk"], tone: "bg-leaf text-ink" },
+  { id: "youth", label: "who_adult", checks: ["added_sugar", "energy", "additives", "fat"], foods: ["biscuit", "drink", "chips", "banana", "egg"], tone: "bg-cobalt text-white" },
 ];
 
 export function personaOf(profile: UserProfile): Persona {
@@ -20,7 +20,6 @@ export function personaOf(profile: UserProfile): Persona {
   return profile.age_group === "child" || profile.age_group === "teen" ? "youth" : "gym";
 }
 
-const VIEWS = 9; // must match the pictures in public/people
 const RADIUS = 122;
 const COUNT = 5;
 // From left to right over the top, in the order of the foods
@@ -32,7 +31,7 @@ const OFFSETS = Array.from({ length: COUNT }, (_, i) => {
 /** Foods in an arc round a person. The arc follows the mouse or finger, each food a little later than the last. Decoration only. */
 export function FoodArc({ persona, className = "" }: { persona: Persona; className?: string }) {
   const stage = useRef<HTMLDivElement>(null);
-  const { foods, glow } = PERSONAS.find((p) => p.id === persona)!;
+  const { foods, tone } = PERSONAS.find((p) => p.id === persona)!;
 
   useEffect(() => {
     const box = stage.current!;
@@ -60,11 +59,10 @@ export function FoodArc({ persona, className = "" }: { persona: Persona; classNa
         moving ||= Math.abs(goal.x - p.x) + Math.abs(goal.y - p.y) + Math.abs(p.vx) + Math.abs(p.vy) > 0.3;
         dot.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`;
       });
-      // The person turns to look where the arc has gone
-      const look = Math.max(-1, Math.min(1, now[0].x / room()));
-      const view = Math.round(((look + 1) / 2) * (VIEWS - 1));
+      // The person leans to where the arc has gone
+      const lean = Math.max(-1, Math.min(1, now[0].x / room()));
       const person = box.querySelector<HTMLElement>("[data-person]");
-      if (person) person.style.objectPosition = `${(view / (VIEWS - 1)) * 100}% 50%`;
+      if (person) person.style.transform = `translateX(${(lean * 14).toFixed(1)}px) rotate(${(lean * 4).toFixed(2)}deg)`;
       frame = moving ? requestAnimationFrame(step) : 0;
     };
     const go = (x: number, y: number) => {
@@ -106,65 +104,67 @@ export function FoodArc({ persona, className = "" }: { persona: Persona; classNa
   }, []);
 
   return (
-    <div ref={stage} aria-hidden dir="ltr" data-persona={persona} className={`panel h-80 touch-pan-y select-none ${className}`}>
-      <span className="absolute inset-0 -z-10 transition-colors duration-700" style={{ background: `radial-gradient(70% 75% at 50% 85%, ${glow}, transparent 75%)` }} />
+    <div ref={stage} aria-hidden dir="ltr" data-persona={persona} className={`relative isolate h-80 touch-pan-y select-none overflow-hidden rounded-3xl transition-colors duration-500 ${tone} ${className}`}>
+      {/* Rings like those round a printed offer */}
+      <span className="absolute left-1/2 top-[62%] -z-10 aspect-square w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3.5rem] border-white/15" />
+      <span className="absolute left-1/2 top-[62%] -z-10 aspect-square w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20" />
       <div className="pointer-events-none absolute left-1/2 top-1/2">
-        <svg data-follow viewBox="-160 -160 320 320" className="absolute -left-40 -top-40 h-80 w-80 overflow-visible" fill="none" stroke="#fff" strokeWidth="1.5">
-          <path d={`M${-RADIUS} 0A${RADIUS} ${RADIUS} 0 0 1 ${RADIUS} 0`} strokeOpacity=".4" strokeDasharray="2 8" strokeLinecap="round" />
+        <svg data-follow viewBox="-160 -160 320 320" className="absolute -left-40 -top-40 h-80 w-80 overflow-visible" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d={`M${-RADIUS} 0A${RADIUS} ${RADIUS} 0 0 1 ${RADIUS} 0`} strokeOpacity=".55" strokeDasharray="2 8" strokeLinecap="round" />
         </svg>
         {OFFSETS.map(({ x, y }, i) => (
           <span key={i} data-follow className="absolute" style={{ left: x - 32, top: y - 32 }}>
             <span className="float block" style={{ animationDelay: `${i * -1.3}s` }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- already the size it is shown at */}
-              <img key={foods[i]} src={`/people/f_${foods[i]}.webp`} alt="" width={160} height={160} loading="lazy" draggable={false} className="pop h-16 w-16 max-w-none drop-shadow-[0_10px_12px_rgb(0_0_0/0.45)]" style={{ animationDelay: `${i * 60}ms` }} />
+              <img key={foods[i]} src={`/people/f_${foods[i]}.webp`} alt="" width={160} height={160} loading="lazy" draggable={false} className="pop h-16 w-16 max-w-none drop-shadow-[0_8px_8px_rgb(0_0_0/0.28)]" style={{ animationDelay: `${i * 60}ms` }} />
             </span>
           </span>
         ))}
       </div>
       {/* In front, so that no food ever covers the face */}
-      <div className="absolute pointer-events-none inset-x-0 bottom-0 flex h-[74%] justify-center">
-        <Person key={persona} persona={persona} className="rise-up h-full w-auto max-w-none" />
+      <div className="pointer-events-none absolute inset-x-0 -bottom-5 flex h-[76%] justify-center">
+        <Person key={persona} persona={persona} className="h-full w-auto max-w-none origin-bottom" />
       </div>
     </div>
   );
 }
 
-/** One of the four people, looking to a side: 0 is far left, 8 far right. All nine views are in one picture. */
+/** A picture of one of the four people, cut out like a sticker. */
 export function Person({ persona, eager, className = "" }: { persona: Persona; eager?: boolean; className?: string }) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a strip of views: the image service would only blur it
-    <img src={`/people/${persona}.webp`} alt="" width={VIEWS * 560} height={560} loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} data-person className={`aspect-square object-cover object-center ${className}`} />
+    // eslint-disable-next-line @next/next/no-img-element -- already small, and the same file is used at every size
+    <img src={`/people/${persona}.webp`} alt="" width={920} height={1000} loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} data-person className={className} />
   );
 }
 
-const FAMILY: { id: Persona; place: string }[] = [
-  { id: "senior", place: "bottom-0 left-[2%] w-[72%]" },
-  { id: "youth", place: "bottom-0 right-[1%] w-[74%]" },
-  { id: "gym", place: "bottom-0 left-[-6%] w-[52%]" },
-  { id: "women", place: "bottom-0 right-[-7%] w-[52%]" },
-];
-
-/** All four people together, looking at the mouse. Decoration only. */
-export function Family({ className = "" }: { className?: string }) {
-  const box = useRef<HTMLDivElement>(null);
+/** Four coloured tiles with a person in each. One is open at a time: the one under the mouse or finger, else the next in turn. Decoration only. */
+export function People({ className = "" }: { className?: string }) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(1); // starts with the one who smiles at you
+  const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const people = [...box.current!.querySelectorAll<HTMLElement>("[data-person]")];
-    const look = (e: PointerEvent) => {
-      for (const person of people) {
-        const r = person.getBoundingClientRect();
-        const side = Math.max(-1, Math.min(1, ((e.clientX - r.left - r.width / 2) / window.innerWidth) * 2));
-        person.style.objectPosition = `${(Math.round(((side + 1) / 2) * (VIEWS - 1)) / (VIEWS - 1)) * 100}% 50%`;
-      }
-    };
-    window.addEventListener("pointermove", look, { passive: true });
-    return () => window.removeEventListener("pointermove", look);
-  }, []);
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const next = setInterval(() => setOpen((i) => (i + 1) % PERSONAS.length), 3200);
+    return () => clearInterval(next);
+  }, [held]);
   return (
-    <div ref={box} aria-hidden dir="ltr" className={`select-none ${className}`}>
-      <span className="absolute -inset-[20%] -z-10 bg-[radial-gradient(32%_34%_at_34%_64%,#2f6bff99,transparent),radial-gradient(32%_34%_at_66%_64%,#e0358f80,transparent),radial-gradient(30%_30%_at_50%_38%,#8b5cff66,transparent)]" />
-      {FAMILY.map(({ id, place }) => (
-        <Person key={id} persona={id} eager className={`absolute h-auto max-w-none ${place}`} />
+    <div aria-hidden dir="ltr" onPointerLeave={() => setHeld(false)} className={`flex select-none gap-2 sm:gap-3 ${className}`}>
+      {PERSONAS.map(({ id, label, tone }, i) => (
+        <div
+          key={id}
+          onPointerEnter={() => {
+            setHeld(true);
+            setOpen(i);
+          }}
+          className={`relative min-w-0 basis-0 transition-[flex-grow] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open === i ? "grow-[5]" : "grow"}`}
+        >
+          <span className={`absolute inset-x-0 bottom-0 top-[25%] rounded-3xl sm:rounded-[2rem] ${tone}`} />
+          {/* Open at the top, so that the head stands out above the tile */}
+          <div className="absolute inset-0 overflow-hidden rounded-b-3xl sm:rounded-b-[2rem]">
+            <Person persona={id} eager className={`absolute bottom-0 left-1/2 w-auto max-w-none origin-bottom -translate-x-1/2 transition-[height] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open === i ? "h-[98%]" : "h-[64%]"}`} />
+          </div>
+          <span className={`tag absolute bottom-4 left-4 max-w-[calc(100%-2rem)] truncate transition-opacity duration-300 ${open === i ? "opacity-100 delay-300" : "opacity-0"}`}>{t(label)}</span>
+        </div>
       ))}
     </div>
   );

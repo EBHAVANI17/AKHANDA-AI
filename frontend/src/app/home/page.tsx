@@ -99,7 +99,7 @@ export default function UserHomePage() {
             {t("home_start")}
           </Link>
         </div>
-        <Person persona={personaOf(profile)} className="-mb-6 -mt-4 hidden h-40 w-40 shrink-0 self-end min-[400px]:block sm:-mb-9 sm:h-64 sm:w-64" />
+        <Person persona={personaOf(profile)} className="-mb-6 -me-2 hidden h-40 w-auto shrink-0 self-end min-[400px]:block sm:-mt-6 sm:h-64 sm:-mb-9" />
       </section>
       {error && <Notice tone="bad">{t(error)}</Notice>}
       {!scans && !error && <Busy label={t("recent_scans")} />}

@@ -150,7 +150,7 @@ export default function ScanPage() {
               <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{t("scan_title")}</h1>
               <p className="text-base leading-relaxed text-white/90">{t("scan_help")}</p>
             </div>
-            <Person persona={personaOf(profile)} className="-mb-6 -mt-4 hidden h-40 w-40 shrink-0 self-end min-[400px]:block sm:-mb-10 sm:h-64 sm:w-64" />
+            <Person persona={personaOf(profile)} className="-mb-6 -me-2 hidden h-40 w-auto shrink-0 self-end min-[400px]:block sm:-mt-6 sm:h-64 sm:-mb-10" />
           </header>
           <PhotoButton main capture label={t("take_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
           <PhotoButton label={t("choose_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
