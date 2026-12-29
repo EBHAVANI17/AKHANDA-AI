@@ -1,24 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Mic, Send, Square } from "@/components/icons";
 import { askQuestion } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
+import { useRecorder } from "@/lib/recorder";
 import type { ProductData, VoiceQAResponse } from "@/lib/types";
 import { Notice } from "./ui";
 
-const MAX_RECORDING_MS = 30_000; // the speech service refuses longer clips
+export interface First {
+  question: string | Blob;
+  /** False when the person was still typing: the text is kept for them to finish */
+  ask: boolean;
+}
 
-export function AskBox({ product }: { product: ProductData }) {
+export function AskBox({ product, first, onFirstSent }: { product: ProductData; first?: First | null; onFirstSent?: () => void }) {
   const { t, profile } = useApp();
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(first && !first.ask ? String(first.question) : "");
   const [answer, setAnswer] = useState<VoiceQAResponse | null>(null);
   const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
   const [error, setError] = useState<TextKey | null>(null);
-  const recorder = useRef<MediaRecorder | null>(null);
-
-  useEffect(() => () => recorder.current?.stream.getTracks().forEach((track) => track.stop()), []);
 
   const send = async (input: string | Blob) => {
     setBusy(true);
@@ -34,39 +35,28 @@ export function AskBox({ product }: { product: ProductData }) {
     }
   };
 
-  const toggleRecording = async () => {
-    if (recording) {
-      recorder.current?.stop();
-      return;
-    }
-    setError(null);
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setError("mic_blocked");
-      return;
-    }
-    const chunks: Blob[] = [];
-    const next = new MediaRecorder(stream);
-    recorder.current = next;
-    next.ondataavailable = (e) => chunks.push(e.data);
-    next.onstop = () => {
-      stream.getTracks().forEach((track) => track.stop());
-      setRecording(false);
-      void send(new Blob(chunks, { type: next.mimeType }));
-    };
-    next.start();
-    setRecording(true);
-    setTimeout(() => next.state === "recording" && next.stop(), MAX_RECORDING_MS);
-  };
+  const { recording, toggle } = useRecorder(send, () => setError("mic_blocked"));
+
+  // A question asked before or during the scan. The timer lets React's double run in development cancel the first one.
+  useEffect(() => {
+    if (!first?.ask) return;
+    const timer = setTimeout(() => {
+      onFirstSent?.();
+      void send(first.question);
+    });
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per question
+  }, [first]);
 
   return (
     <section className="card space-y-3">
       <h2 className="text-base font-semibold text-ink">{t("ask_title")}</h2>
       <button
         type="button"
-        onClick={toggleRecording}
+        onClick={() => {
+          setError(null);
+          void toggle();
+        }}
         disabled={busy}
         className={recording ? "btn-danger w-full animate-pulse" : "btn-soft w-full"}
       >

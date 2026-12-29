@@ -220,6 +220,62 @@ test("a report says what it could not confirm and who to ask", async ({ page }) 
   await expect(page.getByText("Ask about this food")).toBeVisible();
 });
 
+/** Holds the scan until the test lets it finish. */
+async function slowScan(page: Page) {
+  let finish = () => {};
+  const gate = new Promise<void>((resolve) => (finish = resolve));
+  await page.route("http://api.test/api/analyze/label", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  return finish;
+}
+const ANSWER = { question: "Is it fine for my child?", answer_text: "Only now and then.", language: "en-IN", audio_base64: null, mime_type: null };
+
+test("a question typed while the pack is being read is answered with the report", async ({ page }) => {
+  const requests = await mock(page, { "/api/analyze/label": report, "/api/voice-qa": ANSWER });
+  const finish = await slowScan(page);
+  await page.goto("/app");
+  await scanPhoto(page);
+  await expect(page.getByText("Reading the label")).toBeVisible();
+  await page.getByLabel("What do you want to know about this pack?").fill("Is it fine for my child?");
+  await page.getByLabel("What do you want to know about this pack?").blur();
+  expect(requests.filter((r) => r.path === "/api/voice-qa")).toHaveLength(0); // no answer before the product is known
+  finish();
+  await expect(page.getByText("Only now and then.")).toBeVisible();
+  const asked = requests.filter((r) => r.path === "/api/voice-qa");
+  expect(asked).toHaveLength(1);
+  expect(asked[0].body).toContain("Is it fine for my child?");
+  await fits(page);
+});
+
+test("a half-typed question is kept, not sent, when the report opens", async ({ page }) => {
+  const requests = await mock(page, { "/api/analyze/label": report, "/api/voice-qa": ANSWER });
+  const finish = await slowScan(page);
+  await page.goto("/app");
+  await scanPhoto(page);
+  await page.getByLabel("What do you want to know about this pack?").fill("Is it fi");
+  finish();
+  await expect(page.getByLabel("Ask about this food")).toHaveValue("Is it fi");
+  expect(requests.filter((r) => r.path === "/api/voice-qa")).toHaveLength(0);
+});
+
+test("a question still being spoken when the scan ends is sent as voice", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+  });
+  const requests = await mock(page, { "/api/analyze/label": report, "/api/voice-qa": ANSWER });
+  const finish = await slowScan(page);
+  await page.goto("/app");
+  await scanPhoto(page);
+  await page.getByRole("button", { name: "Ask by voice" }).click();
+  await expect(page.getByText("Listening. Tap to finish.")).toBeVisible();
+  await page.waitForTimeout(500);
+  finish();
+  await expect(page.getByText("Only now and then.")).toBeVisible();
+  expect(requests.filter((r) => r.path === "/api/voice-qa")).toHaveLength(1);
+});
+
 test("an unknown barcode asks for a photo and keeps the number", async ({ page }) => {
   const requests = await mock(page, { "/api/analyze/label": report });
   await page.goto("/app");
