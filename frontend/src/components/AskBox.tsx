@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Mic, Send, Square } from "lucide-react";
+import { Loader2, Mic, Send, Square } from "@/components/icons";
 import { askQuestion } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
 import type { ProductData, VoiceQAResponse } from "@/lib/types";
@@ -63,7 +63,7 @@ export function AskBox({ product }: { product: ProductData }) {
 
   return (
     <section className="card space-y-3">
-      <h2 className="text-base font-semibold text-white">{t("ask_title")}</h2>
+      <h2 className="text-base font-semibold text-ink">{t("ask_title")}</h2>
       <button
         type="button"
         onClick={toggleRecording}
@@ -95,9 +95,9 @@ export function AskBox({ product }: { product: ProductData }) {
       </form>
       {error && <Notice tone="bad">{t(error)}</Notice>}
       {answer && (
-        <div role="status" className="space-y-2 rounded-xl bg-slate-950 p-3 text-sm leading-relaxed">
-          <p dir="auto" className="text-slate-400">{answer.question}</p>
-          <p dir="auto" className="text-slate-100">{answer.answer_text}</p>
+        <div role="status" className="space-y-2 rounded-xl bg-mist p-3 text-sm leading-relaxed">
+          <p dir="auto" className="text-muted">{answer.question}</p>
+          <p dir="auto" className="text-body">{answer.answer_text}</p>
           {answer.audio_base64 && (
             <audio controls autoPlay className="w-full" src={`data:${answer.mime_type};base64,${answer.audio_base64}`} />
           )}

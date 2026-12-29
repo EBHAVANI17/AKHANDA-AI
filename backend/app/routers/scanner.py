@@ -24,7 +24,7 @@ from app.services.llm_client import call_chat_completion
 from app.services.open_food_facts import fetch_product_by_barcode, merge_with_label
 from app.services.risk_analyzer import untrusted
 from app.services.rule_engine import assess_product
-from app.services.sarvam_vision import parse_label_image
+from app.services.sarvam_vision import CreditsExhausted, ReaderUnavailable, parse_label_image
 from app.services.scan import run_scan
 from app.services.stt_service import transcribe_audio
 from app.services.tts_service import synthesize_speech
@@ -67,6 +67,15 @@ async def analyze_label(
     image = await read_image(file)
     try:
         product = await parse_label_image(image, barcode=barcode)
+    except CreditsExhausted as exc:
+        logger.error("Label reading credits exhausted: %s", exc)
+        raise HTTPException(
+            status_code=503,
+            detail="Label reading credits are used up right now. Please try scanning the barcode instead or top up credits.",
+        ) from exc
+    except ReaderUnavailable as exc:
+        logger.error("Label reading is unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="Label reading is unavailable right now. Please try again later.") from exc
     except RuntimeError as exc:
         logger.warning("Label scan failed: %s", exc)
         raise HTTPException(
@@ -140,7 +149,7 @@ async def voice_food_qa(
     }
     person = "The user did not share their health profile."
     if profile.share_health_with_ai:
-        person = f"User goals: {', '.join(profile.goals) or 'none'}. Avoids: {', '.join(profile.sensitivities) or 'none'}."
+        person = profile.for_ai()
     score = "not available: too little label data" if result.score is None else f"{result.score}/100"
     prompt = (
         f"<label_data>\n{untrusted(json.dumps(label, ensure_ascii=False))}\n</label_data>\n"

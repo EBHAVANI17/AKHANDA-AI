@@ -42,7 +42,7 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend/src"
 def reply(**changes) -> AsyncMock:
     text = {
         "summary": "An oat snack.", "nutrition": "m", "skin": "s",
-        "long_term": "f", "gut": "a", "company": None,
+        "long_term": "f", "gut": "a",
         "tips": ["Tip"], "voice": "Good choice.", **changes,
     }
     return AsyncMock(return_value=(json.dumps(text), "sarvam/x"))
@@ -86,10 +86,11 @@ class TestApi(ApiTestCase):
             report = self.analyze(product, llm)
             self.assertFalse(report["ai_explained"])
             self.assertEqual(report["health_score"], 83)
-        odd = reply(company={"parent_company": 5}, tips="none", skin=None)
+        odd = reply(company={"parent_company": "Made up"}, tips="none", skin=None)
         report = self.analyze(product, odd)
         self.assertTrue(report["ai_explained"])
-        self.assertEqual((report["company_intelligence"], report["personalized_recommendations"]), (None, []))
+        self.assertEqual(report["personalized_recommendations"], [])
+        self.assertNotIn("Made up", json.dumps(report))  # facts from the AI's memory never reach a report
 
     def test_allergen_is_announced_first(self) -> None:
         for llm in (reply(), AsyncMock(side_effect=DOWN)):
@@ -184,7 +185,7 @@ class TestApi(ApiTestCase):
         with patch("app.routers.scanner.fetch_product_by_barcode", new=AsyncMock(side_effect=ValueError("secret-dsn"))):
             with self.assertLogs("app", "ERROR"):
                 resp = self.client.post(
-                    "/api/analyze/barcode", json={"barcode": "8901725013684"}, headers={"Origin": "http://localhost:3000"}
+                    "/api/analyze/barcode", json={"barcode": "8901725013684"}, headers={"Origin": "http://localhost:3010"}
                 )
         self.assertEqual(resp.status_code, 500)
         self.assertNotIn("secret", resp.text)
@@ -315,10 +316,9 @@ class TestApi(ApiTestCase):
 
     def test_translate_many_matches_lines_and_survives_merging(self) -> None:
         async def merging(text: str, source: str, target: str) -> str:
-            # Like the real model at times: joins the lines of a long request into one
-            return " ".join(f"T({x})" for x in text.split("\n")) if text.count("\n") > 1 else "\n".join(
-                f"T({x})" for x in text.split("\n")
-            )
+            # Like the real model at times: adds a heading and merges two lines, so the line count still matches
+            lines = [f"{n}. T({t})" for n, t in (x.split(". ", 1) for x in text.split("\n"))]
+            return "\n".join(["Translation:", lines[0] + " " + lines[1], *lines[2:]] if len(lines) > 2 else lines)
 
         with patch.object(languages, "translate", new=merging):
             two = asyncio.run(translate_many(["a", "b", "a", " "], "hi-IN"))
@@ -327,7 +327,12 @@ class TestApi(ApiTestCase):
         self.assertEqual(three, ["T(a)", "T(b)", "T(c)"])
         with patch.object(languages, "translate", new=AsyncMock(return_value=None)):
             self.assertEqual(asyncio.run(translate_many(["a"], "hi-IN")), [None])
+        with patch.object(languages, "translate", new=AsyncMock(return_value="no number")):
+            self.assertEqual(asyncio.run(translate_many(["a"], "hi-IN")), ["no number"])
         self.assertEqual(asyncio.run(translate_many(["a"], "en-IN")), ["a"])
+        for shifted in ("1. a b\n3. c", "1. a\nsplit\n2. b\n3. c", "2. a\n1. b\n3. c"):
+            self.assertIsNone(languages._numbered_lines(shifted, 3), shifted)
+        self.assertEqual(languages._numbered_lines("Heading:\n\u0967. a\n\u0968\u0964 b", 2), ["a", "b"])
 
     def test_runaway_translation_is_dropped(self) -> None:
         for reply, expected in (("**Namaste**", "Namaste"), ("aa bb " * 100, None)):
@@ -410,6 +415,25 @@ class TestApi(ApiTestCase):
             product = asyncio.run(parse_label_image(b""))
         self.assertEqual((llm.await_count, product.nutrition.energy_kcal), (2, 44))
         self.assertIn("150", str(product.additives_tags))
+
+    def test_the_word_null_is_not_a_product_name(self) -> None:
+        found = AsyncMock(return_value=(json.dumps({"product_name": "null", "brand": "None", "ingredients_text": "Sugar"}), "x"))
+        with (
+            patch("app.services.sarvam_vision._read_blocks", new=AsyncMock(return_value=[NS(text="Ingredients: Sugar")])),
+            patch("app.services.sarvam_vision.call_chat_completion", new=found),
+        ):
+            product = asyncio.run(parse_label_image(b""))
+        self.assertEqual((product.product_name, product.brand), ("Scanned Packaged Food", None))
+
+    def test_no_credit_is_not_blamed_on_the_photo(self) -> None:
+        photo = io.BytesIO()
+        Image.new("RGB", (20, 10)).save(photo, format="PNG")
+        for status, expected in ((402, 503), (400, 502)):
+            error = Exception("refused")
+            error.status_code = status
+            with patch("app.services.sarvam_vision._read_blocks", new=AsyncMock(side_effect=error)):
+                resp = self.client.post("/api/analyze/label", files={"file": ("a.png", photo.getvalue(), "image/png")})
+            self.assertEqual(resp.status_code, expected)
 
     def test_photo_location_is_removed(self) -> None:
         exif = Image.Exif()

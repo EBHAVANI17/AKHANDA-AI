@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Square, Volume2 } from "lucide-react";
+import { Loader2, Square, Volume2 } from "@/components/icons";
 import { speak } from "@/lib/api";
 import { errorKey, useApp } from "@/lib/app-state";
 import type { LanguageCode } from "@/lib/languages";

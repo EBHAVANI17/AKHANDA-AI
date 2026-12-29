@@ -11,7 +11,7 @@ import type {
   VoiceQAResponse,
 } from "./types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8010";
 
 /** `status` 0 means the server could not be reached. Screens turn the status into text in the user's language. */
 export class ApiError extends Error {

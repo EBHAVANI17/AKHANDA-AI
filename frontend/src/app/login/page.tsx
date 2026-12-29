@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Loader2, LogIn } from "@/components/icons";
+import { PackArt } from "@/components/art";
 import { Notice } from "@/components/ui";
 import { useApp, type TextKey } from "@/lib/app-state";
-import { AuthError, resetPassword, sendResetCode, signIn, signUp } from "@/lib/auth";
+import { AuthError, resetPassword, sendResetCode, signIn, signInWithGoogle, signUp } from "@/lib/auth";
 
 type Mode = "sign_in" | "sign_up" | "forgot" | "reset";
 
@@ -30,7 +31,7 @@ function authErrorKey(err: unknown, mode: Mode): TextKey {
 }
 
 export default function LoginPage() {
-  const { t, refreshUser, profile } = useApp();
+  const { t, user, refreshUser, profile } = useApp();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("sign_in");
   const [name, setName] = useState("");
@@ -39,6 +40,21 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TextKey | null>(null);
+
+  useEffect(() => {
+    if (user) router.replace(user.role === "admin" ? "/admin" : "/home");
+  }, [user, router]);
+
+  const google = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithGoogle(); // stays busy: the browser is leaving this page
+    } catch (err) {
+      setError(err instanceof AuthError && err.status < 500 ? "google_failed" : "error_connection");
+      setBusy(false);
+    }
+  };
 
   const go = (next: Mode) => {
     setMode(next);
@@ -61,9 +77,7 @@ export default function LoginPage() {
         if (mode === "reset") await resetPassword(email, code.trim(), password);
         await signIn(email, password);
       }
-      const user = await refreshUser();
-      if (user) router.push(user.role === "admin" ? "/admin" : "/app");
-      else setError("error_busy");
+      if (!(await refreshUser())) setError("error_busy");
     } catch (err) {
       setError(authErrorKey(err, mode));
     } finally {
@@ -73,8 +87,22 @@ export default function LoginPage() {
 
   const isNew = mode === "sign_up" || mode === "reset";
   return (
-    <div className="mx-auto max-w-md space-y-4" key={profile.language}>
-      <h1 className="text-2xl font-bold text-white">{t(TITLES[mode])}</h1>
+    <div className="mx-auto grid max-w-5xl items-stretch gap-8 lg:grid-cols-2" key={profile.language}>
+      <aside aria-hidden className="panel hidden flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
+        <PackArt className="h-80" />
+        <p className="text-3xl font-semibold leading-tight">{t("home_title")}</p>
+      </aside>
+      <div className="enter mx-auto w-full max-w-md space-y-4 lg:py-6">
+      <h1 className="text-3xl font-semibold tracking-tight text-ink">{t(TITLES[mode])}</h1>
+      {(mode === "sign_in" || mode === "sign_up") && (
+        <>
+          <button type="button" disabled={busy} onClick={google} className="btn-soft w-full">
+            <LogIn className="h-5 w-5" aria-hidden />
+            {t("sign_in_google")}
+          </button>
+          <p className="text-center text-sm text-muted">{t("or_email")}</p>
+        </>
+      )}
       <form onSubmit={submit} className="card space-y-4">
         {mode === "reset" && <Notice>{t("code_sent")}</Notice>}
         {mode === "sign_up" && (
@@ -107,7 +135,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className="field"
             />
-            {isNew && <span className="block text-sm text-slate-400">{t("password_rule")}</span>}
+            {isNew && <span className="block text-sm text-muted">{t("password_rule")}</span>}
           </label>
         )}
         {error && <Notice tone="bad">{t(error)}</Notice>}
@@ -116,7 +144,7 @@ export default function LoginPage() {
           {t(BUTTONS[mode])}
         </button>
         {mode === "sign_in" && (
-          <button type="button" onClick={() => go("forgot")} className="min-h-11 w-full text-sm text-slate-300 underline">
+          <button type="button" onClick={() => go("forgot")} className="min-h-11 w-full text-sm text-muted underline">
             {t("forgot_password")}
           </button>
         )}
@@ -124,9 +152,10 @@ export default function LoginPage() {
       <button type="button" onClick={() => go(mode === "sign_in" ? "sign_up" : "sign_in")} className="btn-soft w-full">
         {t(mode === "sign_in" ? "sign_up" : "sign_in")}
       </button>
-      <Link href="/app" className="block min-h-11 py-3 text-center text-sm text-slate-300 underline">
+      <Link href="/app" className="block min-h-11 py-3 text-center text-sm text-muted underline">
         {t("continue_guest")}
       </Link>
+      </div>
     </div>
   );
 }

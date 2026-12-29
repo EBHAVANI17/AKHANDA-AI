@@ -135,12 +135,27 @@ def _batches(texts: list[str]) -> list[list[str]]:
     return batches
 
 
+def _numbered_lines(reply: str, count: int) -> list[str] | None:
+    """The text after "1.", "2." and so on, or None unless every number is there once and in order.
+
+    Counting lines is not enough: the model can add a heading and merge two lines, which would
+    silently put each translation, even an allergy warning, beside the wrong text.
+    """
+    found = [m for line in reply.split("\n") if (m := re.match(r"\s*(\d+)\s*[.):\u0964]\s*(\S.*)", line))]
+    if [int(m[1]) for m in found] != list(range(1, count + 1)):
+        return None
+    after_first = reply[reply.index(found[0][0]) :]
+    if sum(1 for line in after_first.split("\n") if line.strip()) != count:
+        return None  # a line without a number: one text was split in two
+    return [m[2].strip() for m in found]
+
+
 async def translate_many(texts: list[str], target: LanguageCode) -> list[str | None]:
     """Translates English texts, one result per input; None where translation failed."""
     if target == "en-IN":
         return list(texts)
     flat = {t: re.sub(r"\s+", " ", t).strip() for t in texts}
-    keys = {t: cache.cache_key(TRANSLATE_MODEL, target, f) for t, f in flat.items()}
+    keys = {t: cache.cache_key(TRANSLATE_MODEL, "numbered", target, f) for t, f in flat.items()}
     done: dict[str, str] = await cache.get_many("translation", list(keys.values()), max_age_days=90)
     todo = list(dict.fromkeys(f for t, f in flat.items() if f and keys[t] not in done))
     limit = asyncio.Semaphore(3)  # Sarvam answers 429 to more parallel requests than this
@@ -148,13 +163,19 @@ async def translate_many(texts: list[str], target: LanguageCode) -> list[str | N
 
     async def run(batch: list[str]) -> None:
         async with limit:
-            joined = await translate("\n".join(batch), "en-IN", target)
-        lines = [line.strip() for line in (joined or "").split("\n") if line.strip()]
-        if len(lines) == len(batch):
-            fresh.update({cache.cache_key(TRANSLATE_MODEL, target, b): line for b, line in zip(batch, lines, strict=True)})
+            joined = await translate("\n".join(f"{i}. {b}" for i, b in enumerate(batch, 1)), "en-IN", target)
+            lines = _numbered_lines(joined, len(batch)) if joined else None
+            if joined and not lines and len(batch) == 1:
+                plain = await translate(batch[0], "en-IN", target)
+                lines = [plain] if plain and "\n" not in plain else None
+        if lines:
+            fresh.update(
+                {cache.cache_key(TRANSLATE_MODEL, "numbered", target, b): line for b, line in zip(batch, lines, strict=True)}
+            )
         elif joined and len(batch) > 1:
-            # Lines were merged or split, so we cannot tell which is which: ask one at a time
-            await asyncio.gather(*(run([b]) for b in batch))
+            # Lines were merged or split, so we cannot tell which is which: ask again in two halves
+            middle = len(batch) // 2
+            await asyncio.gather(run(batch[:middle]), run(batch[middle:]))
 
     await asyncio.gather(*(run(b) for b in _batches(todo)))
     await cache.put_many("translation", fresh)

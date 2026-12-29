@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     neon_ai_gateway_token: str = ""
     neon_ai_gateway_model: str = "claude-haiku-4-5"
 
-    allowed_origins: str = "http://localhost:3000"
+    allowed_origins: str = "http://localhost:3010"
 
     # Spend limits, in units (label scan 5, question 3, barcode 2, voice or translation 1).
     # Guests are counted per IP, and Indian mobile networks put many phones behind one IP.

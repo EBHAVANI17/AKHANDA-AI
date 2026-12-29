@@ -6,11 +6,21 @@ export type HealthGoal =
   | "hormonal_pcos"
   | "gut_preservative_sensitive"
   | "diabetes_metabolic"
-  | "general_wellness";
+  | "general_wellness"
+  | "weight_loss"
+  | "high_blood_pressure"
+  | "heart_cholesterol"
+  | "kidney_disease"
+  | "pregnancy";
+export type AgeGroup = "child" | "teen" | "adult" | "senior";
 
 export interface UserProfile {
   goals: HealthGoal[];
   sensitivities: string[];
+  /** Who the food is for */
+  age_group: AgeGroup | null;
+  /** True once the health questions were answered or skipped on this phone */
+  health_asked: boolean;
   language: LanguageCode;
   share_health_with_ai: boolean;
 }
@@ -83,12 +93,6 @@ export interface OriginAndFreshness {
   freshness_note: string;
 }
 
-export interface CompanyHealthIntelligence {
-  company_name: string;
-  parent_company?: string | null;
-  headquarters_country?: string | null;
-}
-
 export interface EvidenceCitation {
   source_name: string;
   jurisdiction: string;
@@ -121,7 +125,6 @@ export interface RiskReport {
   skin_and_hormonal_impact: string;
   future_health_risks: string;
   addiction_and_gut_microbiome_impact: string;
-  company_intelligence: CompanyHealthIntelligence | null;
   personalized_recommendations: string[];
   voice_summary_script: string;
   language: LanguageCode;
@@ -147,6 +150,8 @@ export interface ScanSummary {
 
 export interface AppUser {
   id: string;
+  /** From the login service; missing when it did not answer */
+  name?: string | null;
   email: string | null;
   role: "user" | "admin";
 }
@@ -171,6 +176,9 @@ export interface Review {
 export interface AdminOverview {
   stats: {
     total_users: number;
+    new_users_7d: number;
+    active_users_24h: number;
+    active_users_7d: number;
     total_scans: number;
     scans_24h: number;
     collected_products: number;
@@ -179,6 +187,7 @@ export interface AdminOverview {
   };
   daily_unit_cap: number;
   health_24h: { name: string; total: number; failed: number; average_ms: number; slowest_ms: number }[];
+  daily_people: { day: string; accounts: number; guests: number; scans: number }[]; // newest first
   daily_units: { day: string; units: number }[];
   recent_scans: (ScanSummary & { source: string; engine: string })[];
   recent_reviews: Review[];

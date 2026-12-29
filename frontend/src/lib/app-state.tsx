@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import english from "@/i18n/en-IN.json";
 import { ApiError, fetchMe, setSignedIn, translateTexts } from "./api";
-import { getToken } from "./auth";
+import { getAccount, getToken } from "./auth";
 import { LANGUAGES, RTL, type LanguageCode } from "./languages";
 import type { AppUser, UserProfile } from "./types";
 
@@ -11,9 +11,11 @@ export type TextKey = keyof typeof english;
 type Texts = Record<TextKey, string>;
 
 const PROFILE_KEY = "akhanda_profile";
-const DEFAULT_PROFILE: UserProfile = {
+export const DEFAULT_PROFILE: UserProfile = {
   goals: ["general_wellness"],
   sensitivities: [],
+  age_group: null,
+  health_asked: false,
   language: "en-IN",
   share_health_with_ai: false,
 };
@@ -58,7 +60,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const hasSession = Boolean(await getToken());
       setSignedIn(hasSession);
-      if (hasSession) next = await fetchMe();
+      if (hasSession) {
+        const [me, account] = await Promise.all([fetchMe(), getAccount().catch(() => null)]);
+        next = { ...me, name: account?.name };
+      }
     } catch {
       setSignedIn(false); // scanning as a guest still works
     }

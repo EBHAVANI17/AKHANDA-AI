@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 import { useApp } from "@/lib/app-state";
 import { Notice } from "./ui";
 
@@ -59,8 +59,8 @@ export function BarcodeCamera({ onDetected, onClose }: Props) {
   return (
     <div className="card space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-100">{t("point_barcode")}</p>
-        <button type="button" onClick={onClose} aria-label={t("close")} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-slate-800">
+        <p className="text-sm text-body">{t("point_barcode")}</p>
+        <button type="button" onClick={onClose} aria-label={t("close")} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-lilac">
           <X className="h-6 w-6" aria-hidden />
         </button>
       </div>

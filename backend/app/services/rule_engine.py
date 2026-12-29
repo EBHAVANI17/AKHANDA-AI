@@ -25,7 +25,7 @@ from app.schemas import (
 from app.services.allergens import AllergenMatch, allergens_for, match_allergens
 from app.services.text_match import is_negated, mentions
 
-RULE_ENGINE_VERSION = "3.1.0"
+RULE_ENGINE_VERSION = "3.2.0"
 
 # Digits 2-3 of a licence number. FSSAI publishes no list we could find and other sources contradict
 # each other, so only codes confirmed on a pack we hold are named; others show as the bare code.
@@ -67,6 +67,13 @@ SUGAR_GOALS = {
     "hormonal_pcos": "hormonal balance / PCOS",
     "diabetes_metabolic": "diabetes / metabolic health",
 }
+SALT_GOALS = {"high_blood_pressure": "high blood pressure", "heart_cholesterol": "heart health", "kidney_disease": "kidney disease"}
+
+# Colours the EU makes carry a warning about activity and attention in children (Regulation 1333/2008, Annex V)
+CHILD_WARNING_COLOURS = {"102", "104", "110", "122", "124", "129"}
+# Added phosphates are absorbed easily; KDIGO advises people with kidney disease to consider them
+PHOSPHATE_ADDITIVES = {"338", "339", "340", "341", "343", "450", "451", "452", "541"}
+ENERGY_DENSE_KCAL = 275  # per 100 g; upper end of the World Cancer Research Fund's "energy-dense" line
 
 
 @dataclass(frozen=True)
@@ -368,6 +375,42 @@ def additive_codes(text: str) -> list[str]:
     return [f.code for f in _without(_find_additives(text), _unclear_codes(text)) if f.code]
 
 
+def _health_warnings(
+    profile: UserProfile, n: NutritionFacts, limits: Limits, additives: list[AdditiveFlag], text: str
+) -> list[str]:
+    """What the label means for this person's age and health conditions. Label facts only, never treatment advice."""
+    goals, age = set(profile.goals), profile.age_group
+    found: list[str] = []
+
+    def named(codes: set[str]) -> str:
+        return ", ".join(f.name for f in additives if codes & set(re.findall(r"\d+", f.code or "")))
+
+    # From half of the "high" line, because these people are advised to eat less salt or saturated fat than others
+    salt = [label for goal, label in SALT_GOALS.items() if goal in goals] + (["age 60 or over"] if age == "senior" else [])
+    if salt and (n.sodium_mg or 0) >= limits.sodium_high_mg / 2:
+        found.append(f"Salt matters for {', '.join(salt)}: {n.sodium_mg:g} mg sodium per {limits.unit}.")
+    if "heart_cholesterol" in goals and (n.saturated_fat_g or 0) >= limits.saturated_fat_high / 2:
+        found.append(f"Saturated fat matters for heart health: {n.saturated_fat_g:g} g per {limits.unit}.")
+    if "kidney_disease" in goals and (phosphates := named(PHOSPHATE_ADDITIVES)):
+        found.append(f"Added phosphates matter for kidney disease: {phosphates}. Ask your doctor.")
+    if "weight_loss" in goals:
+        if limits is SOLID and (n.energy_kcal or 0) >= ENERGY_DENSE_KCAL:
+            found.append(f"High in energy for losing weight: {n.energy_kcal:g} kcal per {limits.unit}.")
+        elif limits is LIQUID and (n.sugars_g or 0) >= limits.sugar_moderate:
+            found.append(f"A sugary drink adds energy without filling you: {n.sugars_g:g} g sugar per {limits.unit}.")
+    if age == "child":
+        if colours := named(CHILD_WARNING_COLOURS):
+            found.append(f"In Europe these colours carry a warning about children's activity and attention: {colours}.")
+        if (n.sugars_g or 0) >= limits.sugar_moderate:
+            found.append(f"Sugar matters for children: {n.sugars_g:g} g per {limits.unit}.")
+    if mentions(r"\bcaffeine", text):
+        if age in ("child", "teen"):
+            found.append("Contains caffeine, which is not advised for children and teenagers.")
+        if "pregnancy" in goals:
+            found.append("Contains caffeine. Limit it in pregnancy and while breastfeeding, and ask your doctor.")
+    return found
+
+
 def assess_product(product: ProductData, profile: UserProfile, today: date | None = None) -> Assessment:
     text = f"{product.ingredients_text} {' '.join(product.additives_tags)}".lower()
     warnings: list[str] = []
@@ -421,6 +464,10 @@ def assess_product(product: ProductData, profile: UserProfile, today: date | Non
         if preservatives:
             personal.append(f"You asked to avoid preservatives: {', '.join(preservatives)}.")
             penalty += 5
+
+    for warning in _health_warnings(profile, n, limits, additives, text):
+        personal.append(warning)
+        penalty += 5
 
     allergen_matches, _ = match_allergens(product, profile)
     penalty += 15 * len(allergen_matches)

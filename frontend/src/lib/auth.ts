@@ -34,6 +34,31 @@ export const resetPassword = (email: string, otp: string, password: string) =>
   post("email-otp/reset-password", { email, otp, password });
 export const signOut = () => post("sign-out", {});
 
+/** Leaves this site for Google's sign-in page. Google sends the user back to /login/done. */
+export async function signInWithGoogle(): Promise<void> {
+  const res = await fetch(`${BASE}/sign-in/social`, { method: "POST" });
+  const { url } = (await res.json().catch(() => ({}))) as { url?: string };
+  if (!res.ok || !url?.startsWith("https://")) throw new AuthError(res.status, "GOOGLE_UNAVAILABLE");
+  window.location.assign(url);
+}
+
+/** Swaps the one-time code in the address for a session cookie. The code works only once. */
+export async function finishGoogleSignIn(): Promise<void> {
+  const verifier = new URLSearchParams(window.location.search).get("neon_auth_session_verifier");
+  window.history.replaceState(null, "", window.location.pathname);
+  if (!verifier) throw new AuthError(400, "GOOGLE_CANCELLED");
+  if (!(await getAccount(verifier))) throw new AuthError(401, "GOOGLE_FAILED");
+  cached = null;
+}
+
+/** The name and email held by the login service, or null when nobody is signed in. */
+export async function getAccount(verifier?: string): Promise<{ name: string | null; email: string | null } | null> {
+  const query = verifier ? `?${new URLSearchParams({ neon_auth_session_verifier: verifier })}` : "";
+  const res = await fetch(`${BASE}/get-session${query}`, { cache: "no-store" });
+  if (!res.ok) return null;
+  return ((await res.json()) as { user?: { name: string | null; email: string | null } | null }).user ?? null;
+}
+
 /** A short-lived token for our own API, or null for guests. */
 export async function getToken(): Promise<string | null> {
   if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;

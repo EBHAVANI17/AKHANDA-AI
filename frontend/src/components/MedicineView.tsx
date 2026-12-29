@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
-import { AlertTriangle, RotateCcw, Stethoscope } from "lucide-react";
+import { AlertTriangle, RotateCcw, Stethoscope } from "@/components/icons";
 import { useApp, useTranslated } from "@/lib/app-state";
 import type { AnalysisResponse, MedicineInfo, ProductData } from "@/lib/types";
 import { ListenButton } from "./ListenButton";
 import { AllergyAlert, AllergiesNotFound } from "./ReportView";
 import { ReviewBox } from "./ReviewBox";
+import { WhoToAsk } from "./WhoToAsk";
 import { Both, English, Notice, Section } from "./ui";
 
 interface Props {
@@ -40,28 +41,28 @@ export function MedicineView({ result, medicine, onCorrect }: Props) {
   const sameLanguage = report.language === language;
 
   return (
-    <article className="space-y-4">
+    <article className="enter mx-auto max-w-4xl space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-white">{product.product_name}</h1>
-        {product.brand && product.brand !== product.product_name && <p className="text-sm text-slate-300">{product.brand}</p>}
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">{product.product_name}</h1>
+        {product.brand && product.brand !== product.product_name && <p className="text-sm text-muted">{product.brand}</p>}
       </header>
 
       <AllergyAlert alerts={report.allergen_alerts} tr={tr} />
 
-      <section role="alert" className="flex gap-3 rounded-2xl border-2 border-amber-400 bg-amber-500/15 p-4 text-lg font-bold text-amber-100">
+      <section role="alert" className="flex gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-lg font-bold text-amber-900">
         <Stethoscope className="mt-1 h-6 w-6 shrink-0" aria-hidden />
         <Both k="medicine_notice" />
       </section>
 
       {dates?.freshness_status === "expired" && (
-        <p role="alert" className="flex gap-2 rounded-2xl border-2 border-rose-400 bg-rose-600/25 p-4 font-bold text-rose-50">
+        <p role="alert" className="flex gap-2 rounded-2xl border-2 border-rose-400 bg-rose-100 p-4 font-bold text-rose-900">
           <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden />
           <span>{both(dates.freshness_note)}</span>
         </p>
       )}
 
       <ListenButton text={sameLanguage ? report.voice_summary_script : t("medicine_notice")} language={language} />
-      {sameLanguage && report.closest_voice && <p className="text-xs text-slate-400">{t("close_voice")}</p>}
+      {sameLanguage && report.closest_voice && <p className="text-xs text-muted">{t("close_voice")}</p>}
       {status === "working" && <Notice>{t("translating")}</Notice>}
       {status === "failed" && <Notice>{t("translate_failed")}</Notice>}
       {medicine.prescription_only && (
@@ -78,32 +79,32 @@ export function MedicineView({ result, medicine, onCorrect }: Props) {
             <Both k="medicine_unknown" />
           </p>
         )}
-        <ul className="divide-y divide-slate-800">
+        <ul className="divide-y divide-line">
           {medicine.ingredients.map((i) => (
             <li key={i.name} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
-              <h3 className="text-base font-semibold text-white">
+              <h3 className="text-base font-semibold text-ink">
                 <bdi>{i.name}</bdi>
               </h3>
               <div>
-                <strong className="font-semibold text-slate-300">{t("medicine_use")}: </strong>
+                <strong className="font-semibold text-muted">{t("medicine_use")}: </strong>
                 {both(i.used_for)}
               </div>
               <div>
-                <strong className="font-semibold text-amber-300">{t("medicine_caution")}: </strong>
+                <strong className="font-semibold text-amber-900">{t("medicine_caution")}: </strong>
                 {both(i.caution)}
               </div>
             </li>
           ))}
         </ul>
         {product.ingredients_text && (
-          <div className="rounded-xl bg-slate-950 p-3">
-            <h3 className="font-semibold text-slate-300">{t("medicine_printed")}</h3>
+          <div className="rounded-xl bg-mist p-3">
+            <h3 className="font-semibold text-muted">{t("medicine_printed")}</h3>
             <p lang="en" dir="ltr" className="break-words">
               {product.ingredients_text}
             </p>
           </div>
         )}
-        <div className="text-xs text-slate-400">
+        <div className="text-xs text-muted">
           <Both k="medicine_partial" />
         </div>
       </Section>
@@ -114,6 +115,8 @@ export function MedicineView({ result, medicine, onCorrect }: Props) {
           <p>{both(dates.freshness_note)}</p>
         </Section>
       )}
+
+      <WhoToAsk product={product} />
 
       {onCorrect && (
         <button

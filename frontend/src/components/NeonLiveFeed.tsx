@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Radio } from "lucide-react";
+import { Radio } from "@/components/icons";
 import { createRealtimeClient, type SealedLiveQuery } from "@neon/realtime/client";
 import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
 import { getToken } from "@/lib/auth";
@@ -23,10 +23,10 @@ function LiveScanList({ initialSealed }: { initialSealed: SealedLiveQuery<LiveSc
   const { data, status, error } = useLiveQuery(initialSealed, { refreshQuery });
 
   if (status === "error") {
-    return <p className="text-xs text-rose-300">Realtime error: {error?.message}</p>;
+    return <p className="text-xs text-rose-700">Realtime error: {error?.message}</p>;
   }
   if (!data || data.length === 0) {
-    return <p className="text-xs text-slate-400">Connected. New scans appear here.</p>;
+    return <p className="text-xs text-muted">Connected. New scans appear here.</p>;
   }
 
   return (
@@ -34,10 +34,10 @@ function LiveScanList({ initialSealed }: { initialSealed: SealedLiveQuery<LiveSc
       {data.map((row) => (
         <li
           key={row.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2"
+          className="flex items-center justify-between gap-2 rounded-lg border border-line bg-mist px-3 py-2"
         >
-          <span className="truncate font-medium text-slate-200">{row.product_name}</span>
-          <span className="shrink-0 text-slate-400">
+          <span className="truncate font-medium text-body">{row.product_name}</span>
+          <span className="shrink-0 text-muted">
             {row.health_score === null ? "Not scored" : `${row.health_score}/100`} · {row.verdict.replaceAll("_", " ")}
           </span>
         </li>
@@ -75,18 +75,18 @@ export function NeonLiveFeed() {
 
   return (
     <div className="card">
-      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-emerald-300">
+      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-emerald-800">
         <Radio className="h-3.5 w-3.5" />
         Live scans (Neon Realtime)
       </div>
       {initError ? (
-        <p className="text-xs text-amber-300">{initError}</p>
+        <p className="text-xs text-amber-900">{initError}</p>
       ) : sealed ? (
         <RealtimeProvider client={client}>
           <LiveScanList initialSealed={sealed} />
         </RealtimeProvider>
       ) : (
-        <p className="text-xs text-slate-400">Connecting…</p>
+        <p className="text-xs text-muted">Connecting…</p>
       )}
     </div>
   );

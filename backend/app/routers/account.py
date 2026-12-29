@@ -10,7 +10,7 @@ from app.schemas import ConsentRequest, ReviewCreateRequest
 
 router = APIRouter(prefix="/api")
 
-POLICY_VERSION = "2026-12-28"  # keep in step with frontend/src/app/privacy/page.tsx
+POLICY_VERSION = "2026-12-29.2"  # keep in step with frontend/src/app/privacy/page.tsx
 
 
 @router.get("/me")

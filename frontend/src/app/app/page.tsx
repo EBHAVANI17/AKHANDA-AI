@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Barcode, Camera, ImageIcon, RotateCcw } from "lucide-react";
+import { Barcode, Camera, ImageIcon, RotateCcw } from "@/components/icons";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { ReportView } from "@/components/ReportView";
-import { Both, Busy, Notice } from "@/components/ui";
+import { PackArt } from "@/components/art";
+import { Both, Notice, Scanning } from "@/components/ui";
 import { analyzeBarcode, analyzeLabel, analyzeManual } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
 import { shrinkPhoto } from "@/lib/photo";
@@ -73,9 +74,9 @@ export default function ScanPage() {
   const incomplete = !medicine && (result?.report.overall_verdict === "insufficient_data" || result?.report.health_score === null);
 
   return (
-    <div ref={top} className="scroll-mt-20 space-y-4">
+    <div ref={top} className="mx-auto max-w-4xl scroll-mt-20 space-y-4">
       {error && <Notice tone="bad">{t(error)}</Notice>}
-      {busy && <Busy label={t(busy)} />}
+      {busy && <Scanning label={t(busy)} />}
 
       {!busy && result && (
         <>
@@ -101,9 +102,14 @@ export default function ScanPage() {
       )}
 
       {!busy && !result && (
-        <fieldset disabled={!ready} className="space-y-4">
-          <h1 className="text-2xl font-bold text-white">{t("scan_title")}</h1>
-          <p className="text-base leading-relaxed text-slate-200">{t("scan_help")}</p>
+        <fieldset disabled={!ready} className="enter space-y-4">
+          <header className="panel flex items-center gap-4 p-6 sm:p-10">
+            <div className="min-w-0 flex-1 space-y-3">
+              <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{t("scan_title")}</h1>
+              <p className="text-base leading-relaxed text-white/90">{t("scan_help")}</p>
+            </div>
+            <PackArt className="hidden h-56 shrink-0 min-[400px]:block max-sm:h-32" />
+          </header>
           <PhotoButton main capture label={t("take_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
           <PhotoButton label={t("choose_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
           {cameraOpen ? (
@@ -121,7 +127,7 @@ export default function ScanPage() {
               lookUp(barcode);
             }}
           >
-            <label htmlFor="barcode" className="block text-sm text-slate-200">
+            <label htmlFor="barcode" className="block text-sm text-body">
               {t("type_barcode")}
             </label>
             <div className="flex gap-2">
@@ -149,7 +155,7 @@ export default function ScanPage() {
 function PhotoButton({ label, main, capture, onChange }: { label: string; main?: boolean; capture?: boolean; onChange: React.ChangeEventHandler<HTMLInputElement> }) {
   const Icon = capture ? Camera : ImageIcon;
   return (
-    <label className={`${main ? "btn-main min-h-16 text-lg" : "btn-soft"} w-full cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-emerald-300`}>
+    <label className={`${main ? "btn-main min-h-16 text-lg" : "btn-soft"} w-full cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand`}>
       <Icon className="h-6 w-6" aria-hidden />
       {label}
       <input type="file" accept="image/*" capture={capture ? "environment" : undefined} onChange={onChange} className="sr-only" />

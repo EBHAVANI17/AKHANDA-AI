@@ -18,7 +18,20 @@ GitHub stops scheduled checks after 60 days without activity in a public reposit
 | `ai unavailable` | The last five AI questions within an hour all failed; reports use rules only | Check Sarvam credits and `SARVAM_API_KEY`, then the Groq backup |
 | No answer | The server is down | Read the Render logs |
 
+## Google sign-in: use your own keys before the public launch
+
+The app now uses Neon's shared Google keys. They are only for development, and Google's page says "Neon Auth" instead of Akhanda.
+
+1. In Google Cloud Console, set up the consent screen: app name, support email and your domain.
+2. Create an OAuth client of type **Web application**. As the authorised redirect URI, enter your `NEON_AUTH_BASE_URL` followed by `/callback/google`, with no slash at the end.
+3. In the Neon console, open Settings > Auth > OAuth providers on the main branch. Remove Google, then add it again with your client ID and secret. Google sign-in does not work between those two steps.
+4. Add the live website address (with `https://`, no slash at the end) to Neon's trusted domains, and to `ALLOWED_ORIGINS` on the server.
+5. Publish the Google app. While it is in "Testing", only the test users you list can sign in.
+6. Turn off "Allow Localhost" in Neon Auth on the main branch.
+
 ## Looking into a problem
+
+- **Photos fail with "The service is busy":** check the Sarvam credit first. The Render log then says `PaymentRequiredError`.
 
 - **Admin page, "Health, last 24 hours":** calls, failures and speed for every address and AI provider. Kept for 30 days in `scanner.metrics`.
 - **Render logs:** every error reply carries a `request_id`. Search the logs for it to find the full error.
