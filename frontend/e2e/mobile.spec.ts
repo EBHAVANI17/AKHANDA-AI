@@ -411,3 +411,17 @@ test("the phone reads the report when our voice service is down", async ({ page 
   await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
   await expect(page.getByText("The service is busy", { exact: false })).toBeVisible();
 });
+
+test("a visitor without a pack can open the example report, with their own allergies", async ({ page }) => {
+  await mock(page, { "/api/analyze/manual": report });
+  await page.goto("/app");
+  const sent = page.waitForRequest("**/api/analyze/manual");
+  await page.getByRole("button", { name: "Example report" }).click();
+  const body = (await sent).postDataJSON();
+  expect(body.product.product_name).toBe("Cashew biscuits");
+  expect(body.profile).toBeTruthy();
+  await expect(page.getByText("Example report")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Listen to the report" })).toBeVisible();
+  await page.getByRole("button", { name: "Scan another" }).click();
+  await expect(page.getByRole("button", { name: "Example report" })).toBeVisible();
+});

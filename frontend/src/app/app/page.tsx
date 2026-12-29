@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Barcode, Camera, ImageIcon, RotateCcw } from "@/components/icons";
+import { Barcode, Camera, ImageIcon, RotateCcw, ScanLine } from "@/components/icons";
 import type { First } from "@/components/AskBox";
 import { ASK_FIRST_ID, AskFirst, type FirstQuestion } from "@/components/AskFirst";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
@@ -10,6 +10,7 @@ import { PackArt } from "@/components/art";
 import { Both, Notice, Scanning } from "@/components/ui";
 import { analyzeBarcode, analyzeLabel, analyzeManual } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
+import { EXAMPLE_PACK } from "@/lib/example";
 import { shrinkPhoto } from "@/lib/photo";
 import type { AnalysisResponse } from "@/lib/types";
 
@@ -19,6 +20,7 @@ export default function ScanPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<TextKey | null>(null);
   const [error, setError] = useState<TextKey | null>(null);
+  const [example, setExample] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [barcode, setBarcode] = useState("");
   const [note, setNote] = useState<FirstQuestion>("");
@@ -73,6 +75,7 @@ export default function ScanPage() {
       return;
     }
     setPhotoUrl(null);
+    setExample(false);
     void run("looking_up", false, () => analyzeBarcode(digits, profile));
   };
 
@@ -80,6 +83,7 @@ export default function ScanPage() {
     const file = e.target.files?.[0];
     e.target.value = ""; // lets the same photo be chosen again
     if (!file) return;
+    setExample(false);
     void run("reading_label", true, async () => {
       const photo = await shrinkPhoto(file);
       setPhotoUrl(URL.createObjectURL(photo));
@@ -87,7 +91,15 @@ export default function ScanPage() {
     });
   };
 
+  const showExample = () => {
+    setPhotoUrl(null);
+    setBarcode("");
+    setExample(true);
+    void run("looking_up", false, () => analyzeManual(EXAMPLE_PACK, profile));
+  };
+
   const reset = () => {
+    setExample(false);
     setResult(null);
     setPhotoUrl(null);
     setBarcode("");
@@ -107,6 +119,7 @@ export default function ScanPage() {
 
       {!busy && result && (
         <>
+          {example && <Notice>{t("example_report")}</Notice>}
           {(incomplete || result.product.source === "open_food_facts") && (
             <div className="space-y-3">
               <Notice>
@@ -175,6 +188,10 @@ export default function ScanPage() {
               </button>
             </div>
           </form>
+          <button type="button" onClick={showExample} className="btn-soft w-full">
+            <ScanLine className="h-5 w-5" aria-hidden />
+            {t("example_report")}
+          </button>
         </fieldset>
       )}
       {!result && <AskFirst value={note} onChange={changeNote} />}
