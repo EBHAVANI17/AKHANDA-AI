@@ -44,6 +44,11 @@ const fits = (page: Page) =>
 
 const scanPhoto = (page: Page) => page.locator("input[type=file]").first().setInputFiles(PHOTO);
 
+async function chooseLanguage(page: Page, code: string) {
+  await page.locator("header button[aria-haspopup=dialog]").click();
+  await page.locator(`dialog [data-language="${code}"]`).click();
+}
+
 test("every language fits the screen and keeps English beside the warnings", async ({ page }) => {
   test.setTimeout(120_000);
   await mock(page, { "/api/analyze/label": report, "/api/translate": 503 });
@@ -51,7 +56,7 @@ test("every language fits the screen and keeps English beside the warnings", asy
   await scanPhoto(page);
   await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
   for (const { code } of LANGUAGES) {
-    await page.locator("header select").selectOption(code);
+    await chooseLanguage(page, code);
     await expect(page.locator("html")).toHaveAttribute("dir", RTL.includes(code) ? "rtl" : "ltr");
     await expect(page.getByText("High risk").first()).toBeVisible();
     await expect(page.getByText("Allergy warning").first()).toBeVisible();
@@ -76,11 +81,11 @@ test("the landing page and the user's home page fit in every language", async ({
     await page.goto(path);
     await expect(page.getByRole("link", { name: "Start scanning" }).first()).toBeVisible();
     for (const { code } of LANGUAGES) {
-      await page.locator("header select").selectOption(code);
+      await chooseLanguage(page, code);
       await expect(page.locator("html")).toHaveAttribute("dir", RTL.includes(code) ? "rtl" : "ltr");
       await fits(page);
     }
-    await page.locator("header select").selectOption("en-IN");
+    await chooseLanguage(page, "en-IN");
   }
 });
 
@@ -159,7 +164,7 @@ test("the first visit after sign-in asks about health, once, and the answers go 
   await expect(page.getByText("High blood pressure")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Welcome, Asha" })).toBeVisible();
-  await page.getByRole("link", { name: "Scan", exact: true }).click();
+  await page.locator("nav").getByRole("link", { name: "Scan", exact: true }).click();
   await scanPhoto(page);
   await expect(page.getByText("High risk").first()).toBeVisible();
   const sent = requests.find((r) => r.path === "/api/analyze/label")!.body;
@@ -185,7 +190,7 @@ test("allergies saved on the phone are sent with the photo and shown first", asy
   await page.getByRole("button", { name: "Peanut" }).click();
   await page.reload();
   await expect(page.getByRole("button", { name: "Peanut" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "Scan", exact: true }).click();
+  await page.locator("nav").getByRole("link", { name: "Scan", exact: true }).click();
   await scanPhoto(page);
   const alert = page.getByRole("alert").filter({ hasText: "cashew" });
   await expect(alert).toBeVisible();
@@ -252,12 +257,12 @@ test("a medicine shows facts and the doctor notice, never a score, in every lang
   await scanPhoto(page);
   await expect(page.getByText("Fever and mild to moderate pain.")).toBeVisible();
   for (const { code } of LANGUAGES) {
-    await page.locator("header select").selectOption(code);
+    await chooseLanguage(page, code);
     await expect(page.getByText("Please contact a doctor or pharmacist before taking it").first()).toBeVisible();
     await expect(page.getByText("/100")).toHaveCount(0);
     await fits(page);
   }
-  await page.locator("header select").selectOption("en-IN");
+  await chooseLanguage(page, "en-IN");
   await expect(page.getByText("Ask about this food")).toHaveCount(0);
   await page.getByRole("button", { name: "This is food, not a medicine" }).click();
   await expect(page.getByText("High risk").first()).toBeVisible();
@@ -304,11 +309,11 @@ test("sign in, history and deleting data", async ({ page }) => {
   await page.getByLabel("Password").fill("long-enough");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/home");
-  await page.getByRole("link", { name: "History" }).click();
+  await page.locator("nav").getByRole("link", { name: "History" }).click();
   await page.getByRole("link", { name: /^16/ }).click();
   await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
   expect(requests.find((r) => r.path === "/api/me/scans")!.auth).toMatch(/^Bearer /);
-  await page.getByRole("link", { name: "Profile" }).click();
+  await page.locator("nav").getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: "Delete all my data" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("Your data has been deleted.")).toBeVisible();
