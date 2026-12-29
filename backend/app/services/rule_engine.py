@@ -25,7 +25,7 @@ from app.schemas import (
 from app.services.allergens import AllergenMatch, allergens_for, match_allergens
 from app.services.text_match import is_negated, mentions
 
-RULE_ENGINE_VERSION = "3.0.0"
+RULE_ENGINE_VERSION = "3.1.0"
 
 # Digits 2-3 of a licence number. FSSAI publishes no list we could find and other sources contradict
 # each other, so only codes confirmed on a pack we hold are named; others show as the bare code.
@@ -115,10 +115,34 @@ def _find_additive_codes(text: str) -> set[str]:
     return codes
 
 
+_CLASS_CODES_RE = re.compile(
+    r"\b(colou?rs?|preservatives?|acidity regulators?|antioxidants?|emulsifiers?|stabili[sz]ers?|thickeners?|"
+    r"anti[\s-]?caking agents?|flavou?r enhancers?|raising agents?|leavening agents?|sweeteners?|humectants?)"
+    r"\s*[(\[]([^()\[\]]+)"
+)
+
+
+def _unclear_codes(text: str) -> dict[str, str]:
+    """Codes that cannot be right for the class printed before them, so the photo was probably misread: number -> class."""
+    unclear = {}
+    for m in _CLASS_CODES_RE.finditer(text):
+        for token in re.split(r"[,&;/]|\band\b", m.group(2)):
+            bare = re.sub(r"^\s*(?:ins|e)\s*[-:.]?", "", token)
+            code = _BARE_CODE_RE.fullmatch(bare.strip())
+            if not code:
+                continue
+            number = code.group(1)
+            wrong_class = m.group(1).startswith("colo") and not 100 <= int(number) < 200  # all colours are 100-199
+            if wrong_class or (bare == token and number not in KNOWN_ADDITIVES):  # "INS 999" is listed as unrated
+                unclear[number] = m.group(1)
+    return unclear
+
+
 def _serving_amount(n: NutritionFacts) -> float | None:
     if n.serving_size_g:
         return n.serving_size_g
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:g|gm|gms|ml)\b", (n.serving_size or "").lower())
+    # "+ 150 ml water" is what the user adds, not what the pack contains
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:g|gm|gms|ml)\b(?!\s*(?:hot |cold |warm |of )*(?:water|milk))", (n.serving_size or "").lower())
     return float(m.group(1)) if m and float(m.group(1)) > 0 else None
 
 
@@ -135,7 +159,7 @@ def nutrition_per_100(n: NutritionFacts) -> NutritionFacts | None:
         for f in (*CORE_NUTRITION_FIELDS, "added_sugars_g", "fiber_g")
         if (value := getattr(n, f)) is not None
     }
-    return n.model_copy(update={**scaled, "basis": "per_100ml" if is_liquid else "per_100g"})
+    return NutritionFacts(**{**n.model_dump(), **scaled, "basis": "per_100ml" if is_liquid else "per_100g"})
 
 
 def nutrition_completeness(product: ProductData) -> tuple[int, list[str]]:
@@ -334,13 +358,26 @@ def _find_additives(text: str) -> list[AdditiveFlag]:
     return flags
 
 
+def _without(additives: list[AdditiveFlag], unclear: dict[str, str]) -> list[AdditiveFlag]:
+    return [f for f in additives if not unclear.keys() & set(re.findall(r"\d+", f.code or ""))]
+
+
+def additive_codes(text: str) -> list[str]:
+    """Codes of the additives named or numbered in a printed ingredients list."""
+    text = text.lower()
+    return [f.code for f in _without(_find_additives(text), _unclear_codes(text)) if f.code]
+
+
 def assess_product(product: ProductData, profile: UserProfile, today: date | None = None) -> Assessment:
     text = f"{product.ingredients_text} {' '.join(product.additives_tags)}".lower()
     warnings: list[str] = []
     personal: list[str] = []
     penalty = 0
 
-    additives = _find_additives(text)
+    unclear = _unclear_codes(text)
+    additives = _without(_find_additives(text), unclear)
+    for number, kind in unclear.items():
+        warnings.append(f"The code after \"{kind}\" was read as {number}, which does not fit. Check it on the pack.")
     penalty += sum({"high": 12, "moderate": 6, "low": 1}.get(f.risk_level, 0) for f in additives)
 
     for keyword, level, message in INGREDIENT_KEYWORDS:

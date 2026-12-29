@@ -15,7 +15,7 @@ import psycopg
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from PIL import Image
 
-from app import db, repo
+from app import db, metrics, repo
 from app.config import settings
 from tests.common import FULL_NUTRITION, LLM, TEST_DATABASE_URL, ApiTestCase
 
@@ -146,6 +146,24 @@ class TestAccounts(ApiTestCase):
 
         self.client.delete("/api/me", headers=boss)
         self.assertEqual(self.client.get("/api/me", headers=boss).json()["role"], "admin")
+
+    def test_health_numbers_reach_the_admin_and_hold_no_ids(self) -> None:
+        scan_id = self.scan(token("eve1"))["scan_id"]
+        self.client.get(f"/api/me/scans/{scan_id}", headers=token("eve1"))
+        taken = metrics.take()
+        repo.add_metrics(taken)
+        repo.add_metrics(taken)  # a second minute in the same hour adds up
+        rows = {r["name"]: r for r in repo.admin_overview()["health_24h"]}
+        self.assertGreaterEqual(rows["POST /api/analyze/manual"]["total"], 2)
+        self.assertIn("GET /api/me/scans/{scan_id}", rows)
+        self.assertNotIn(scan_id, str(rows))
+
+    def test_ready_reports_a_failing_ai(self) -> None:
+        for _ in range(metrics.AI_ANSWERS_WATCHED):
+            metrics.record_ai_answer(False)
+        self.assertEqual(self.client.get("/ready").json(), {"status": "ai unavailable"})
+        metrics.record_ai_answer(True)
+        self.assertEqual(self.client.get("/ready").status_code, 200)
 
     def test_reviews(self) -> None:
         self.assertEqual(self.client.post("/api/reviews", json={"product_name": "x", "rating": 9}).status_code, 422)

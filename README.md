@@ -26,13 +26,17 @@ Akhanda says "not enough information" when a label was not read, and asks for a 
 
 Six photographed Indian packs in `backend/eval/real_packs_eval.json`. This is a small sample: treat it as a regression check, not as proof of accuracy.
 
-| | Rules only, on checked label text | Live, from barcode or photo |
-| --- | --- | --- |
-| High risk or not: accuracy, precision, recall, F1 | 1.000 | 1.000 (6 of 6) |
-| Additive precision | 1.000 | 0.743 |
-| Additive recall | 1.000 | 0.743 |
+| | Rules only, on checked label text | From the photo (3 runs) | From the barcode, photo if needed |
+| --- | --- | --- | --- |
+| Packs given a verdict | 6 of 6 | 5 of 6 | 6 of 6 |
+| Verdicts that were right | 6 of 6 | 5 of 5 | 6 of 6 |
+| Additives found | 100% | 93% | 74% |
+| Allergens found | 19 of 19 | 19 of 19 | 19 of 19 |
+| Nutrition values right | 50 of 50 | 41 of 50 | 40 of 50 |
 
-The live run missed all five additives of one pack because its public barcode record does not list them, and misread two codes on another.
+- The photo without a verdict had its nutrition table read one row out of step. The app noticed that the numbers were impossible and said "not enough information".
+- Two codes hidden by glare on one pack are reported as "check it on the pack" instead of being named wrongly.
+- Public barcode records can be old or incomplete, so those results ask for a photo of the label.
 
 ## Known limits
 
@@ -82,6 +86,8 @@ Without `DATABASE_URL` scanning works, but accounts, history and reviews do not.
 
 **Try it on a real phone:** browsers allow the camera, microphone and sign-in only over HTTPS (or `localhost`), so use the deployed site.
 
+Looking after the live app (alerts, staging, undoing a release, backups): see [OPERATIONS.md](OPERATIONS.md).
+
 ## Tests
 
 ```powershell
@@ -89,6 +95,7 @@ cd backend
 .\.venv\Scripts\ruff check .
 .\.venv\Scripts\python -m unittest            # account tests need TEST_DATABASE_URL (a throwaway Postgres)
 .\.venv\Scripts\python eval\evaluate.py --dataset eval\real_packs_eval.json --offline --min 0.9
+.\.venv\Scripts\python eval\evaluate.py --dataset eval\real_packs_eval.json --photos   # uses Sarvam credits
 cd ..\frontend
 npm run lint; npm run typecheck
 npm run test:e2e                               # three phone sizes, all languages
