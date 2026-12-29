@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Pencil, ScanLine } from "@/components/icons";
+import { AlertTriangle, History, Pencil, ScanLine, ShieldCheck, UserRound } from "@/components/icons";
 import { PackArt } from "@/components/art";
 import { ScoreBars, VerdictRing } from "@/components/charts";
 import { AGES, CONDITIONS } from "@/components/HealthFields";
@@ -14,6 +14,12 @@ import { fetchScans } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
 import type { ScanSummary } from "@/lib/types";
 
+const QUICK = [
+  { href: "/app", label: "nav_scan", Icon: ScanLine },
+  { href: "/history", label: "nav_history", Icon: History },
+  { href: "/profile", label: "nav_profile", Icon: UserRound },
+  { href: "/privacy", label: "privacy", Icon: ShieldCheck },
+] as const;
 const LIST_LIMIT = 100; // the server sends at most this many scans
 
 export default function UserHomePage() {
@@ -55,25 +61,46 @@ export default function UserHomePage() {
 
   const health = [...AGES.filter((a) => a.id === profile.age_group), ...CONDITIONS.filter((c) => profile.goals.includes(c.id))];
   const count = (n: number) => (scans?.length === LIST_LIMIT ? `${n}+` : n);
+  const last = scans?.[0];
   return (
     <div className="enter space-y-4">
-      <header className="panel flex items-center gap-4 p-6 sm:p-9">
-        <div className="min-w-0 flex-1 space-y-6">
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl sm:leading-tight">
-            {t("welcome")}
-            {user.name && (
-              <>
-                , <bdi>{user.name}</bdi>
-              </>
-            )}
-          </h1>
+      <header className="flex items-center gap-4 px-1">
+        <span aria-hidden className="navy grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-semibold uppercase text-white">
+          {[...(user.name || user.email || "A")][0]}
+        </span>
+        <h1 className="min-w-0 text-2xl font-semibold leading-snug tracking-tight sm:text-3xl sm:leading-snug">
+          {user.name ? (
+            <>
+              <span className="block text-base font-normal tracking-normal text-muted">{t("welcome")}, </span>
+              <bdi>{user.name}</bdi>
+            </>
+          ) : (
+            t("welcome")
+          )}
+        </h1>
+      </header>
+
+      <section className="panel flex items-center gap-4 p-6 sm:p-9">
+        <div className="min-w-0 flex-1 space-y-5">
+          {last ? (
+            <Link href={`/history?scan=${last.id}`} className="block rounded-xl">
+              <span className="block text-sm text-white/75">{t("recent_scans")}</span>
+              <span className="mt-2 block text-5xl font-semibold tabular-nums tracking-tight">
+                {last.health_score ?? "?"}
+                {last.health_score !== null && <span className="text-lg font-medium text-white/60">/100</span>}
+              </span>
+              <span className="mt-2 block truncate text-lg font-medium leading-normal">{last.product_name}</span>
+            </Link>
+          ) : (
+            <p className="text-2xl font-semibold leading-snug sm:text-3xl sm:leading-snug">{t("home_title")}</p>
+          )}
           <Link href="/app" className="btn-light">
             <ScanLine className="h-5 w-5" aria-hidden />
             {t("home_start")}
           </Link>
         </div>
-        <PackArt className="hidden shrink-0 min-[400px]:block max-sm:h-36 sm:h-48" />
-      </header>
+        <PackArt className="hidden shrink-0 min-[360px]:block max-sm:h-40 sm:h-52" />
+      </section>
       {error && <Notice tone="bad">{t(error)}</Notice>}
       {!scans && !error && <Busy label={t("recent_scans")} />}
 
@@ -81,10 +108,23 @@ export default function UserHomePage() {
         <div className="space-y-4 lg:col-span-2">
           {scans && (
             <>
-              <dl className="grid grid-cols-2 gap-4">
-                <Count label={t("count_scans")} value={count(scans.length)} />
-                <Count label={t("count_high")} value={count(scans.filter((s) => s.verdict === "high_risk").length)} alert />
+              <dl className="grid grid-cols-3 divide-x divide-brand/15 rounded-3xl bg-linear-to-br from-[#c3d7fb] to-[#e3ecfd] py-5 text-brand-deep rtl:divide-x-reverse">
+                <Count Icon={ScanLine} label={t("count_scans")} value={count(scans.length)} />
+                <Count Icon={AlertTriangle} label={t("count_high")} value={count(scans.filter((s) => s.verdict === "high_risk").length)} />
+                <Count Icon={ShieldCheck} label={t("verdict_safe")} value={count(scans.filter((s) => s.verdict === "safe").length)} />
               </dl>
+              <ul className="card grid grid-cols-4 gap-2">
+                {QUICK.map(({ href, label, Icon }, i) => (
+                  <li key={href}>
+                    <Link href={href} className="group flex flex-col items-center gap-2 rounded-2xl text-center text-xs font-medium leading-normal sm:text-sm">
+                      <span className={`grid h-14 w-14 place-items-center rounded-full transition group-hover:bg-[#c3d7fb] sm:h-16 sm:w-16 ${i ? "bg-mist" : "bg-[#c3d7fb] text-brand"}`}>
+                        <Icon className="h-6 w-6" aria-hidden />
+                      </span>
+                      <span className="w-full">{t(label)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
               {scans.length > 1 && (
                 <section className="card space-y-4">
                   <h2 className="text-lg font-semibold">{t("score")}</h2>
@@ -153,14 +193,16 @@ export default function UserHomePage() {
   );
 }
 
-function Count({ label, value, alert }: { label: string; value: number | string; alert?: boolean }) {
+function Count({ Icon, label, value }: { Icon: typeof ScanLine; label: string; value: number | string }) {
   return (
-    <div className="card">
-      <dt className="flex items-center gap-2 text-sm font-medium text-muted">
-        <span aria-hidden className={`h-2 w-2 rounded-full ${alert ? "bg-rose-600" : "bg-brand"}`} />
-        {label}
-      </dt>
-      <dd className="mt-2 text-4xl font-semibold tabular-nums tracking-tight">{value}</dd>
+    <div className="flex min-w-0 flex-col justify-between gap-2 px-3 sm:px-5">
+      <dt className="text-xs font-medium leading-normal sm:text-sm">{label}</dt>
+      <dd className="flex items-end justify-between gap-1 text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
+        {value}
+        <span aria-hidden className="hidden h-8 w-8 place-items-center rounded-full bg-white/70 text-brand min-[360px]:grid">
+          <Icon className="h-4 w-4" />
+        </span>
+      </dd>
     </div>
   );
 }

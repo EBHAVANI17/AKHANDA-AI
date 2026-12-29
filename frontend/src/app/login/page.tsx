@@ -87,12 +87,12 @@ export default function LoginPage() {
 
   const isNew = mode === "sign_up" || mode === "reset";
   return (
-    <div className="mx-auto grid max-w-5xl items-stretch gap-8 lg:grid-cols-2" key={profile.language}>
-      <aside aria-hidden className="panel hidden flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
+    <div className="mx-auto grid max-w-5xl items-stretch lg:grid-cols-2 lg:overflow-hidden lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:shadow-lift" key={profile.language}>
+      <aside aria-hidden className="panel hidden rounded-none! flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
         <PackArt className="h-80" />
         <p className="text-3xl font-semibold leading-tight">{t("home_title")}</p>
       </aside>
-      <div className="enter mx-auto w-full max-w-md space-y-4 lg:py-6">
+      <div className="enter mx-auto w-full max-w-md space-y-4 lg:px-6 lg:py-10">
       <h1 className="text-3xl font-semibold tracking-tight text-ink">{t(TITLES[mode])}</h1>
       {(mode === "sign_in" || mode === "sign_up") && (
         <>
@@ -103,7 +103,7 @@ export default function LoginPage() {
           <p className="text-center text-sm text-muted">{t("or_email")}</p>
         </>
       )}
-      <form onSubmit={submit} className="card space-y-4">
+      <form onSubmit={submit} className="card space-y-4 lg:border-0 lg:p-0 lg:shadow-none">
         {mode === "reset" && <Notice>{t("code_sent")}</Notice>}
         {mode === "sign_up" && (
           <label className="block space-y-1">
