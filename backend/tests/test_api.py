@@ -19,6 +19,7 @@ from app.schemas import LanguageCode, NutritionFacts, ProductData
 from app.services import languages
 from app.services.languages import (
     LANGUAGES,
+    FixedMessage,
     detect_language,
     fixed_message,
     translate_many,
@@ -210,6 +211,78 @@ class TestApi(ApiTestCase):
         with patch.object(settings, "client_ip_header", "cf-connecting-ip"):
             self.assertEqual(ip({"cf-connecting-ip": "1.2.3.4"}), "1.2.3.4")
 
+    # --- medicines
+
+    STRIP = (
+        "Augmentin 625 Duo\nAmoxycillin and Potassium Clavulanate Tablets IP\nEach film coated tablet contains: "
+        "Amoxycillin IP 500 mg, Potassium Clavulanate IP 125 mg\nDosage: As directed by the Physician\n"
+        "SCHEDULE H1 PRESCRIPTION DRUG - CAUTION\nDo not take with warfarin.\nEXP 03/2031"
+    )
+
+    def scan(self, text: str, parsed: dict | None, **profile) -> dict:
+        llm = AsyncMock(side_effect=DOWN) if parsed is None else AsyncMock(return_value=(json.dumps(parsed), "x"))
+        explain = AsyncMock(side_effect=DOWN)
+        photo = io.BytesIO()
+        Image.new("RGB", (20, 10)).save(photo, format="PNG")
+        with (
+            patch("app.services.sarvam_vision._read_blocks", new=AsyncMock(return_value=[NS(text=text)])),
+            patch("app.services.sarvam_vision.call_chat_completion", new=llm), patch(LLM, new=explain),
+        ):
+            resp = self.client.post(
+                "/api/analyze/label", files={"file": ("a.png", photo.getvalue(), "image/png")},
+                data={"profile_json": json.dumps(profile)},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        if resp.json()["product"]["kind"] == "medicine":
+            explain.assert_not_called()
+        return resp.json()
+
+    def test_medicine_is_explained_from_the_list_and_never_scored(self) -> None:
+        parsed = {
+            "product_name": "Augmentin 625 Duo", "expiry_date": "12/2035",  # this date is not on the pack
+            "composition": "Amoxycillin IP 500 mg, Potassium Clavulanate IP 125 mg",
+        }
+        for reply_ in (parsed, None):
+            result = self.scan(self.STRIP, reply_)
+            report = result["report"]
+            self.assertEqual(result["product"]["kind"], "medicine")
+            self.assertIsNone(result["product"]["expiry_date"])
+            self.assertIsNone(report["health_score"])
+            self.assertEqual([i["name"] for i in report["medicine"]["ingredients"]], ["Amoxycillin"])
+            self.assertTrue(report["medicine"]["prescription_only"])
+            for text in (report["executive_summary"], report["voice_summary_script"]):
+                self.assertIn("contact a doctor", text)
+        expired = self.scan(self.STRIP.replace("2031", "2020"), {**parsed, "expiry_date": "03/2020"})["report"]
+        self.assertEqual(expired["overall_verdict"], "high_risk")
+        self.assertIn("Do not take it", expired["voice_summary_script"])
+
+    def test_medicine_allergy_covers_the_family(self) -> None:
+        for typed in ("penicillin", "Amoxycillin"):
+            report = self.scan(self.STRIP, None, sensitivities=[typed, "egg"])["report"]
+            self.assertIn(typed, report["allergen_alerts"][0])
+            self.assertTrue(report["voice_summary_script"].startswith("Allergy warning"))
+            self.assertEqual((report["overall_verdict"], report["allergens_not_found"]), ("high_risk", ["egg"]))
+
+    def test_foods_and_supplements_are_not_medicines(self) -> None:
+        for text in (
+            "Ingredients: Sugar, Folic acid 0.1 mg, Ferrous fumarate 3 mg. Nutrition Information Energy 400 kcal FSSAI 123",
+            "Health supplement. Each tablet contains: Cholecalciferol 10 mcg. NOT FOR MEDICINAL USE. fssai",
+            "Tomato soup. Each 5 ml contains 1 g salt", "Butter tablets",
+        ):
+            self.assertEqual(self.scan(text, None)["product"]["kind"], "food", text)
+        for text in ("Dolo 650 Paracetamol Tablets IP 650 mg", "Ayurvedic Proprietary Medicine. Cough syrup"):
+            self.assertEqual(self.scan(text, None)["product"]["kind"], "medicine", text)
+
+    def test_medicine_questions_get_the_doctor_message_not_an_ai_answer(self) -> None:
+        product = json.dumps({"source": "sarvam_vision", "kind": "medicine", "product_name": "Dolo 650"})
+        with patch("app.routers.scanner.call_chat_completion", new=AsyncMock()) as llm:
+            for code in LANGUAGES:
+                resp = self.client.post("/api/voice-qa", data={
+                    "product_json": product, "profile_json": json.dumps({"language": code}), "question_text": "How many can I take?",
+                })
+                self.assertEqual(resp.json()["answer_text"], fixed_message("medicine", code))
+        llm.assert_not_called()
+
     # --- languages and voice
 
     def test_every_language_is_complete(self) -> None:
@@ -219,8 +292,8 @@ class TestApi(ApiTestCase):
         api_ts = (FRONTEND / "lib/languages.ts").read_text(encoding="utf-8")
         english = json.loads((FRONTEND / "i18n/en-IN.json").read_text(encoding="utf-8"))
         for code in LANGUAGES:
-            for key in ("insufficient", "allergen", "degraded"):
-                self.assertTrue(fixed_message(key, code).strip(), (key, code))  # type: ignore[arg-type]
+            for key in get_args(FixedMessage):
+                self.assertTrue(fixed_message(key, code).strip(), (key, code))
             self.assertIn(f'code: "{code}"', api_ts)
             screen = json.loads((FRONTEND / f"i18n/{code}.json").read_text(encoding="utf-8"))
             self.assertEqual(set(screen), set(english), code)

@@ -95,6 +95,7 @@ class VisionSegment(BaseModel):
 
 class ProductData(BaseModel):
     source: Literal["open_food_facts", "sarvam_vision", "combined"]
+    kind: Literal["food", "medicine"] = "food"
     barcode: Barcode | None = None
     product_name: Short = "Unknown Packaged Food"
     brand: Short | None = None
@@ -156,6 +157,19 @@ class EvidenceCitation(BaseModel):
     summary: str
 
 
+class MedicineIngredient(BaseModel):
+    name: str
+    used_for: str
+    caution: str
+
+
+class MedicineInfo(BaseModel):
+    """General knowledge only: no score, no dose and no advice to take it."""
+
+    ingredients: list[MedicineIngredient] = Field(default_factory=list)
+    prescription_only: bool = False
+
+
 class RiskReport(BaseModel):
     llm_provider_used: str
     overall_verdict: Verdict
@@ -192,6 +206,7 @@ class RiskReport(BaseModel):
     personalized_recommendations: list[str] = Field(default_factory=list)
     voice_summary_script: str
     language: LanguageCode = "en-IN"
+    medicine: MedicineInfo | None = Field(default=None, description="Set when the pack is a medicine, not a food")
     closest_voice: bool = Field(default=False, description="True when a neighbouring language's voice reads this")
 
 

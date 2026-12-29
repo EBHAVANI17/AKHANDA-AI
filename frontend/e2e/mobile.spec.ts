@@ -90,6 +90,35 @@ test("a barcode result says it comes from a public list and offers a photo", asy
   await expect(page.getByText("Take a photo", { exact: true })).toBeVisible();
 });
 
+test("a medicine shows facts and the doctor notice, never a score, in every language", async ({ page }) => {
+  test.setTimeout(120_000);
+  const medicine = {
+    product: { ...report.product, kind: "medicine", product_name: "Dolo 650", brand: null, ingredients_text: "Paracetamol IP 650 mg" },
+    report: {
+      ...report.report, health_score: null, overall_verdict: "insufficient_data", allergen_alerts: [], language: "en-IN",
+      medicine: {
+        ingredients: [{ name: "Paracetamol", used_for: "Fever and mild to moderate pain.", caution: "Too much can harm the liver." }],
+        prescription_only: true,
+      },
+    },
+  };
+  const requests = await mock(page, { "/api/analyze/label": medicine, "/api/translate": 503, "/api/analyze/manual": report });
+  await page.goto("/app");
+  await scanPhoto(page);
+  await expect(page.getByText("Fever and mild to moderate pain.")).toBeVisible();
+  for (const { code } of LANGUAGES) {
+    await page.locator("header select").selectOption(code);
+    await expect(page.getByText("Please contact a doctor or pharmacist before taking it").first()).toBeVisible();
+    await expect(page.getByText("/100")).toHaveCount(0);
+    await fits(page);
+  }
+  await page.locator("header select").selectOption("en-IN");
+  await expect(page.getByText("Ask about this food")).toHaveCount(0);
+  await page.getByRole("button", { name: "This is food, not a medicine" }).click();
+  await expect(page.getByText("High risk").first()).toBeVisible();
+  expect(requests.at(-1)!.body).toContain('"kind":"food"');
+});
+
 test("the admin page shows failures and fits a phone", async ({ page }) => {
   await mock(page, {
     "/api/me": { id: "u1", email: "boss@example.test", role: "admin" },

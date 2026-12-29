@@ -108,6 +108,8 @@ def _to_product(barcode: str, p: dict[str, Any]) -> ProductData:
 
 def merge_with_label(record: ProductData, label: ProductData) -> ProductData:
     """Fills an incomplete database record from the user's photo. The pack in hand wins over the database."""
+    if label.kind == "medicine":
+        return label  # the database lists foods, so its record is for something else
     def known(p: ProductData) -> int:
         return sum(isinstance(v, float) for v in p.nutrition.model_dump().values())
 

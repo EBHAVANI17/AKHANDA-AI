@@ -6,6 +6,7 @@ import { useApp, useTranslated, type TextKey } from "@/lib/app-state";
 import type { AnalysisResponse, NutritionFacts, ProductData, Verdict } from "@/lib/types";
 import { AskBox } from "./AskBox";
 import { ListenButton } from "./ListenButton";
+import { MedicineView } from "./MedicineView";
 import { ReviewBox } from "./ReviewBox";
 import { Both, English, Notice, Section } from "./ui";
 
@@ -43,8 +44,13 @@ interface Props {
   onCorrect?: (product: ProductData) => Promise<void>;
 }
 
-export function ReportView({ result, photoUrl, onCorrect }: Props) {
-  const { t, en, profile } = useApp();
+export function ReportView(props: Props) {
+  const { medicine } = props.result.report;
+  return medicine ? <MedicineView result={props.result} medicine={medicine} onCorrect={props.onCorrect} /> : <FoodView {...props} />;
+}
+
+function FoodView({ result, photoUrl, onCorrect }: Props) {
+  const { t, profile } = useApp();
   const { product, report } = result;
   const language = profile.language;
   const origin = report.origin_and_freshness;
@@ -82,22 +88,7 @@ export function ReportView({ result, photoUrl, onCorrect }: Props) {
         {product.brand && <p className="text-sm text-slate-300">{product.brand}</p>}
       </header>
 
-      {report.allergen_alerts.length > 0 && (
-        <section role="alert" className="space-y-2 rounded-2xl border-2 border-rose-400 bg-rose-600/25 p-4 text-rose-50">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
-            <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden />
-            <Both k="allergy_warning" />
-          </h2>
-          <ul className="space-y-1 text-base">
-            {report.allergen_alerts.map((alert) => (
-              <li key={alert}>
-                {tr(alert)}
-                <English text={tr(alert) === alert ? null : alert} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <AllergyAlert alerts={report.allergen_alerts} tr={tr} />
 
       <section className={`flex items-center justify-between gap-4 rounded-2xl border-2 p-4 ${verdict.style}`}>
         <p className="text-xl font-bold">
@@ -126,13 +117,7 @@ export function ReportView({ result, photoUrl, onCorrect }: Props) {
 
       <p className="card text-base leading-relaxed text-slate-100">{summary}</p>
 
-      {report.allergens_not_found.length > 0 && (
-        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-50">
-          <p className="mb-1 font-semibold">{report.allergens_not_found.map((s) => foodLabel(s, t)).join(", ")}</p>
-          <p>{t("allergens_missing")}</p>
-          <English text={en("allergens_missing") && `${report.allergens_not_found.join(", ")}: ${en("allergens_missing")}`} />
-        </section>
-      )}
+      <AllergiesNotFound items={report.allergens_not_found} />
 
       <section className="card space-y-4 text-sm leading-relaxed">
         <PointList title={t("good_points")} items={report.diet_pros.map(tr)} good />
@@ -265,6 +250,38 @@ export function ReportView({ result, photoUrl, onCorrect }: Props) {
       <ReviewBox product={product} />
       <p className="px-1 text-xs leading-relaxed text-slate-400">{t("ai_note")}</p>
     </article>
+  );
+}
+
+export function AllergyAlert({ alerts, tr }: { alerts: string[]; tr: (text: string) => string }) {
+  if (alerts.length === 0) return null;
+  return (
+    <section role="alert" className="space-y-2 rounded-2xl border-2 border-rose-400 bg-rose-600/25 p-4 text-rose-50">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden />
+        <Both k="allergy_warning" />
+      </h2>
+      <ul className="space-y-1 text-base">
+        {alerts.map((alert) => (
+          <li key={alert}>
+            {tr(alert)}
+            <English text={tr(alert) === alert ? null : alert} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function AllergiesNotFound({ items }: { items: string[] }) {
+  const { t, en } = useApp();
+  if (items.length === 0) return null;
+  return (
+    <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-50">
+      <p className="mb-1 font-semibold">{items.map((s) => foodLabel(s, t)).join(", ")}</p>
+      <p>{t("allergens_missing")}</p>
+      <English text={en("allergens_missing") && `${items.join(", ")}: ${en("allergens_missing")}`} />
+    </section>
   );
 }
 
