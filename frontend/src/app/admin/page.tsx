@@ -30,8 +30,11 @@ export default function AdminPage() {
   const load = useCallback(() => attempt(async () => setData(await fetchAdminOverview())), [attempt]);
 
   useEffect(() => {
-    if (isAdmin) void load();
-  }, [isAdmin, load]);
+    if (!isAdmin) return;
+    fetchAdminOverview()
+      .then(setData)
+      .catch((err: Error) => setMessage({ tone: "bad", text: err.message }));
+  }, [isAdmin]);
 
   if (user === undefined) return <Busy label="Checking your account" />;
   if (!isAdmin) {
@@ -87,6 +90,32 @@ export default function AdminPage() {
               </div>
             ))}
           </dl>
+
+          <section className="card">
+            <h2 className="mb-3 font-semibold">Health, last 24 hours</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-start text-sm">
+                <thead className="text-slate-300">
+                  <tr>
+                    {["What", "Calls", "Failed", "Average", "Slowest"].map((h) => (
+                      <th key={h} scope="col" className="py-2 pe-4 text-start font-medium">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.health_24h.map((h) => (
+                    <tr key={h.name} className="border-t border-slate-800">
+                      <th scope="row" className="py-2 pe-4 text-start font-normal">{h.name}</th>
+                      <td className="pe-4">{h.total}</td>
+                      <td className={`pe-4 ${h.failed ? "font-semibold text-rose-300" : ""}`}>{h.failed}</td>
+                      <td className="whitespace-nowrap pe-4">{(h.average_ms / 1000).toFixed(1)} s</td>
+                      <td className="whitespace-nowrap">{(h.slowest_ms / 1000).toFixed(1)} s</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <div className="grid gap-5 lg:grid-cols-2">
             <NeonLiveFeed />

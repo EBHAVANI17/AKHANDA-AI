@@ -74,6 +74,7 @@
   "ai_note": "The AI writes these explanations and can make mistakes. This is not medical advice.",
   "rules_only": "The AI explanation is not available now. This report uses label rules only.",
   "label_missing": "Some label details are missing. Take a photo of the back of the pack to complete the report.",
+  "public_record": "This comes from a public food list, which can be old or incomplete. Take a photo of the label to be sure.",
   "fix_reading": "Correct what was read",
   "fix_help": "If something was read wrongly, correct it and check again.",
   "product_name": "Product name",

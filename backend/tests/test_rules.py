@@ -141,6 +141,21 @@ class TestRules(unittest.TestCase):
         self.assertEqual([(f.code, f.risk_level) for f in unknown.additives], [("INS 999", "unrated")])
         self.assertEqual(unknown.score, 95)
 
+    def test_misread_codes_are_reported_not_named(self) -> None:
+        result = assess("Natural Colour (504), Acidity Regulator (370), Colour (INS 102), Thickeners (415 & 412)")
+        codes = " ".join(a.code or "" for a in result.additives)
+        self.assertEqual([c in codes for c in ("504", "370", "102", "415", "412")], [False, False, True, True, True])
+        self.assertEqual(sum("does not fit" in w for w in result.warnings), 2)
+
+    def test_impossible_nutrition_is_dropped(self) -> None:
+        facts = NutritionFacts(sodium_mg=49_900, fat_g=101, protein_g=13)
+        self.assertEqual((facts.sodium_mg, facts.fat_g, facts.protein_g), (None, None, 13))
+        self.assertEqual(NutritionFacts(basis="per_serving", carbohydrates_g=150).carbohydrates_g, 150)
+        mixed_up = NutritionFacts(energy_kcal=26, carbohydrates_g=15.9, protein_g=57.3, fat_g=1.3, sugars_g=0)
+        self.assertIsNone(mixed_up.sugars_g)
+        cola = NutritionFacts(basis="per_100ml", energy_kcal=44, carbohydrates_g=10.9, protein_g=0, fat_g=0)
+        self.assertEqual(cola.energy_kcal, 44)
+
     def test_additive_data_is_complete(self) -> None:
         for number, info in KNOWN_ADDITIVES.items():
             self.assertRegex(number, r"^\d{3,4}$")

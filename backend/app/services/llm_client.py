@@ -5,6 +5,7 @@ import time
 
 import httpx
 
+from app import metrics
 from app.config import settings
 from app.schemas import LLMProvider
 from app.services import sarvam_client
@@ -127,9 +128,13 @@ async def call_chat_completion(
                 "llm_call provider=%s status=error error=%s ms=%d",
                 provider, type(exc).__name__, (time.perf_counter() - started) * 1000,
             )
+            metrics.record(f"AI {provider}", False, (time.perf_counter() - started) * 1000)
             continue
         logger.info("llm_call provider=%s status=ok ms=%d", label, (time.perf_counter() - started) * 1000)
+        metrics.record(f"AI {provider}", True, (time.perf_counter() - started) * 1000)
+        metrics.record_ai_answer(True)
         return text, label
+    metrics.record_ai_answer(False)
     raise RuntimeError("No LLM provider could answer")
 
 

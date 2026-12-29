@@ -5,6 +5,7 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from app.db import connection
+from app.metrics import Totals
 
 
 def touch_profile(user_id: str, email: str | None) -> str:
@@ -154,6 +155,7 @@ def delete_expired(scan_days: int) -> None:
         conn.execute("DELETE FROM scanner.scans WHERE created_at < now() - make_interval(days => %s)", (scan_days,))
         conn.execute("DELETE FROM scanner.cache WHERE created_at < now() - interval '90 days'")
         conn.execute("DELETE FROM scanner.usage_counters WHERE window_start < now() - interval '14 days'")
+        conn.execute("DELETE FROM scanner.metrics WHERE hour < now() - interval '30 days'")
 
 
 # --- reviews --------------------------------------------------------------
@@ -192,6 +194,21 @@ def delete_review(review_id: int) -> bool:
 
 
 # --- admin ----------------------------------------------------------------
+
+
+def add_metrics(totals: dict[tuple[int, str], Totals]) -> None:
+    with connection() as conn, conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO scanner.metrics (hour, name, total, failed, total_ms, max_ms)
+            VALUES (to_timestamp(%s), %s, %s, %s, %s, %s)
+            ON CONFLICT (hour, name) DO UPDATE
+                SET total = scanner.metrics.total + excluded.total, failed = scanner.metrics.failed + excluded.failed,
+                    total_ms = scanner.metrics.total_ms + excluded.total_ms,
+                    max_ms = greatest(scanner.metrics.max_ms, excluded.max_ms)
+            """,
+            [(hour, name, t.total, t.failed, t.total_ms, t.max_ms) for (hour, name), t in sorted(totals.items())],
+        )
 
 
 def save_collected_product(product: dict[str, Any], images: dict[str, tuple[str, bytes]]) -> int:
@@ -237,6 +254,11 @@ def admin_overview() -> dict[str, Any]:
             "SELECT window_start::date AS day, units FROM scanner.usage_counters "
             "WHERE subject = 'global' ORDER BY window_start DESC LIMIT 14"
         ).fetchall()
+        health = conn.execute(
+            "SELECT name, sum(total)::int AS total, sum(failed)::int AS failed, "
+            "(sum(total_ms) / sum(total))::int AS average_ms, max(max_ms) AS slowest_ms FROM scanner.metrics "
+            "WHERE hour > now() - interval '24 hours' GROUP BY name ORDER BY failed DESC, total DESC LIMIT 40"
+        ).fetchall()
         # Scans are listed without the person: an admin has no need to see who scanned what
         scans = conn.execute(
             "SELECT id::text AS id, product_name, brand, source, verdict, health_score, engine, created_at "
@@ -257,6 +279,7 @@ def admin_overview() -> dict[str, Any]:
     return {
         "stats": stats,
         "daily_units": usage,
+        "health_24h": health,
         "recent_scans": scans,
         "recent_reviews": reviews,
         "collected_products": products,
