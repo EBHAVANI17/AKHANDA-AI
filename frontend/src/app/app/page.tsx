@@ -69,7 +69,8 @@ export default function ScanPage() {
 
   // The unknown barcode is kept so that a following photo is saved with it
   const pendingBarcode = barcode.length >= 8 && barcode.length <= 14 ? barcode : null;
-  const incomplete = result?.report.overall_verdict === "insufficient_data" || result?.report.health_score === null;
+  const medicine = Boolean(result?.report.medicine);
+  const incomplete = !medicine && (result?.report.overall_verdict === "insufficient_data" || result?.report.health_score === null);
 
   return (
     <div ref={top} className="scroll-mt-20 space-y-4">

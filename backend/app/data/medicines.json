@@ -1,0 +1,618 @@
+{
+ "_note": "General knowledge for the public, written without a dose. Not yet reviewed by a pharmacist.",
+ "medicines": [
+  {
+   "names": [
+    "paracetamol",
+    "acetaminophen"
+   ],
+   "use": "Fever and mild to moderate pain.",
+   "caution": "Many cold and fever medicines also contain paracetamol. Taking them together can harm the liver.",
+   "family": ""
+  },
+  {
+   "names": [
+    "ibuprofen"
+   ],
+   "use": "Pain, fever and swelling.",
+   "caution": "It can irritate the stomach. People with ulcers, kidney or heart problems, asthma, or who are pregnant need a doctor's advice first.",
+   "family": "nsaid"
+  },
+  {
+   "names": [
+    "diclofenac",
+    "aceclofenac"
+   ],
+   "use": "Pain and swelling, such as in joints and muscles.",
+   "caution": "It can irritate the stomach. People with ulcers, kidney or heart problems, asthma, or who are pregnant need a doctor's advice first.",
+   "family": "nsaid"
+  },
+  {
+   "names": [
+    "nimesulide"
+   ],
+   "use": "Pain and fever, for a short time.",
+   "caution": "It can harm the liver. It is not for children under 12.",
+   "family": "nsaid"
+  },
+  {
+   "names": [
+    "naproxen"
+   ],
+   "use": "Pain and swelling.",
+   "caution": "It can irritate the stomach. People with ulcers, kidney or heart problems, asthma, or who are pregnant need a doctor's advice first.",
+   "family": "nsaid"
+  },
+  {
+   "names": [
+    "mefenamic acid"
+   ],
+   "use": "Pain, including period pain.",
+   "caution": "It can irritate the stomach. People with ulcers, kidney or heart problems, asthma, or who are pregnant need a doctor's advice first.",
+   "family": "nsaid"
+  },
+  {
+   "names": [
+    "aspirin",
+    "acetylsalicylic acid"
+   ],
+   "use": "Preventing blood clots, and pain.",
+   "caution": "It can cause bleeding. It is not for children with fever unless a doctor says so.",
+   "family": "nsaid"
+  },
+  {
+   "names": [
+    "tramadol"
+   ],
+   "use": "Moderate to severe pain.",
+   "caution": "It can cause sleepiness and dependence. Alcohol makes this more dangerous.",
+   "family": "opioid"
+  },
+  {
+   "names": [
+    "codeine"
+   ],
+   "use": "Pain and dry cough.",
+   "caution": "It can cause sleepiness and dependence. It is not for children.",
+   "family": "opioid"
+  },
+  {
+   "names": [
+    "cetirizine",
+    "levocetirizine"
+   ],
+   "use": "Allergy symptoms such as sneezing, itching and a runny nose.",
+   "caution": "It can cause sleepiness. Be careful with driving and alcohol.",
+   "family": "antihistamine"
+  },
+  {
+   "names": [
+    "fexofenadine",
+    "loratadine",
+    "desloratadine"
+   ],
+   "use": "Allergy symptoms such as sneezing, itching and a runny nose.",
+   "caution": "People with kidney problems should ask a doctor first.",
+   "family": "antihistamine"
+  },
+  {
+   "names": [
+    "chlorpheniramine",
+    "chlorpheniramine maleate",
+    "chlorphenamine"
+   ],
+   "use": "Allergy and cold symptoms.",
+   "caution": "It often causes sleepiness. Do not drive after taking it.",
+   "family": "antihistamine"
+  },
+  {
+   "names": [
+    "montelukast"
+   ],
+   "use": "Preventing asthma and allergy symptoms.",
+   "caution": "It can affect mood or sleep. Tell a doctor quickly if that happens.",
+   "family": ""
+  },
+  {
+   "names": [
+    "salbutamol",
+    "levosalbutamol",
+    "albuterol"
+   ],
+   "use": "Opening the airways in asthma and similar breathing problems.",
+   "caution": "It can cause a fast heartbeat and shaking. Needing it more often is a reason to see a doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "phenylephrine",
+    "pseudoephedrine"
+   ],
+   "use": "A blocked nose.",
+   "caution": "It can raise blood pressure. People with heart or blood pressure problems should ask a doctor first.",
+   "family": ""
+  },
+  {
+   "names": [
+    "dextromethorphan"
+   ],
+   "use": "Dry cough.",
+   "caution": "It can cause sleepiness and can react with some medicines for depression.",
+   "family": ""
+  },
+  {
+   "names": [
+    "ambroxol",
+    "bromhexine"
+   ],
+   "use": "Loosening thick mucus in a cough.",
+   "caution": "People with stomach ulcers should ask a doctor first.",
+   "family": ""
+  },
+  {
+   "names": [
+    "amoxicillin",
+    "amoxycillin",
+    "ampicillin"
+   ],
+   "use": "Bacterial infections.",
+   "caution": "It is an antibiotic and does not work against colds or flu. People allergic to penicillin must not take it.",
+   "family": "penicillin antibiotic"
+  },
+  {
+   "names": [
+    "azithromycin",
+    "clarithromycin",
+    "erythromycin"
+   ],
+   "use": "Bacterial infections.",
+   "caution": "It is an antibiotic and does not work against colds or flu. People with heart rhythm problems should tell the doctor.",
+   "family": "macrolide antibiotic"
+  },
+  {
+   "names": [
+    "cefixime",
+    "cefuroxime",
+    "cephalexin",
+    "cefalexin",
+    "cefpodoxime",
+    "ceftriaxone"
+   ],
+   "use": "Bacterial infections.",
+   "caution": "It is an antibiotic and does not work against colds or flu. People allergic to penicillin should tell the doctor.",
+   "family": "cephalosporin antibiotic"
+  },
+  {
+   "names": [
+    "ciprofloxacin",
+    "ofloxacin",
+    "levofloxacin",
+    "norfloxacin"
+   ],
+   "use": "Bacterial infections.",
+   "caution": "It is an antibiotic. It can cause tendon pain and nerve problems; tell a doctor quickly if this happens.",
+   "family": "quinolone antibiotic"
+  },
+  {
+   "names": [
+    "doxycycline"
+   ],
+   "use": "Bacterial infections, and acne.",
+   "caution": "It can make the skin burn easily in the sun. It is usually avoided in pregnancy and in young children.",
+   "family": "tetracycline antibiotic"
+  },
+  {
+   "names": [
+    "metronidazole",
+    "ornidazole",
+    "tinidazole"
+   ],
+   "use": "Some bacterial and parasite infections.",
+   "caution": "Avoid alcohol with it and for some days after.",
+   "family": ""
+  },
+  {
+   "names": [
+    "sulfamethoxazole",
+    "sulphamethoxazole"
+   ],
+   "use": "Bacterial infections.",
+   "caution": "People allergic to sulfa medicines must not take it.",
+   "family": "sulfa sulpha antibiotic"
+  },
+  {
+   "names": [
+    "fluconazole",
+    "itraconazole"
+   ],
+   "use": "Fungal infections.",
+   "caution": "It can affect the liver and react with many other medicines.",
+   "family": "antifungal"
+  },
+  {
+   "names": [
+    "clotrimazole",
+    "miconazole",
+    "ketoconazole",
+    "luliconazole",
+    "terbinafine"
+   ],
+   "use": "Fungal infections of the skin.",
+   "caution": "Stop and ask a doctor if the skin burns or gets worse.",
+   "family": "antifungal"
+  },
+  {
+   "names": [
+    "acyclovir",
+    "aciclovir",
+    "valacyclovir"
+   ],
+   "use": "Herpes infections and chickenpox.",
+   "caution": "People with kidney problems need a doctor's advice first.",
+   "family": ""
+  },
+  {
+   "names": [
+    "albendazole",
+    "mebendazole"
+   ],
+   "use": "Worm infections.",
+   "caution": "It is usually avoided in pregnancy.",
+   "family": ""
+  },
+  {
+   "names": [
+    "omeprazole",
+    "pantoprazole",
+    "rabeprazole",
+    "esomeprazole",
+    "lansoprazole"
+   ],
+   "use": "Acidity, heartburn and stomach ulcers.",
+   "caution": "Long use without a doctor's advice can hide other illness and lower some vitamins and minerals.",
+   "family": ""
+  },
+  {
+   "names": [
+    "famotidine",
+    "ranitidine"
+   ],
+   "use": "Acidity and heartburn.",
+   "caution": "People with kidney problems should ask a doctor first.",
+   "family": ""
+  },
+  {
+   "names": [
+    "domperidone"
+   ],
+   "use": "Nausea, vomiting and bloating.",
+   "caution": "It can affect the heart rhythm. People with heart problems need a doctor's advice first.",
+   "family": ""
+  },
+  {
+   "names": [
+    "ondansetron"
+   ],
+   "use": "Nausea and vomiting.",
+   "caution": "It can affect the heart rhythm and cause constipation.",
+   "family": ""
+  },
+  {
+   "names": [
+    "loperamide"
+   ],
+   "use": "Loose motions, for a short time.",
+   "caution": "Do not use it with high fever or blood in the stool. See a doctor instead.",
+   "family": ""
+  },
+  {
+   "names": [
+    "dicyclomine",
+    "dicycloverine",
+    "hyoscine"
+   ],
+   "use": "Stomach cramps.",
+   "caution": "It can cause a dry mouth, blurred vision and sleepiness. It is not for babies.",
+   "family": ""
+  },
+  {
+   "names": [
+    "metformin"
+   ],
+   "use": "Type 2 diabetes.",
+   "caution": "People with kidney or liver problems need a doctor's advice first.",
+   "family": ""
+  },
+  {
+   "names": [
+    "glimepiride",
+    "gliclazide",
+    "glipizide",
+    "glibenclamide"
+   ],
+   "use": "Type 2 diabetes.",
+   "caution": "It can make blood sugar fall too low, causing sweating, shaking or fainting.",
+   "family": ""
+  },
+  {
+   "names": [
+    "sitagliptin",
+    "vildagliptin",
+    "teneligliptin",
+    "linagliptin"
+   ],
+   "use": "Type 2 diabetes.",
+   "caution": "Strong stomach pain that does not stop needs a doctor quickly.",
+   "family": ""
+  },
+  {
+   "names": [
+    "dapagliflozin",
+    "empagliflozin"
+   ],
+   "use": "Type 2 diabetes, and some heart and kidney problems.",
+   "caution": "It can cause urine or genital infections and loss of water from the body.",
+   "family": ""
+  },
+  {
+   "names": [
+    "insulin"
+   ],
+   "use": "Diabetes.",
+   "caution": "Too much makes blood sugar fall dangerously low. Never change it without a doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "amlodipine",
+    "cilnidipine",
+    "nifedipine"
+   ],
+   "use": "High blood pressure and chest pain.",
+   "caution": "It can cause swollen feet and dizziness. Do not stop it without asking a doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "telmisartan",
+    "losartan",
+    "olmesartan",
+    "valsartan"
+   ],
+   "use": "High blood pressure.",
+   "caution": "It must not be taken in pregnancy. Do not stop it without asking a doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "ramipril",
+    "enalapril",
+    "lisinopril"
+   ],
+   "use": "High blood pressure and heart problems.",
+   "caution": "It must not be taken in pregnancy. Swelling of the face or lips needs emergency care.",
+   "family": ""
+  },
+  {
+   "names": [
+    "metoprolol",
+    "atenolol",
+    "bisoprolol",
+    "propranolol"
+   ],
+   "use": "High blood pressure and heart problems.",
+   "caution": "Stopping it suddenly can be dangerous. People with asthma should tell the doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "hydrochlorothiazide",
+    "chlorthalidone",
+    "furosemide",
+    "torsemide"
+   ],
+   "use": "Removing extra water from the body, and high blood pressure.",
+   "caution": "It can lower body salts and cause dizziness.",
+   "family": ""
+  },
+  {
+   "names": [
+    "atorvastatin",
+    "rosuvastatin",
+    "simvastatin"
+   ],
+   "use": "High cholesterol.",
+   "caution": "Unexplained muscle pain needs a doctor. It is usually avoided in pregnancy.",
+   "family": ""
+  },
+  {
+   "names": [
+    "clopidogrel",
+    "ticagrelor"
+   ],
+   "use": "Preventing blood clots.",
+   "caution": "It makes bleeding easier. Do not stop it without asking a doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "warfarin",
+    "rivaroxaban",
+    "apixaban",
+    "dabigatran"
+   ],
+   "use": "Preventing and treating blood clots.",
+   "caution": "It can cause serious bleeding and reacts with many medicines.",
+   "family": ""
+  },
+  {
+   "names": [
+    "levothyroxine",
+    "thyroxine"
+   ],
+   "use": "Low thyroid hormone.",
+   "caution": "Too much can harm the heart and bones. Do not change it without a doctor.",
+   "family": ""
+  },
+  {
+   "names": [
+    "prednisolone",
+    "methylprednisolone",
+    "dexamethasone",
+    "betamethasone",
+    "deflazacort",
+    "hydrocortisone"
+   ],
+   "use": "Swelling, allergy and some immune illnesses.",
+   "caution": "It is a steroid. Do not use it for long, or stop it suddenly, without a doctor.",
+   "family": "steroid"
+  },
+  {
+   "names": [
+    "clobetasol",
+    "mometasone",
+    "beclometasone"
+   ],
+   "use": "Itching and swelling of the skin.",
+   "caution": "It is a strong steroid. Long use can thin the skin. Do not use it on the face without a doctor.",
+   "family": "steroid"
+  },
+  {
+   "names": [
+    "alprazolam",
+    "diazepam",
+    "lorazepam"
+   ],
+   "use": "Anxiety.",
+   "caution": "It can cause dependence and sleepiness. Never mix it with alcohol, or stop it suddenly.",
+   "family": ""
+  },
+  {
+   "names": [
+    "escitalopram",
+    "sertraline",
+    "fluoxetine",
+    "paroxetine"
+   ],
+   "use": "Depression and anxiety.",
+   "caution": "Do not stop it suddenly. Get help quickly if mood gets worse.",
+   "family": ""
+  },
+  {
+   "names": [
+    "gabapentin",
+    "pregabalin"
+   ],
+   "use": "Nerve pain and some seizures.",
+   "caution": "It can cause sleepiness and dizziness. Do not stop it suddenly.",
+   "family": ""
+  },
+  {
+   "names": [
+    "levetiracetam",
+    "phenytoin",
+    "carbamazepine"
+   ],
+   "use": "Seizures.",
+   "caution": "Never stop it suddenly. Tell the doctor about any skin rash, or if pregnant.",
+   "family": ""
+  },
+  {
+   "names": [
+    "povidone iodine",
+    "povidone-iodine"
+   ],
+   "use": "Cleaning wounds and preventing infection on the skin.",
+   "caution": "It is only for the skin. People with thyroid problems or iodine allergy should ask a doctor first.",
+   "family": "iodine"
+  },
+  {
+   "names": [
+    "isotretinoin"
+   ],
+   "use": "Severe acne.",
+   "caution": "It causes serious birth defects and must never be used in pregnancy.",
+   "family": ""
+  },
+  {
+   "names": [
+    "levonorgestrel",
+    "ethinylestradiol",
+    "ethinyl estradiol"
+   ],
+   "use": "Preventing pregnancy.",
+   "caution": "It does not protect from infections. People who smoke or have had blood clots need a doctor's advice.",
+   "family": ""
+  },
+  {
+   "names": [
+    "sildenafil",
+    "tadalafil"
+   ],
+   "use": "Erection problems, and high pressure in the lungs.",
+   "caution": "It is dangerous with nitrate heart medicines.",
+   "family": ""
+  },
+  {
+   "names": [
+    "folic acid",
+    "methylcobalamin",
+    "cyanocobalamin"
+   ],
+   "use": "Treating or preventing a lack of B vitamins.",
+   "caution": "Tiredness can have many causes, so ask a doctor for a blood test.",
+   "family": ""
+  },
+  {
+   "names": [
+    "ferrous ascorbate",
+    "ferrous sulphate",
+    "ferrous fumarate"
+   ],
+   "use": "Low iron.",
+   "caution": "It can upset the stomach and darken the stool. Too much is dangerous for children.",
+   "family": ""
+  },
+  {
+   "names": [
+    "cholecalciferol",
+    "colecalciferol"
+   ],
+   "use": "Low vitamin D.",
+   "caution": "Too much can raise calcium to a harmful level.",
+   "family": ""
+  },
+  {
+   "names": [
+    "trimethoprim"
+   ],
+   "use": "Bacterial infections.",
+   "caution": "It is an antibiotic. People with kidney problems or who are pregnant need a doctor's advice first.",
+   "family": "antibiotic"
+  },
+  {
+   "names": [
+    "sodium valproate"
+   ],
+   "use": "Seizures, and some mood problems.",
+   "caution": "It can seriously harm an unborn baby. Never stop it suddenly.",
+   "family": ""
+  },
+  {
+   "names": [
+    "valproic acid"
+   ],
+   "use": "Seizures, and some mood problems.",
+   "caution": "It can seriously harm an unborn baby. Never stop it suddenly.",
+   "family": ""
+  },
+  {
+   "names": [
+    "clonazepam"
+   ],
+   "use": "Seizures and panic attacks.",
+   "caution": "It can cause dependence and sleepiness. Never mix it with alcohol, or stop it suddenly.",
+   "family": ""
+  }
+ ]
+}
