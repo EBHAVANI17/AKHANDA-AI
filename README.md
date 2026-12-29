@@ -10,8 +10,8 @@ Built for health-conscious individuals, skin/acne-sensitive users, hormonal/PCOS
 
 ## Try it
 
-<!-- Live app: add the Vercel link here (no sign-in needed to scan) -->
-<!-- Demo video (about 2 minutes): add the video link here -->
+- **Live app:** <https://akhanda-ai.vercel.app/app>. No sign-in is needed to scan. No pack in hand? Tap **Example report**. The free server sleeps when idle, so the first scan can take up to a minute.
+- **Demo video:** <https://akhanda-ai.vercel.app/demo.mp4>
 - **Sample label photos:** [AKH006 back](dataset/raw/AKH006/back.jpg) and [AKH007 back](dataset/raw/AKH007/back.jpg)
 
 ## Sarvam products used
@@ -24,7 +24,7 @@ Built for health-conscious individuals, skin/acne-sensitive users, hormonal/PCOS
 | **Bulbul v4 Flash** (`bulbul:v4-flash`) | Reads the report aloud | [tts_service.py](backend/app/services/tts_service.py) |
 | **Saaras v4** (`saaras:v4`) | Turns a spoken question into text | [stt_service.py](backend/app/services/stt_service.py) |
 
-Groq is only a backup when Sarvam is busy. Every demo in the video uses Sarvam.
+Groq is only a backup when Sarvam is unavailable: explanations, translation for 11 major languages, and spoken questions. If Bulbul cannot answer, the phone's own voice reads the text. Label photos always need Sarvam Vision. Every demo in the video uses Sarvam.
 
 ## Run it
 
