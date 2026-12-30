@@ -109,7 +109,7 @@ export default function UserHomePage() {
         <div className="space-y-4 lg:col-span-2">
           {scans && (
             <>
-              <dl className="grid grid-cols-3 divide-x divide-line rounded-3xl border border-line bg-white py-5 text-ink rtl:divide-x-reverse">
+              <dl className="grid grid-cols-3 divide-x divide-brand/15 sky py-5 text-ink rtl:divide-x-reverse">
                 <Count Icon={ScanLine} label={t("count_scans")} value={count(scans.length)} />
                 <Count Icon={AlertTriangle} label={t("count_high")} value={count(scans.filter((s) => s.verdict === "high_risk").length)} />
                 <Count Icon={ShieldCheck} label={t("verdict_safe")} value={count(scans.filter((s) => s.verdict === "safe").length)} />
@@ -207,7 +207,7 @@ function Count({ Icon, label, value }: { Icon: typeof ScanLine; label: string; v
       <dt className="text-xs font-medium leading-normal sm:text-sm">{label}</dt>
       <dd className="flex items-end justify-between gap-1 text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
         {value}
-        <span aria-hidden className="hidden h-8 w-8 place-items-center rounded-full bg-lilac text-brand min-[360px]:grid">
+        <span aria-hidden className="hidden h-8 w-8 place-items-center rounded-full bg-white/70 text-brand min-[360px]:grid">
           <Icon className="h-4 w-4" />
         </span>
       </dd>

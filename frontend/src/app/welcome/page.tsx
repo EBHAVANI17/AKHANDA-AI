@@ -34,7 +34,7 @@ export default function WelcomePage() {
         <div className="flex items-center gap-3">
           <div role="progressbar" aria-label={t("health_title")} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} className="flex flex-1 gap-1.5">
             {STEPS.map((_, i) => (
-              <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-cobalt" : "bg-white"}`} />
+              <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-ice" : "bg-white/20"}`} />
             ))}
           </div>
           <bdi dir="ltr" className="text-sm tabular-nums text-muted">

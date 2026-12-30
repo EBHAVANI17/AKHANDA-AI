@@ -19,7 +19,7 @@ export default function TodayPage() {
     <div className="enter mx-auto max-w-4xl space-y-5">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("today_title")}</h1>
 
-      <section className="card space-y-5 sm:p-7">
+      <section className="sky space-y-5 p-5 sm:p-7">
         <ul className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
           {DAILY.map(({ field, label, unit, limit }) => {
             const total = eaten.reduce((sum, e) => sum + (e[field] ?? 0), 0);
@@ -39,14 +39,14 @@ export default function TodayPage() {
                     / {limit} {unit}
                   </bdi>
                 </div>
-                <span role="progressbar" aria-label={t(label)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(percent, 100)} aria-valuetext={`${percent}%`} className="block h-2.5 overflow-hidden rounded-full bg-line">
-                  <span className={`grow-x block h-full rounded-full ${over ? "bg-rose-600" : percent >= 75 ? "bg-amber-500" : "bg-cobalt"}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+                <span role="progressbar" aria-label={t(label)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(percent, 100)} aria-valuetext={`${percent}%`} className="block h-2.5 overflow-hidden rounded-full bg-white/80">
+                  <span className={`grow-x block h-full rounded-full ${over ? "bg-rose-600" : percent >= 75 ? "bg-amber-500" : "bg-brand"}`} style={{ width: `${Math.min(percent, 100)}%` }} />
                 </span>
               </li>
             );
           })}
         </ul>
-        <p className="text-sm leading-relaxed text-muted">{t("today_limit")}</p>
+        <p className="text-sm leading-relaxed text-body">{t("today_limit")}</p>
       </section>
 
       {eaten.length > 0 ? (

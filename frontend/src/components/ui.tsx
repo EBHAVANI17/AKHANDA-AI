@@ -54,8 +54,8 @@ export function Scanning({ label }: { label: string }) {
       <PackArt className="h-60" />
       {label}
       {/* We cannot know how long is left, so the light only moves. Adapted from Watermelon UI's Labeled Progress Indicator */}
-      <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-white">
-        <span className="sheen block h-full w-1/2 rounded-full bg-linear-to-r from-transparent via-cobalt to-transparent" />
+      <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-white/15">
+        <span className="sheen block h-full w-1/2 rounded-full bg-linear-to-r from-transparent via-brand to-transparent" />
       </span>
     </div>
   );

@@ -56,8 +56,8 @@ export function WhoToAsk({ product }: { product: ProductData }) {
 
 function Ask({ Icon, children }: { Icon: typeof Phone; children: React.ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-2xl border border-line bg-mist p-4 leading-relaxed text-body">
-      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-cobalt" aria-hidden />
+    <li className="flex gap-3 rounded-2xl bg-mist p-4 leading-relaxed text-body">
+      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-brand" aria-hidden />
       <div className="min-w-0">{children}</div>
     </li>
   );
@@ -65,7 +65,7 @@ function Ask({ Icon, children }: { Icon: typeof Phone; children: React.ReactNode
 
 function Call({ href, text }: { href: string; text: string }) {
   return (
-    <a href={href} className="flex min-h-11 items-center text-lg font-semibold text-cobalt underline underline-offset-4">
+    <a href={href} className="flex min-h-11 items-center text-lg font-semibold text-brand underline underline-offset-4">
       <bdi dir="ltr">{text}</bdi>
     </a>
   );

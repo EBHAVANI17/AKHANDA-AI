@@ -104,7 +104,7 @@ export function FoodArc({ persona, className = "" }: { persona: Persona; classNa
   }, []);
 
   return (
-    <div ref={stage} aria-hidden dir="ltr" data-persona={persona} className={`relative isolate h-80 touch-pan-y select-none overflow-hidden rounded-3xl bg-lilac text-cobalt ${className}`}>
+    <div ref={stage} aria-hidden dir="ltr" data-persona={persona} className={`relative isolate h-80 touch-pan-y select-none overflow-hidden sky text-brand ${className}`}>
       {/* Rings like those round a printed offer */}
       <span className="absolute left-1/2 top-[62%] -z-10 aspect-square w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3.5rem] border-white/50" />
       <span className="absolute left-1/2 top-[62%] -z-10 aspect-square w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/70" />
@@ -158,7 +158,7 @@ export function People({ className = "" }: { className?: string }) {
           }}
           className={`relative min-w-0 basis-0 transition-[flex-grow] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open === i ? "grow-[5]" : "grow"}`}
         >
-          <span className={`absolute inset-x-0 bottom-0 top-[25%] rounded-3xl sm:rounded-[2rem] ${open === i ? "bg-[#dce4fd]" : "bg-lilac"}`} />
+          <span className={`absolute inset-x-0 bottom-0 top-[25%] rounded-3xl sm:rounded-[2rem] ${open === i ? "sky" : "bg-lilac"}`} />
           {/* Open at the top, so that the head stands out above the tile */}
           <div className="absolute inset-0 overflow-hidden rounded-b-3xl sm:rounded-b-[2rem]">
             <Person persona={id} eager className={`absolute bottom-0 left-1/2 w-auto max-w-none origin-bottom -translate-x-1/2 transition-[height] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open === i ? "h-[98%]" : "h-[64%]"}`} />

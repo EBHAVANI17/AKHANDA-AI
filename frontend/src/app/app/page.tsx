@@ -188,14 +188,14 @@ export default function ScanPage() {
               </div>
               <Person persona={personaOf(profile)} eager className="-mb-9 hidden h-auto w-full self-end md:block" />
               {dragging && (
-                <span aria-hidden className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-cobalt bg-white/90 text-cobalt">
+                <span aria-hidden className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-ice bg-cobalt/90">
                   <ImageIcon className="h-20 w-20" />
                 </span>
               )}
             </header>
 
             <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
-              <div className="flex flex-col justify-between gap-5 rounded-3xl border border-line bg-white p-5 sm:p-6">
+              <div className="flex flex-col justify-between gap-5 rounded-3xl bg-white p-5 shadow-soft sm:p-6">
                 <span aria-hidden className="flex h-14 items-stretch gap-1.5" dir="ltr">
                   {[3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 4, 1, 2, 3, 1, 1, 2].map((w, i) => (
                     <span key={i} className="bg-ink" style={{ flexGrow: w }} />
@@ -228,16 +228,16 @@ export default function ScanPage() {
                 </form>
               </div>
 
-              <button type="button" onClick={showExample} className="group flex flex-col justify-between gap-5 rounded-3xl border border-line bg-white p-5 text-start transition hover:border-cobalt sm:p-6">
+              <button type="button" onClick={showExample} className="group flex flex-col justify-between gap-5 sky p-5 text-start transition hover:shadow-lift sm:p-6">
                 <span className="flex w-full items-center justify-between gap-3">
                   <span className="font-display text-xl font-semibold leading-snug">{t("example_report")}</span>
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lilac text-cobalt">
+                  <span className="go">
                     <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
                   </span>
                 </span>
                 <span className="grid w-full grid-cols-2 gap-2">
                   {([["19.72 g", "added_sugar"], ["INS 102", "risk_high"]] as const).map(([value, label]) => (
-                    <span key={value} className="flex min-w-0 flex-col rounded-2xl bg-mist p-3">
+                    <span key={value} className="flex min-w-0 flex-col rounded-2xl bg-white/70 p-3">
                       <bdi className="font-display text-xl font-semibold">{value}</bdi>
                       <span className="text-sm text-muted">{t(label)}</span>
                     </span>
@@ -281,7 +281,7 @@ function Side() {
           <ol className="space-y-4">
             {(["how_1", "how_2", "how_3"] as const).map((step, i) => (
               <li key={step} className="flex gap-3 text-sm leading-relaxed text-body">
-                <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lilac font-display font-semibold text-cobalt">
+                <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lilac font-display font-semibold text-brand">
                   {i + 1}
                 </span>
                 {t(step)}
@@ -314,7 +314,7 @@ function Side() {
           {t("card_title")}
         </Link>
       </section>
-      <Link href="/additives" className="block space-y-4 rounded-3xl border border-line bg-white p-5 transition hover:border-cobalt">
+      <Link href="/additives" className="block space-y-4 rounded-3xl bg-white p-5 shadow-soft transition hover:shadow-lift">
         <span className="flex items-center justify-between gap-3">
           <span className="font-display text-lg font-semibold leading-snug">{t("feature_additives")}</span>
           <ArrowRight className="h-5 w-5 shrink-0 rtl:-scale-x-100" aria-hidden />
@@ -334,7 +334,7 @@ function Side() {
 function PhotoButton({ label, main, plain, capture, onChange }: { label: string; main?: boolean; plain?: boolean; capture?: boolean; onChange: React.ChangeEventHandler<HTMLInputElement> }) {
   const Icon = capture ? Camera : ImageIcon;
   return (
-    <label className={`${plain ? "btn-main min-h-16 w-full text-lg" : main ? "btn-main min-h-14 px-7 text-lg" : "btn-soft min-h-14 px-6"} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-cobalt`}>
+    <label className={`${plain ? "btn-main min-h-16 w-full text-lg" : main ? "btn-main min-h-14 px-7 text-lg" : "btn-soft min-h-14 px-6"} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#7c97f5]`}>
       <Icon className="h-6 w-6 shrink-0" aria-hidden />
       {label}
       <input type="file" accept="image/*" capture={capture ? "environment" : undefined} onChange={onChange} className="sr-only" />
