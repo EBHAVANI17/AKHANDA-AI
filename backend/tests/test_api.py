@@ -564,6 +564,8 @@ class TestApi(ApiTestCase):
             {**base, "code": "10000004", "product_name": "No list", "ingredients_text": ""},
             {**base, "code": "10000005", "product_name": "Half read", "nutriments": {"sugars_100g": 1}},
             {**base, "code": "10000009", "product_name": "The same pack"},
+            {**base, "code": "10000006", "product_name": "Fatty biscuits", "nutriments": {**good, "saturated-fat_100g": 15}},
+            {**base, "code": "10000007", "product_name": "Zero biscuits", "nutriments": dict.fromkeys(good, 0)},
             {**base, "code": "10000010", "product_name": "Impossible", "additives_tags": ["x" * 400]},
         ]
         product = {"source": "sarvam_vision", "product_name": "Cashew Biscuits", "barcode": "10000009",

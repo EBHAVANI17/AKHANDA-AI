@@ -63,6 +63,9 @@ async def healthier_packs(product: ProductData, profile: UserProfile) -> list[Al
         result = assess_product(other, profile)
         if result.score is None or result.score < least or result.missing_fields or result.allergen_matches:
             continue
+        # Still high in sugar, fat or salt is not a healthier pack. No energy at all is water or an unfinished record.
+        if any(w.startswith("High ") for w in result.warnings) or not result.nutrition.energy_kcal:
+            continue
         name = " ".join(other.product_name.lower().split())
         if name == product.product_name.lower() or (name in found and found[name].health_score >= result.score):
             continue
