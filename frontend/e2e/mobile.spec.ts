@@ -284,7 +284,7 @@ test("an unknown barcode asks for a photo and keeps the number", async ({ page }
   await expect(page.getByText("This barcode is not in our list")).toBeVisible();
   await scanPhoto(page);
   await expect(page.getByText("High risk").first()).toBeVisible();
-  expect(requests.at(-1)!.body).toContain("8901058851298");
+  expect(requests.findLast((r) => r.path === "/api/analyze/label")!.body).toContain("8901058851298");
 });
 
 test("a barcode result says it comes from a public list and offers a photo", async ({ page }) => {
