@@ -606,6 +606,7 @@ test("what was eaten adds up for today and can be taken out", async ({ page }) =
   await page.getByLabel("How much did you eat?").fill("50");
   await page.getByRole("button", { name: "I ate this" }).click();
   await page.locator("article").getByRole("link", { name: "What you ate today" }).click();
+  await page.waitForURL("**/today");
   await expect(page.getByText("Eaten earlier")).toHaveCount(0);
   const sugar = Math.round((report.product.nutrition.added_sugars_g / 2) * 10) / 10;
   await expect(page.locator("main li", { hasText: "Added sugar" })).toContainText(`${sugar} / 50 g`);
