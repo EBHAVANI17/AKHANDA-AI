@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, History, Pencil, Scale, ScanLine, ShieldCheck, UserRound } from "@/components/icons";
+import { AlertTriangle, Bowl, History, Pencil, Scale, ScanLine, ShieldCheck } from "@/components/icons";
 import { Person, personaOf } from "@/components/FoodArc";
 import { ScoreBars, VerdictRing } from "@/components/charts";
 import { AGES, CONDITIONS } from "@/components/HealthFields";
 import { foodLabel } from "@/components/ReportView";
+import { Expiring } from "@/components/Expiring";
 import { ScanRow } from "@/components/ScanRow";
 import { Busy, Notice } from "@/components/ui";
 import { fetchScans } from "@/lib/api";
@@ -17,7 +18,7 @@ import type { ScanSummary } from "@/lib/types";
 const QUICK = [
   { href: "/app", label: "nav_scan", Icon: ScanLine },
   { href: "/history", label: "nav_history", Icon: History },
-  { href: "/profile", label: "nav_profile", Icon: UserRound },
+  { href: "/today", label: "nav_today", Icon: Bowl },
   { href: "/compare", label: "nav_compare", Icon: Scale },
 ] as const;
 const LIST_LIMIT = 100; // the server sends at most this many scans
@@ -84,17 +85,17 @@ export default function UserHomePage() {
         <div className="min-w-0 flex-1 space-y-5">
           {last ? (
             <Link href={`/history?scan=${last.id}`} className="block rounded-xl">
-              <span className="block text-sm text-white/75">{t("recent_scans")}</span>
+              <span className="block text-sm text-muted">{t("recent_scans")}</span>
               <span className="mt-2 block text-5xl font-semibold tabular-nums tracking-tight">
                 {last.health_score ?? "?"}
-                {last.health_score !== null && <span className="text-lg font-medium text-white/60">/100</span>}
+                {last.health_score !== null && <span className="text-lg font-medium text-muted">/100</span>}
               </span>
               <span className="mt-2 block truncate text-lg font-medium leading-normal">{last.product_name}</span>
             </Link>
           ) : (
             <p className="text-2xl font-semibold leading-snug sm:text-3xl sm:leading-snug">{t("home_title")}</p>
           )}
-          <Link href="/app" className="btn-light">
+          <Link href="/app" className="btn-main">
             <ScanLine className="h-5 w-5" aria-hidden />
             {t("home_start")}
           </Link>
@@ -108,7 +109,7 @@ export default function UserHomePage() {
         <div className="space-y-4 lg:col-span-2">
           {scans && (
             <>
-              <dl className="grid grid-cols-3 divide-x divide-brand/15 rounded-3xl bg-linear-to-br from-[#c3d7fb] to-[#e3ecfd] py-5 text-brand-deep rtl:divide-x-reverse">
+              <dl className="grid grid-cols-3 divide-x divide-line rounded-3xl border border-line bg-white py-5 text-ink rtl:divide-x-reverse">
                 <Count Icon={ScanLine} label={t("count_scans")} value={count(scans.length)} />
                 <Count Icon={AlertTriangle} label={t("count_high")} value={count(scans.filter((s) => s.verdict === "high_risk").length)} />
                 <Count Icon={ShieldCheck} label={t("verdict_safe")} value={count(scans.filter((s) => s.verdict === "safe").length)} />
@@ -117,7 +118,7 @@ export default function UserHomePage() {
                 {QUICK.map(({ href, label, Icon }, i) => (
                   <li key={href}>
                     <Link href={href} className="group flex flex-col items-center gap-2 rounded-2xl text-center text-xs font-medium leading-normal sm:text-sm">
-                      <span className={`grid h-14 w-14 place-items-center rounded-full transition group-hover:bg-[#c3d7fb] sm:h-16 sm:w-16 ${i ? "bg-mist" : "bg-[#c3d7fb] text-brand"}`}>
+                      <span className={`grid h-14 w-14 place-items-center rounded-full transition group-hover:bg-lilac sm:h-16 sm:w-16 ${i ? "bg-mist" : "bg-lilac text-brand"}`}>
                         <Icon className="h-6 w-6" aria-hidden />
                       </span>
                       <span className="w-full">{t(label)}</span>
@@ -125,6 +126,7 @@ export default function UserHomePage() {
                   </li>
                 ))}
               </ul>
+              <Expiring scans={scans} />
               {scans.length > 1 && (
                 <section className="card space-y-4">
                   <h2 className="text-lg font-semibold">{t("score")}</h2>
@@ -182,6 +184,12 @@ export default function UserHomePage() {
                 </ul>
               </>
             )}
+            {profile.sensitivities.length > 0 && (
+              <Link href="/card" className="btn-main w-full">
+                <ShieldCheck className="h-5 w-5" aria-hidden />
+                {t("card_title")}
+              </Link>
+            )}
             <Link href="/profile" className="btn-soft w-full">
               <Pencil className="h-5 w-5" aria-hidden />
               {t("edit")}
@@ -199,7 +207,7 @@ function Count({ Icon, label, value }: { Icon: typeof ScanLine; label: string; v
       <dt className="text-xs font-medium leading-normal sm:text-sm">{label}</dt>
       <dd className="flex items-end justify-between gap-1 text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
         {value}
-        <span aria-hidden className="hidden h-8 w-8 place-items-center rounded-full bg-white/70 text-brand min-[360px]:grid">
+        <span aria-hidden className="hidden h-8 w-8 place-items-center rounded-full bg-lilac text-brand min-[360px]:grid">
           <Icon className="h-4 w-4" />
         </span>
       </dd>

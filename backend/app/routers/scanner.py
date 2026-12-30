@@ -10,6 +10,7 @@ from app.auth import OptionalUser
 from app.limits import SpendBarcode, SpendLabel, SpendOne, SpendQuestion, charge
 from app.routers.uploads import MAX_AUDIO_BYTES, read_image, read_limited
 from app.schemas import (
+    Alternative,
     AnalysisResponse,
     Barcode,
     BarcodeAnalyzeRequest,
@@ -20,6 +21,7 @@ from app.schemas import (
     TTSRequest,
     UserProfile,
 )
+from app.services.alternatives import healthier_packs
 from app.services.languages import detect_language, fixed_message, translate, translate_many
 from app.services.llm_client import call_chat_completion
 from app.services.open_food_facts import fetch_product_by_barcode, merge_with_label
@@ -97,6 +99,16 @@ async def analyze_label(
 async def analyze_manual(req: ManualAnalyzeRequest, user: OptionalUser, _: SpendBarcode) -> AnalysisResponse:
     """Scores the label again after the user corrects what was read."""
     return await run_scan(req.product, req.profile, user)
+
+
+@router.post("/alternatives")
+async def alternatives(req: ManualAnalyzeRequest, _: SpendOne) -> dict[str, list[Alternative]]:
+    """Healthier packs of the same kind. Empty when there is nothing good enough to suggest."""
+    try:
+        return {"items": await healthier_packs(req.product, req.profile)}
+    except RuntimeError as exc:
+        logger.warning("%s", exc)
+        raise HTTPException(status_code=502, detail="The product database is not answering.") from exc
 
 
 @router.post("/tts")

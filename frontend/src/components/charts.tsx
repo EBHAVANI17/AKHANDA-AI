@@ -9,8 +9,8 @@ import { CountUp } from "./motion";
 
 const EChart = dynamic(() => import("./EChart"), { ssr: false, loading: () => <div className="h-56" /> });
 
-const NAVY = { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: "#2c5cc5" }, { offset: 1, color: "#0a1739" }] };
-const TOOLTIP = { backgroundColor: "#070d1f", borderWidth: 0, textStyle: { color: "#fff" }, confine: true };
+const BLUE = "#2346e0";
+const TOOLTIP = { backgroundColor: "#111827", borderWidth: 0, textStyle: { color: "#fff" }, confine: true };
 
 /** Tooltips are HTML, and product names come from packs, so nothing in them may run as code. */
 function tip(title: string, value: string) {
@@ -45,7 +45,7 @@ export function ScoreGauge({ score, verdict, className }: { score: number; verdi
   return (
     <div className={`relative ${className ?? ""}`}>
       <svg viewBox="0 -13 200 134" className="block w-full" fill="none" strokeWidth="9" strokeLinecap="round" aria-hidden>
-        <path d={ARC} stroke="#e4e9f2" pathLength={LENGTH} />
+        <path d={ARC} stroke="#e5e8ee" pathLength={LENGTH} />
         <path
           d={ARC}
           stroke={VERDICT_FILL[verdict]}
@@ -76,8 +76,8 @@ export function ScoreBars({ scans }: { scans: ScanSummary[] }) {
         type: "category",
         data: bars.map((s) => s.product_name),
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: "#bcc5d6" } },
-        axisLabel: { color: "#586380", fontSize: 12, interval: 0, width: 84, overflow: "truncate", hideOverlap: true },
+        axisLine: { lineStyle: { color: "#c3cad6" } },
+        axisLabel: { color: "#5b6579", fontSize: 12, interval: 0, width: 84, overflow: "truncate", hideOverlap: true },
       },
       yAxis: { type: "value", max: 100, show: false },
       series: [
@@ -86,9 +86,9 @@ export function ScoreBars({ scans }: { scans: ScanSummary[] }) {
           barMaxWidth: 34,
           barMinHeight: 3,
           cursor: "pointer",
-          itemStyle: { borderRadius: [6, 6, 0, 0], color: NAVY },
-          emphasis: { itemStyle: { color: "#2c5cc5" } },
-          label: { show: true, position: "top", color: "#0c1428", fontWeight: 600, fontSize: 14, formatter: (p: { dataIndex: number }) => String(bars[p.dataIndex].health_score ?? "?") },
+          itemStyle: { borderRadius: [6, 6, 0, 0], color: BLUE },
+          emphasis: { itemStyle: { color: "#1a35ad" } },
+          label: { show: true, position: "top", color: "#111827", fontWeight: 600, fontSize: 14, formatter: (p: { dataIndex: number }) => String(bars[p.dataIndex].health_score ?? "?") },
           data: bars.map((s) => s.health_score ?? 0),
           animationDelay: (i: number) => i * 70,
         },
@@ -117,7 +117,7 @@ export function VerdictRing({ scans }: { scans: ScanSummary[] }) {
         {
           type: "pie",
           radius: ["66%", "92%"],
-          label: { show: true, position: "center", formatter: String(scans.length), fontSize: 34, fontWeight: 600, color: "#0c1428" },
+          label: { show: true, position: "center", formatter: String(scans.length), fontSize: 34, fontWeight: 600, color: "#111827" },
           emphasis: { scaleSize: 4, label: { show: true } },
           itemStyle: { borderColor: "#fff", borderWidth: 2, borderRadius: 4 },
           data: rows.filter((r) => r.count).map((r) => ({ name: r.name, value: r.count, itemStyle: { color: VERDICT_FILL[r.verdict] } })),
@@ -150,18 +150,18 @@ export function PeopleChart({ days }: { days: { day: string; accounts: number; g
     const border = { borderColor: "#fff", borderWidth: 1 };
     return {
       grid: { left: 28, right: 4, top: 36, bottom: 24 },
-      legend: { top: 0, left: 0, itemWidth: 12, itemHeight: 12, textStyle: { color: "#36405a" } },
+      legend: { top: 0, left: 0, itemWidth: 12, itemHeight: 12, textStyle: { color: "#3b4559" } },
       tooltip: { ...TOOLTIP, trigger: "axis", axisPointer: { type: "shadow" } },
       xAxis: {
         type: "category",
         data: shown.map((d) => new Date(d.day).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })),
         axisTick: { show: false },
-        axisLine: { lineStyle: { color: "#bcc5d6" } },
-        axisLabel: { color: "#586380", hideOverlap: true },
+        axisLine: { lineStyle: { color: "#c3cad6" } },
+        axisLabel: { color: "#5b6579", hideOverlap: true },
       },
-      yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#586380" }, splitLine: { lineStyle: { color: "#e1e6ef" } } },
+      yAxis: { type: "value", minInterval: 1, axisLabel: { color: "#5b6579" }, splitLine: { lineStyle: { color: "#e5e8ee" } } },
       series: [
-        { ...bar, name: "Accounts", itemStyle: { color: "#2c5cc5", ...border }, data: shown.map((d) => d.accounts) },
+        { ...bar, name: "Accounts", itemStyle: { color: "#2346e0", ...border }, data: shown.map((d) => d.accounts) },
         { ...bar, name: "Guests", itemStyle: { color: "#c08400", ...border }, data: shown.map((d) => d.guests) },
       ],
     };

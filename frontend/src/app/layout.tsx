@@ -39,14 +39,14 @@ export const metadata: Metadata = {
   title: "Akhanda Food Scanner",
   description:
     "Scan packaged food and hear about its additives, sugar, salt and allergens in English or any of 22 Indian languages.",
-  appleWebApp: { capable: true, title: "Akhanda", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "Akhanda", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#070d1f",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

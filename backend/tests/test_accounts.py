@@ -94,6 +94,7 @@ class TestAccounts(ApiTestCase):
         ann, ben = token("ann1"), token("ben1")
         scan_id = self.scan(ann)["scan_id"]
         self.assertEqual([s["id"] for s in self.client.get("/api/me/scans", headers=ann).json()["scans"]], [scan_id])
+        self.assertIn("days_remaining", self.client.get("/api/me/scans", headers=ann).json()["scans"][0])
         self.assertEqual(self.client.get("/api/me/scans", headers=ben).json()["scans"], [])
         path = f"/api/me/scans/{scan_id}"
         self.assertEqual(self.client.get(path, headers=ann).json()["product"]["product_name"], "Chips")

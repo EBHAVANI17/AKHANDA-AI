@@ -10,7 +10,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "Your age group, health conditions, goals, allergies, foods to avoid and language are saved on this phone, not in your account.",
       "If you scan without an account, your last 30 reports are saved on this phone. A saved report can show which of your allergies or health conditions matched. Anyone who uses this phone can open them.",
-      "The packs you mark as saved are remembered on this phone. You can delete all of this in your profile.",
+      "The packs you mark as saved or used up, and what you say you ate in the last 7 days, are remembered on this phone. You can delete all of this in your profile.",
     ],
   },
   {
@@ -18,7 +18,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
     points: [
       "The label photo is sent to Sarvam AI to read the text. Location details inside the photo are removed first. Our server does not keep the photo.",
       "A barcode is looked up in Open Food Facts, a public food database.",
-      "Your age group, health conditions, goals and allergies go to our server with each scan so that it can check them against the label. For guests they are not stored.",
+      "To suggest healthier packs, our server asks Open Food Facts for one kind of food, such as biscuits. Nothing about you is sent to it.",
+      "Your age group, health conditions, goals and allergies go to our server with each scan, and when it looks for healthier packs, so that it can check them against the label. For guests they are not stored.",
       "These answers go to the AI company only if you turn on sharing in your profile.",
       "When you listen to, translate or ask about a report, that text is sent to Sarvam AI. It can include an allergy or health warning.",
       "If Sarvam AI is busy, label text may go to another AI company that we have set up as a backup.",

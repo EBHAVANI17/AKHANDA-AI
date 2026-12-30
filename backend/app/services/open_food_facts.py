@@ -9,6 +9,7 @@ from app.schemas import NutritionFacts, ProductData
 from app.services import cache
 
 OFF_API_URL = "https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
+OFF_SEARCH_URL = "https://world.openfoodfacts.org/api/v2/search"
 USER_AGENT = "AkhandaFoodScanner/1.0"
 FIELDS = ",".join((
     "product_name", "product_name_en", "brands", "brand_owner", "manufacturing_places", "ingredients_text",
@@ -48,6 +49,37 @@ async def fetch_product_by_barcode(barcode: str) -> ProductData | None:
     product = _to_product(barcode, payload["product"])
     await cache.put_many("product", {barcode: product.model_dump(mode="json")})
     return product
+
+
+async def fetch_category(category: str) -> list[ProductData]:
+    """The best-known packs of one kind that are sold in India. Raises RuntimeError when none can be had.
+
+    Open Food Facts allows few searches a minute, so an answer is kept for two weeks, and an old one is used if it is down.
+    """
+    if fresh := (await cache.get_many("category", [category], max_age_days=14)).get(category):
+        return [ProductData(**p) for p in fresh]
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.get(
+                OFF_SEARCH_URL,
+                params={
+                    "categories_tags": category, "countries_tags": "en:india", "sort_by": "popularity_key",
+                    "page_size": "100", "fields": f"code,{FIELDS}",
+                },
+                headers={"User-Agent": USER_AGENT},
+            )
+        resp.raise_for_status()
+        found = resp.json()["products"]
+        products = [_to_product(p["code"], p) for p in found if re.fullmatch(r"\d{8,14}", str(p.get("code")))]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        if old := (await cache.get_many("category", [category], max_age_days=365)).get(category):
+            return [ProductData(**p) for p in old]
+        raise RuntimeError(f"Open Food Facts search failed: {type(exc).__name__}") from exc
+    # A record without ingredients cannot be checked for allergens, so it is never suggested
+    products = [p for p in products if p.ingredients_text.strip()]
+    if products:
+        await cache.put_many("category", {category: [p.model_dump(mode="json", exclude_none=True) for p in products]})
+    return products
 
 
 def _is_drink(p: dict[str, Any]) -> bool:

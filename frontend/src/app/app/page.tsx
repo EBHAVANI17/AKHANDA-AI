@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Barcode, Camera, ImageIcon, Pencil, RotateCcw } from "@/components/icons";
+import { ArrowRight, Barcode, Camera, ImageIcon, Pencil, RotateCcw, ShieldCheck } from "@/components/icons";
 import type { First } from "@/components/AskBox";
 import { ASK_FIRST_ID, AskFirst, type FirstQuestion } from "@/components/AskFirst";
 import { BarcodeCamera } from "@/components/BarcodeCamera";
+import { Expiring } from "@/components/Expiring";
 import { foodLabel, ReportView, RISKS } from "@/components/ReportView";
 import { ScanRow } from "@/components/ScanRow";
 import { Person, personaOf } from "@/components/FoodArc";
@@ -174,29 +175,27 @@ export default function ScanPage() {
               }}
               onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
               onDrop={drop}
-              className="panel grid grid-cols-1 p-6 sm:p-9 md:min-h-96 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-4"
+              className="panel grid grid-cols-1 p-6 sm:p-9 md:min-h-80 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-4"
             >
-              {/* Behind the person: the colours of the landing page */}
-              <span aria-hidden className="absolute -bottom-40 -end-24 -z-10 hidden h-[30rem] w-[30rem] rounded-full border-[3rem] border-white/10 bg-marigold md:block" />
               <div className="min-w-0 space-y-5">
-                <h1 className={`font-semibold tracking-tight ${profile.language === "en-IN" ? "text-3xl leading-tight sm:text-5xl sm:leading-[1.15]" : "text-2xl leading-snug sm:text-4xl sm:leading-snug"}`}>{t("scan_title")}</h1>
-                <p className="max-w-lg text-base leading-relaxed text-white/90 sm:text-lg sm:leading-relaxed">{t("scan_help")}</p>
+                <h1 className={`font-semibold tracking-tight ${profile.language === "en-IN" ? "text-3xl leading-tight sm:text-4xl sm:leading-tight" : "text-2xl leading-snug sm:text-3xl sm:leading-snug"}`}>{t("scan_title")}</h1>
+                <p className="max-w-lg text-base leading-relaxed text-body sm:text-lg sm:leading-relaxed">{t("scan_help")}</p>
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <PhotoButton main capture label={t("take_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
                   <PhotoButton label={t("choose_photo")} onChange={(e) => readPhoto(e, pendingBarcode)} />
                 </div>
-                <p className="hidden text-sm text-white/80 [@media(hover:hover)]:block">{t("drop_photo")}</p>
+                <p className="hidden text-sm text-muted [@media(hover:hover)]:block">{t("drop_photo")}</p>
               </div>
               <Person persona={personaOf(profile)} eager className="-mb-9 hidden h-auto w-full self-end md:block" />
               {dragging && (
-                <span aria-hidden className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-4 border-dashed border-white bg-cobalt/90">
+                <span aria-hidden className="pointer-events-none absolute inset-3 grid place-items-center rounded-2xl border-2 border-dashed border-cobalt bg-white/90 text-cobalt">
                   <ImageIcon className="h-20 w-20" />
                 </span>
               )}
             </header>
 
             <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
-              <div className="flex flex-col justify-between gap-5 rounded-3xl bg-marigold p-5 text-ink sm:p-6">
+              <div className="flex flex-col justify-between gap-5 rounded-3xl border border-line bg-white p-5 sm:p-6">
                 <span aria-hidden className="flex h-14 items-stretch gap-1.5" dir="ltr">
                   {[3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 4, 1, 2, 3, 1, 1, 2].map((w, i) => (
                     <span key={i} className="bg-ink" style={{ flexGrow: w }} />
@@ -205,7 +204,7 @@ export default function ScanPage() {
                 {cameraOpen ? (
                   <BarcodeCamera onDetected={lookUp} onClose={() => setCameraOpen(false)} />
                 ) : (
-                  <button type="button" onClick={() => setCameraOpen(true)} className="btn w-full bg-ink text-white hover:bg-cobalt">
+                  <button type="button" onClick={() => setCameraOpen(true)} className="btn-soft w-full">
                     <Barcode className="h-5 w-5" aria-hidden />
                     {t("scan_barcode")}
                   </button>
@@ -221,30 +220,30 @@ export default function ScanPage() {
                     {t("type_barcode")}
                   </label>
                   <div className="flex gap-2">
-                    <input id="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={20} dir="ltr" placeholder="8901234567890" className="field min-w-0 flex-1 rounded-full border-white" />
-                    <button type="submit" disabled={!barcode.trim()} className="btn-light shrink-0">
+                    <input id="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={20} dir="ltr" placeholder="8901234567890" className="field min-w-0 flex-1 rounded-full" />
+                    <button type="submit" disabled={!barcode.trim()} className="btn-soft shrink-0">
                       {t("look_up")}
                     </button>
                   </div>
                 </form>
               </div>
 
-              <button type="button" onClick={showExample} className="group flex flex-col justify-between gap-5 rounded-3xl bg-night p-5 text-start text-white transition hover:-translate-y-1 hover:shadow-lift sm:p-6">
+              <button type="button" onClick={showExample} className="group flex flex-col justify-between gap-5 rounded-3xl border border-line bg-white p-5 text-start transition hover:border-cobalt sm:p-6">
                 <span className="flex w-full items-center justify-between gap-3">
-                  <span className="font-display text-2xl font-semibold leading-snug">{t("example_report")}</span>
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-ink transition group-hover:bg-marigold">
+                  <span className="font-display text-xl font-semibold leading-snug">{t("example_report")}</span>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lilac text-cobalt">
                     <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden />
                   </span>
                 </span>
                 <span className="grid w-full grid-cols-2 gap-2">
-                  {([["19.72 g", "added_sugar", "bg-rani"], ["INS 102", "risk_high", "bg-leaf"]] as const).map(([value, label, tone]) => (
-                    <span key={value} className={`flex min-w-0 flex-col rounded-2xl p-3 text-ink ${tone}`}>
+                  {([["19.72 g", "added_sugar"], ["INS 102", "risk_high"]] as const).map(([value, label]) => (
+                    <span key={value} className="flex min-w-0 flex-col rounded-2xl bg-mist p-3">
                       <bdi className="font-display text-xl font-semibold">{value}</bdi>
-                      <span className="text-sm">{t(label)}</span>
+                      <span className="text-sm text-muted">{t(label)}</span>
                     </span>
                   ))}
                 </span>
-                <span className="leading-relaxed text-white/80">{t("example_text")}</span>
+                <span className="leading-relaxed text-body">{t("example_text")}</span>
               </button>
             </div>
           </fieldset>
@@ -255,8 +254,6 @@ export default function ScanPage() {
     </div>
   );
 }
-
-const ROUNDS = ["bg-rani", "bg-marigold", "bg-leaf"];
 
 /** Beside the scanner: the last packs, or how it works; the foods to avoid; and the way to the additive guide. */
 function Side() {
@@ -284,7 +281,7 @@ function Side() {
           <ol className="space-y-4">
             {(["how_1", "how_2", "how_3"] as const).map((step, i) => (
               <li key={step} className="flex gap-3 text-sm leading-relaxed text-body">
-                <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-display font-semibold text-ink ${ROUNDS[i]}`}>
+                <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lilac font-display font-semibold text-cobalt">
                   {i + 1}
                 </span>
                 {t(step)}
@@ -293,6 +290,7 @@ function Side() {
           </ol>
         </section>
       )}
+      {scans && <Expiring scans={scans} />}
       <section className="card space-y-3">
         <div className="flex items-start justify-between gap-2">
           <h2 className="text-lg font-semibold leading-snug">{t("avoid_title")}</h2>
@@ -311,10 +309,14 @@ function Side() {
         ) : (
           <p className="text-sm leading-relaxed text-body">{t("feature_allergy_text")}</p>
         )}
+        <Link href="/card" className="btn-soft w-full">
+          <ShieldCheck className="h-5 w-5" aria-hidden />
+          {t("card_title")}
+        </Link>
       </section>
-      <Link href="/additives" className="block space-y-4 rounded-3xl bg-leaf p-5 text-ink transition hover:-translate-y-1 hover:shadow-lift">
+      <Link href="/additives" className="block space-y-4 rounded-3xl border border-line bg-white p-5 transition hover:border-cobalt">
         <span className="flex items-center justify-between gap-3">
-          <span className="font-display text-xl font-semibold leading-snug">{t("feature_additives")}</span>
+          <span className="font-display text-lg font-semibold leading-snug">{t("feature_additives")}</span>
           <ArrowRight className="h-5 w-5 shrink-0 rtl:-scale-x-100" aria-hidden />
         </span>
         <span className="flex flex-wrap gap-2">
@@ -332,7 +334,7 @@ function Side() {
 function PhotoButton({ label, main, plain, capture, onChange }: { label: string; main?: boolean; plain?: boolean; capture?: boolean; onChange: React.ChangeEventHandler<HTMLInputElement> }) {
   const Icon = capture ? Camera : ImageIcon;
   return (
-    <label className={`${plain ? "btn-main min-h-16 w-full text-lg" : main ? "btn-light min-h-16 px-7 text-lg" : "btn-ghost min-h-16 px-6"} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-white`}>
+    <label className={`${plain ? "btn-main min-h-16 w-full text-lg" : main ? "btn-main min-h-14 px-7 text-lg" : "btn-soft min-h-14 px-6"} cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-cobalt`}>
       <Icon className="h-6 w-6 shrink-0" aria-hidden />
       {label}
       <input type="file" accept="image/*" capture={capture ? "environment" : undefined} onChange={onChange} className="sr-only" />

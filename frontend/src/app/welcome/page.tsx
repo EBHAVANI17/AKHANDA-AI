@@ -34,15 +34,15 @@ export default function WelcomePage() {
         <div className="flex items-center gap-3">
           <div role="progressbar" aria-label={t("health_title")} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} className="flex flex-1 gap-1.5">
             {STEPS.map((_, i) => (
-              <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-ice" : "bg-white/20"}`} />
+              <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-cobalt" : "bg-white"}`} />
             ))}
           </div>
-          <bdi dir="ltr" className="text-sm tabular-nums text-white/75">
+          <bdi dir="ltr" className="text-sm tabular-nums text-muted">
             {step + 1}/{STEPS.length}
           </bdi>
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">{t("health_title")}</h1>
-        <p className="leading-relaxed text-white/80">{t("health_intro")}</p>
+        <p className="leading-relaxed text-body">{t("health_intro")}</p>
       </header>
 
       <div key={step} className="enter space-y-4">

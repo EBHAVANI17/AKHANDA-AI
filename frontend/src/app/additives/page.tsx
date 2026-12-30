@@ -28,22 +28,19 @@ export default function AdditivesPage() {
 
   return (
     <div className="enter space-y-5">
-      <header className="relative isolate space-y-5 overflow-hidden rounded-3xl bg-marigold p-6 text-ink sm:p-9">
-        <span aria-hidden className="absolute -end-6 -top-10 -z-10 font-display text-[11rem] font-semibold leading-none whitespace-nowrap text-white/35 sm:text-[15rem]" dir="ltr">
-          E{shown[0]?.id ?? "?"}
-        </span>
-        <div className="max-w-2xl space-y-2">
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-tight">{t("feature_additives")}</h1>
-          <p className="text-lg leading-relaxed">{t("feature_additives_text")}</p>
+      <header className="space-y-4">
+        <div className="max-w-2xl space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl sm:leading-tight">{t("feature_additives")}</h1>
+          <p className="leading-relaxed text-muted">{t("feature_additives_text")}</p>
         </div>
         <label className="relative block max-w-xl">
           <span className="sr-only">{t("search")}</span>
           <Search className="pointer-events-none absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="INS 102, Tartrazine" maxLength={60} autoComplete="off" className="field min-h-14 rounded-full border-white ps-13 text-lg" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="INS 102, Tartrazine" maxLength={60} autoComplete="off" className="field min-h-14 rounded-full ps-13" />
         </label>
         <div className="flex flex-wrap gap-2">
           {(["high", "moderate", "low"] as const).map((r) => (
-            <button key={r} type="button" aria-pressed={risk === r} onClick={() => setRisk(risk === r ? null : r)} className={`chip rounded-full ${risk === r ? "chip-on" : "border-white"}`}>
+            <button key={r} type="button" aria-pressed={risk === r} onClick={() => setRisk(risk === r ? null : r)} className={`chip rounded-full ${risk === r ? "chip-on" : ""}`}>
               <span aria-hidden className={`h-2.5 w-2.5 rounded-full ring-2 ring-white ${DOTS[r]}`} />
               {t(RISKS[r].label)}
               <span className="font-bold tabular-nums">{additives.filter((a) => a.risk === r).length}</span>

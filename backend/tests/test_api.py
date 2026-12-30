@@ -551,6 +551,41 @@ class TestApi(ApiTestCase):
                     self.client.post("/api/analyze/barcode", json={"barcode": "12345678"}).status_code, status
                 )
 
+    def test_healthier_packs_are_better_and_free_of_the_users_allergens(self) -> None:
+        good = {
+            "energy-kcal_100g": 380, "carbohydrates_100g": 60, "sugars_100g": 2, "added-sugars_100g": 0, "proteins_100g": 12,
+            "fat_100g": 7, "saturated-fat_100g": 1, "sodium_100g": 0.05, "fiber_100g": 9,
+        }
+        base = {"ingredients_text": "Whole wheat flour, oats, seeds", "nutriments": good, "quantity": "100 g"}
+        records = [
+            {**base, "code": "10000001", "product_name": "Seed biscuits"},
+            {**base, "code": "10000002", "product_name": "Peanut biscuits", "ingredients_text": "Whole wheat flour, peanut"},
+            {**base, "code": "10000003", "product_name": "Sweet biscuits", "nutriments": {**good, "sugars_100g": 40, "added-sugars_100g": 40}},
+            {**base, "code": "10000004", "product_name": "No list", "ingredients_text": ""},
+            {**base, "code": "10000005", "product_name": "Half read", "nutriments": {"sugars_100g": 1}},
+            {**base, "code": "10000009", "product_name": "The same pack"},
+        ]
+        product = {"source": "sarvam_vision", "product_name": "Cashew Biscuits", "barcode": "10000009",
+                   "ingredients_text": "Maida, sugar, INS 102", "nutrition": FULL_NUTRITION}
+
+        def ask(status: int = 200, payload: object = None, **changes) -> tuple[int, list[str], AsyncMock]:
+            get = AsyncMock(return_value=httpx.Response(status, json=payload, request=httpx.Request("GET", "https://x.test")))
+            profile = {"sensitivities": changes.pop("sensitivities", ["peanut"])}
+            with patch("httpx.AsyncClient.get", new=get):
+                resp = self.client.post("/api/alternatives", json={"product": {**product, **changes}, "profile": profile})
+            return resp.status_code, [i["product_name"] for i in resp.json().get("items", [])], get
+
+        status, names, get = ask(payload={"products": records})
+        self.assertEqual((status, names), (200, ["Seed biscuits"]))
+        self.assertEqual(get.call_args.kwargs["params"]["categories_tags"], "en:biscuits")
+        # Unknown kinds, medicines and allergies we cannot check get no advice, and nobody is asked
+        for changes in ({"product_name": "Tasty thing"}, {"kind": "medicine"}, {"sensitivities": ["मूंगफली"]}):
+            status, names, get = ask(payload={"products": records}, **changes)
+            self.assertEqual((status, names), (200, []))
+            get.assert_not_called()
+        self.assertEqual(ask(500, {})[0], 502)
+        self.assertEqual(ask(payload={"unexpected": 1})[0], 502)
+
     def test_label_photo_fills_an_incomplete_record(self) -> None:
         record = ProductData(
             source="open_food_facts", barcode="12345678", product_name="Soup", brand="Knorr",

@@ -24,8 +24,8 @@ export function WhoToAsk({ product }: { product: ProductData }) {
   const links = [...phones.map((p) => [`tel:${p}`, p]), ...emails.map((e) => [`mailto:${e}`, e])];
 
   return (
-    <section className="panel p-6 sm:p-8">
-      <h2 className="text-2xl font-semibold">{t("who_ask_title")}</h2>
+    <section className="card p-6 sm:p-8">
+      <h2 className="text-xl font-semibold">{t("who_ask_title")}</h2>
       <ul className="mt-5 grid gap-3 sm:grid-cols-2">
         <Ask Icon={Stethoscope}>
           {t("ask_doctor")}
@@ -33,11 +33,11 @@ export function WhoToAsk({ product }: { product: ProductData }) {
         </Ask>
         <Ask Icon={Building}>
           {t("ask_company")}
-          {maker && <bdi className="mt-1 block font-semibold text-white">{maker}</bdi>}
+          {maker && <bdi className="mt-1 block font-semibold text-ink">{maker}</bdi>}
           {links.map(([href, text]) => (
             <Call key={href} href={href} text={text} />
           ))}
-          {links.length > 0 && <span className="block text-sm text-white/70">{t("ask_printed")}</span>}
+          {links.length > 0 && <span className="block text-sm text-muted">{t("ask_printed")}</span>}
         </Ask>
         {product.kind !== "medicine" && (
           <Ask Icon={ShieldCheck}>
@@ -56,8 +56,8 @@ export function WhoToAsk({ product }: { product: ProductData }) {
 
 function Ask({ Icon, children }: { Icon: typeof Phone; children: React.ReactNode }) {
   return (
-    <li className="glass flex gap-3 rounded-2xl p-4 leading-relaxed text-white/85">
-      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-ice" aria-hidden />
+    <li className="flex gap-3 rounded-2xl border border-line bg-mist p-4 leading-relaxed text-body">
+      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-cobalt" aria-hidden />
       <div className="min-w-0">{children}</div>
     </li>
   );
@@ -65,7 +65,7 @@ function Ask({ Icon, children }: { Icon: typeof Phone; children: React.ReactNode
 
 function Call({ href, text }: { href: string; text: string }) {
   return (
-    <a href={href} className="flex min-h-11 items-center text-lg font-semibold text-ice underline underline-offset-4">
+    <a href={href} className="flex min-h-11 items-center text-lg font-semibold text-cobalt underline underline-offset-4">
       <bdi dir="ltr">{text}</bdi>
     </a>
   );

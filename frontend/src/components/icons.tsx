@@ -90,3 +90,7 @@ export const BookmarkOn = (props: React.SVGProps<SVGSVGElement>) => (
     <path d="M6 3h12v18l-6-4.5L6 21Z" fill="currentColor" />
   </Icon>
 );
+/** Food in a bowl */
+export const Bowl = icon("M3 11h18l-2 6-4 4H9l-4-4ZM9 7V4M14 7V3", "M3 11h18l-2 6-4 4H9l-4-4Z");
+export const Calendar = icon("M4 6h16v14H4ZM4 10h16M8 3v5M16 3v5", "M4 6h16v4H4Z");
+export const Printer = icon("M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7Z", "M7 14h10v7H7Z");

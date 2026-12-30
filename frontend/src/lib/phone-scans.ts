@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from "react";
 import type { AnalysisResponse, ScanSummary } from "./types";
 
-/** Scans made without an account, and the marked packs. Both stay on this phone; see the privacy page. */
+/** Scans made without an account, the marked packs, what was eaten, and the packs that are used up. All of it stays on this phone; see the privacy page. */
 const SCANS = "akhanda_scans";
 const SAVED = "akhanda_saved";
+const EATEN = "akhanda_eaten";
+const USED = "akhanda_used";
+const EATEN_DAYS = 7;
 const MOST = 30;
 const PREFIX = "phone-";
 
@@ -11,6 +14,17 @@ interface PhoneScan {
   id: string;
   created_at: string;
   result: AnalysisResponse;
+}
+
+/** The amounts that a day has a limit for. Null when the label did not give one. */
+export type Intake = Record<"energy_kcal" | "added_sugars_g" | "saturated_fat_g" | "sodium_mg", number | null>;
+
+export interface Eaten extends Intake {
+  id: string;
+  at: string;
+  name: string;
+  /** Such as "30 g" */
+  amount: string;
 }
 
 const listeners = new Set<() => void>();
@@ -60,7 +74,7 @@ export const onPhone = (id: string) => id.startsWith(PREFIX);
 
 /** Keeps a guest's scan and gives it an id. `replaces` is the scan this one corrects. */
 export function keepOnPhone(result: AnalysisResponse, replaces?: string | null): AnalysisResponse {
-  const id = `${PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const id = PREFIX + newId();
   const kept = { ...result, scan_id: id };
   // The text of the whole label is long and only needed while correcting
   const slim = { ...kept, product: { ...kept.product, raw_ocr_text: null, vision_segments: [] } };
@@ -81,8 +95,7 @@ export function forgetScan(id: string) {
 }
 
 export function forgetAll() {
-  write(SCANS, []);
-  write(SAVED, []);
+  for (const key of [SCANS, SAVED, EATEN, USED]) write(key, []);
 }
 
 export function toggleSaved(id: string) {
@@ -90,9 +103,23 @@ export function toggleSaved(id: string) {
   write(SAVED, saved.includes(id) ? saved.filter((s) => s !== id) : [id, ...saved]);
 }
 
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+export function addEaten(entry: Omit<Eaten, "id" | "at">) {
+  const since = Date.now() - EATEN_DAYS * 86_400_000;
+  write(EATEN, [{ ...entry, id: newId(), at: new Date().toISOString() }, ...read<Eaten>(EATEN).filter((e) => Date.parse(e.at) > since)]);
+}
+
+export const removeEaten = (id: string) => write(EATEN, read<Eaten>(EATEN).filter((e) => e.id !== id));
+
+/** The pack is finished or thrown away, so its date no longer matters. */
+export const markUsed = (id: string) => write(USED, [id, ...read<string>(USED)].slice(0, 200));
+
 const NONE: never[] = [];
 const useStored = <T,>(key: string) => useSyncExternalStore(subscribe, () => read<T>(key), () => NONE as T[]);
 
+export const useEaten = () => useStored<Eaten>(EATEN);
+export const useUsed = () => useStored<string>(USED);
 export const useSaved = () => useStored<string>(SAVED);
 
 export function usePhoneScans(): ScanSummary[] {
@@ -103,5 +130,6 @@ export function usePhoneScans(): ScanSummary[] {
     brand: result.product.brand ?? null,
     verdict: result.report.overall_verdict,
     health_score: result.report.health_score,
+    days_remaining: result.report.origin_and_freshness?.days_remaining,
   }));
 }

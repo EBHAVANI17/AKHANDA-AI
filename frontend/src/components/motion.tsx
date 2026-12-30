@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { animate, onScroll, stagger } from "animejs";
+import { animate, stagger } from "animejs";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -44,29 +44,4 @@ export function CountUp({ value }: { value: number }) {
     };
   }, [value]);
   return <span ref={box}>{value}</span>;
-}
-
-/** Anime.js: the children pop in from the middle outwards when they are scrolled into view. */
-export function Ripple({ className, children }: { className?: string; children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (still()) return;
-    const node = box.current!;
-    const run = animate(node.children, {
-      scale: [0.7, 1],
-      y: [24, 0],
-      duration: 900,
-      delay: stagger(28, { from: "center" }),
-      ease: "outElastic(1, .7)",
-      autoplay: onScroll({ target: node, enter: "bottom top" }),
-    });
-    return () => {
-      run.revert();
-    };
-  }, []);
-  return (
-    <div ref={box} className={className}>
-      {children}
-    </div>
-  );
 }

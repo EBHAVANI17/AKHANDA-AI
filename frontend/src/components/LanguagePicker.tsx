@@ -35,14 +35,14 @@ export function LanguagePicker() {
       {/* A tap on the dialog itself, not on its content, is a tap outside the window */}
       <dialog ref={dialog} aria-labelledby="language-title" onClick={(e) => e.target === e.currentTarget && close()} className="language-sheet">
         <div className="flex max-h-[inherit] flex-col">
-          <div className="night flex items-start gap-4 px-5 py-5 sm:px-7 sm:py-6">
+          <div className="flex border-b border-line bg-white items-start gap-4 px-5 py-5 sm:px-7 sm:py-6">
             <div className="min-w-0 flex-1">
               <h2 id="language-title" className="text-xl font-semibold tracking-tight sm:text-2xl">
                 {t("languages_title")}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-white/75">{t("languages_text")}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{t("languages_text")}</p>
             </div>
-            <button type="button" aria-label={t("close")} onClick={close} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/5 transition hover:bg-white/15">
+            <button type="button" aria-label={t("close")} onClick={close} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line transition hover:bg-lilac">
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
@@ -62,16 +62,16 @@ export function LanguagePicker() {
                       close();
                     }}
                     className={`flex h-full min-h-16 w-full items-center gap-2 rounded-xl border px-3.5 py-2 text-start transition ${
-                      chosen ? "navy border-brand text-white" : "border-line bg-white text-ink hover:border-brand hover:bg-lilac"
+                      chosen ? "border-cobalt bg-lilac text-ink ring-1 ring-cobalt" : "border-line bg-white text-ink hover:border-brand hover:bg-lilac"
                     }`}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold leading-normal">
                         <bdi>{own}</bdi>
                       </span>
-                      {english && <span className={`block text-xs ${chosen ? "text-white/80" : "text-muted"}`}>{english}</span>}
+                      {english && <span className="block text-xs text-muted">{english}</span>}
                     </span>
-                    {chosen && <Check className="h-5 w-5 shrink-0" aria-hidden />}
+                    {chosen && <Check className="h-5 w-5 shrink-0 text-cobalt" aria-hidden />}
                   </button>
                 </li>
               );

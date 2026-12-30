@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { AlertTriangle, Check, Scale, ScanLine } from "@/components/icons";
+import { AlertTriangle, Check, ScanLine } from "@/components/icons";
 import { NUTRITION, RISKS } from "@/components/ReportView";
 import { ScoreRing, VERDICT_NAMES } from "@/components/ScanRow";
 import { Both, Busy, Notice } from "@/components/ui";
@@ -43,10 +43,9 @@ function Compare() {
 
   return (
     <div className="enter space-y-5">
-      <header className="relative isolate overflow-hidden rounded-3xl bg-leaf p-6 text-ink sm:p-9">
-        <Scale className="absolute -end-6 -top-8 -z-10 h-56 w-56 text-white/40" aria-hidden />
-        <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl sm:leading-tight">{t("nav_compare")}</h1>
-        <p className="mt-2 max-w-xl text-lg leading-relaxed">{t("compare_help")}</p>
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl sm:leading-tight">{t("nav_compare")}</h1>
+        <p className="mt-1 max-w-xl leading-relaxed text-muted">{t("compare_help")}</p>
       </header>
       {error && <Notice tone="bad">{t(error)}</Notice>}
       {!scans && !error && <Busy label={t("history_title")} />}

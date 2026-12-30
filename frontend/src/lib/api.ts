@@ -2,6 +2,7 @@ import { getToken } from "./auth";
 import type { LanguageCode } from "./languages";
 import type {
   AdminOverview,
+  Alternative,
   AnalysisResponse,
   AppUser,
   ProductData,
@@ -67,6 +68,10 @@ export const analyzeBarcode = (barcode: string, profile: UserProfile) =>
 
 export const analyzeManual = (product: ProductData, profile: UserProfile) =>
   json<AnalysisResponse>("/api/analyze/manual", "POST", { product, profile });
+
+/** Healthier packs of the same kind from the public food list */
+export const fetchAlternatives = async (product: ProductData, profile: UserProfile) =>
+  (await json<{ items: Alternative[] }>("/api/alternatives", "POST", { product: { ...product, vision_segments: [], raw_ocr_text: null }, profile })).items;
 
 export function analyzeLabel(photo: Blob, profile: UserProfile, barcode?: string | null) {
   const body = new FormData();

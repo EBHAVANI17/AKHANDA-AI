@@ -146,6 +146,19 @@ export interface ScanSummary {
   verdict: Verdict;
   health_score: number | null;
   created_at: string;
+  /** Until the date on the pack, counted on the day of the scan */
+  days_remaining?: number | null;
+}
+
+/** A pack that may be a better choice than the one scanned */
+export interface Alternative {
+  product_name: string;
+  brand: string | null;
+  barcode: string | null;
+  health_score: number;
+  verdict: Verdict;
+  additives: number;
+  nutrition: NutritionFacts;
 }
 
 export interface AppUser {

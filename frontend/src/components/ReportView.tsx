@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, CircleAlert, Scale, Share } from "@/components/icons";
+import { AlertTriangle, Check, CircleAlert, Printer, Scale, Share } from "@/components/icons";
 import { useApp, useTranslated, type TextKey } from "@/lib/app-state";
 import type { AnalysisResponse, NutritionFacts, ProductData, Verdict } from "@/lib/types";
 import { ScoreGauge } from "./charts";
 import { AskBox, type First } from "./AskBox";
+import { AteThis } from "./AteThis";
+import { HealthierPacks } from "./HealthierPacks";
 import { ListenButton } from "./ListenButton";
 import { MedicineView } from "./MedicineView";
 import { NutrientBars } from "./NutrientBars";
+import { PaperReport } from "./PaperReport";
 import { ReviewBox } from "./ReviewBox";
 import { SaveButton } from "./ScanRow";
 import { Unconfirmed, WhoToAsk } from "./WhoToAsk";
@@ -99,7 +102,8 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
   ];
 
   return (
-    <article className="enter space-y-4">
+    <>
+    <article className="enter space-y-4 print:hidden">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{product.product_name}</h1>
@@ -115,6 +119,9 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
               </Link>
             </>
           )}
+          <button type="button" onClick={() => window.print()} aria-label={t("print")} title={t("print")} className="btn-soft px-4">
+            <Printer className="h-5 w-5" aria-hidden />
+          </button>
           <ShareButton result={result} />
         </div>
       </header>
@@ -123,7 +130,7 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
 
       <section className={`grid items-center gap-6 rounded-3xl border p-5 sm:p-8 lg:grid-cols-[1fr_auto] ${verdict.style}`}>
         <div className="order-2 min-w-0 space-y-4 lg:order-1">
-          <p className="text-3xl font-semibold leading-tight sm:text-4xl sm:leading-tight">
+          <p className="text-2xl font-semibold leading-tight sm:text-3xl sm:leading-tight">
             <Both k={verdict.label} />
           </p>
           <p className="max-w-2xl text-base leading-relaxed text-body sm:text-lg sm:leading-relaxed">{summary}</p>
@@ -158,10 +165,12 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
       {!report.ai_explained && report.health_score !== null && <Notice>{t("rules_only")}</Notice>}
 
       <NutrientBars nutrition={product.nutrition} />
+      {report.health_score !== null && report.health_score < 60 && <HealthierPacks product={product} />}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2">
           <AskBox product={product} first={first} onFirstSent={onFirstSent} />
+          <AteThis product={product} />
           <AllergiesNotFound items={report.allergens_not_found} />
           {report.personalized_recommendations.length > 0 && (
             <Section title={t("tips")} open>
@@ -299,6 +308,8 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
       <ReviewBox product={product} />
       <p className="px-1 text-xs leading-relaxed text-muted">{t("ai_note")}</p>
     </article>
+    <PaperReport result={result} />
+    </>
   );
 }
 

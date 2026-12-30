@@ -252,3 +252,15 @@ class ReviewCreateRequest(BaseModel):
 
 class ConsentRequest(BaseModel):
     granted: bool
+
+
+class Alternative(BaseModel):
+    """A pack that may be a better choice than the one scanned."""
+
+    product_name: str
+    brand: str | None
+    barcode: str | None
+    health_score: int
+    verdict: Verdict
+    additives: int
+    nutrition: NutritionFacts

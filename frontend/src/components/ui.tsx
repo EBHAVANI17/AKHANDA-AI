@@ -50,12 +50,12 @@ export function Busy({ label }: { label: string }) {
 /** The wait for a scan, which can take a minute. */
 export function Scanning({ label }: { label: string }) {
   return (
-    <div role="status" className="panel flex flex-col items-center gap-6 px-6 py-12 text-center text-xl font-bold">
+    <div role="status" className="panel flex flex-col items-center gap-6 px-6 py-12 text-center text-xl font-semibold">
       <PackArt className="h-60" />
       {label}
       {/* We cannot know how long is left, so the light only moves. Adapted from Watermelon UI's Labeled Progress Indicator */}
-      <span aria-hidden className="h-2.5 w-full max-w-xs overflow-hidden rounded-full border border-white/10 bg-white/10">
-        <span className="sheen block h-full w-1/2 rounded-full bg-linear-to-r from-transparent via-ice to-transparent" />
+      <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-white">
+        <span className="sheen block h-full w-1/2 rounded-full bg-linear-to-r from-transparent via-cobalt to-transparent" />
       </span>
     </div>
   );

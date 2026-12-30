@@ -62,7 +62,7 @@ test("every language fits the screen and keeps English beside the warnings", asy
     await expect(page.getByText("Allergy warning").first()).toBeVisible();
     await fits(page);
   }
-  for (const path of ["/", "/profile", "/login", "/history", "/privacy", "/home", "/login/done", "/welcome", "/compare", "/additives"]) {
+  for (const path of ["/", "/profile", "/login", "/history", "/privacy", "/home", "/login/done", "/welcome", "/compare", "/additives", "/today", "/card"]) {
     await page.goto(path);
     await fits(page);
   }
@@ -322,7 +322,7 @@ test("a medicine shows facts and the doctor notice, never a score, in every lang
   await expect(page.getByText("Ask about this food")).toHaveCount(0);
   await page.getByRole("button", { name: "This is food, not a medicine" }).click();
   await expect(page.getByText("High risk").first()).toBeVisible();
-  expect(requests.at(-1)!.body).toContain('"kind":"food"');
+  expect(requests.findLast((r) => r.path === "/api/analyze/manual")!.body).toContain('"kind":"food"');
 });
 
 test("the admin page shows how many people use the app, failures, and fits a phone", async ({ page }) => {
@@ -568,4 +568,99 @@ test("the additive guide finds a code however it is written", async ({ page }) =
   await page.getByRole("button", { name: /^High concern/ }).click();
   await expect(page.locator("main li")).toHaveCount(24);
   await fits(page);
+});
+
+const PACK = { product_name: "Oat biscuits", brand: "Test", barcode: "12345678", health_score: 82, verdict: "safe", additives: 0, nutrition: OATS.product.nutrition };
+
+test("a bad score comes with better packs, or says that there are none", async ({ page }) => {
+  const routes: Record<string, unknown> = { "/api/analyze/label": report, "/api/alternatives": { items: [PACK] } };
+  const requests = await mock(page, routes);
+  await page.goto("/app");
+  await scanPhoto(page);
+  await expect(page.getByText("Oat biscuits")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Food Facts" })).toHaveAttribute("href", /12345678$/);
+  await fits(page);
+  for (const [answer, text] of [[{ items: [] }, "We found no better pack"], [502, "Something went wrong"]] as const) {
+    routes["/api/alternatives"] = answer;
+    await page.getByRole("button", { name: "Scan another" }).click();
+    await scanPhoto(page);
+    await expect(page.locator("section", { hasText: "Healthier packs" }).last()).toContainText(text);
+  }
+  const before = requests.filter((r) => r.path === "/api/alternatives").length;
+  routes["/api/analyze/label"] = OATS;
+  await page.getByRole("button", { name: "Scan another" }).click();
+  await scanPhoto(page);
+  await expect(page.getByRole("heading", { name: "Plain oats" })).toBeVisible();
+  expect(requests.filter((r) => r.path === "/api/alternatives")).toHaveLength(before);
+});
+
+test("what was eaten adds up for today and can be taken out", async ({ page }) => {
+  await mock(page, { "/api/analyze/label": report });
+  await answered(page);
+  await page.addInitScript(() => {
+    const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    localStorage.setItem("akhanda_eaten", JSON.stringify([{ id: "old", at, name: "Eaten earlier", amount: "1 g", energy_kcal: 9000, added_sugars_g: 900, saturated_fat_g: 90, sodium_mg: 9000 }]));
+  });
+  await page.goto("/app");
+  await scanPhoto(page);
+  await page.getByLabel("How much did you eat?").fill("50");
+  await page.getByRole("button", { name: "I ate this" }).click();
+  await page.locator("article").getByRole("link", { name: "What you ate today" }).click();
+  await expect(page.getByText("Eaten earlier")).toHaveCount(0);
+  const sugar = Math.round((report.product.nutrition.added_sugars_g / 2) * 10) / 10;
+  await expect(page.locator("main li", { hasText: "Added sugar" })).toContainText(`${sugar} / 50 g`);
+  await fits(page);
+  await page.getByRole("button", { name: /^Delete: / }).click();
+  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(page.locator("main li", { hasText: "Added sugar" })).toContainText("0 / 50 g");
+});
+
+test("the allergy card speaks another language and keeps the English", async ({ page }) => {
+  await mock(page);
+  await page.addInitScript(() => localStorage.setItem("akhanda_profile", JSON.stringify({ health_asked: true, language: "en-IN", sensitivities: ["peanut", "kiwi"] })));
+  await page.goto("/card");
+  const card = page.locator("[data-card]");
+  await expect(card).toContainText("I must not eat these foods");
+  await page.locator("main select").selectOption("ta-IN");
+  await expect(card).toHaveAttribute("lang", "ta");
+  await expect(card).toContainText("சாப்பிடக்கூடாது");
+  await expect(card).toContainText("I must not eat these foods");
+  await expect(card).toContainText("Peanut");
+  await expect(card).toContainText("kiwi");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en"); // the app itself stays as it was
+  await page.locator("main select").selectOption("ur-IN");
+  await expect(card).toHaveAttribute("dir", "rtl");
+  await fits(page);
+});
+
+test("packs that expire soon are listed, go into the calendar and can be ticked off", async ({ page }) => {
+  const scan = (id: string, days_remaining: number | null, ago = 0) => ({ ...SCANS[0], id, product_name: `Pack ${id}`, days_remaining, created_at: new Date(Date.now() - ago * 86_400_000).toISOString() });
+  await mock(page, { ...ACCOUNT, "/api/me/scans": { scans: [scan("soon", 12, 2), scan("gone", 1, 3), scan("far", 200), scan("none", null)] } }, true);
+  await answered(page);
+  await page.goto("/today");
+  const rows = page.locator("section", { hasText: "Packs to use first" }).locator("li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Expired");
+  await expect(rows.last()).toContainText("Days left: 10");
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Add to calendar: Pack soon" }).click();
+  expect((await file).suggestedFilename()).toBe("akhanda.ics");
+  await page.getByRole("button", { name: "Delete: Pack gone" }).click();
+  await expect(rows).toHaveCount(1);
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+});
+
+test("a report prints as one plain page", async ({ page }) => {
+  await mock(page, { "/api/analyze/label": report });
+  await page.goto("/app");
+  await scanPhoto(page);
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("nav")).toBeHidden();
+  await expect(page.locator("main").locator("a:visible, button:visible")).toHaveCount(0);
+  await expect(page.locator("article:visible")).toHaveCount(1);
+  await expect(page.locator("article:visible")).toContainText(report.product.ingredients_text);
+  const pdf = (await page.pdf({ format: "A4", preferCSSPageSize: true })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 });

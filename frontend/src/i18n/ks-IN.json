@@ -233,5 +233,20 @@
   "share": "شیر کٔرِو",
   "saved": "محفوظ کٔرۍمٕتۍ",
   "drop_photo": "You can also drag a photo here.",
-  "scans_on_phone": "Scans made without an account are saved only on this phone."
+  "scans_on_phone": "Scans made without an account are saved only on this phone.",
+  "swap_title": "Healthier packs of the same kind",
+  "swap_none": "We found no better pack of the same kind in the public food list.",
+  "ate_this": "I ate this",
+  "nav_today": "Today",
+  "today_title": "What you ate today",
+  "today_empty": "Nothing here yet. Open a report and add what you ate.",
+  "today_limit": "Daily limits for an adult, from the FSSAI food label rules. Children need less.",
+  "amount": "How much did you eat?",
+  "expiring_title": "Packs to use first",
+  "expired": "Expired",
+  "days_left": "Days left: {n}",
+  "calendar": "Add to calendar",
+  "card_title": "Allergy card",
+  "card_text": "I must not eat these foods. Please check before you give me any food.",
+  "print": "Print or save as PDF"
 }

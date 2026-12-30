@@ -85,7 +85,9 @@ def save_scan(user_id: str | None, scan: dict[str, Any], result: dict[str, Any] 
 def list_scans(user_id: str, limit: int = 100) -> list[dict[str, Any]]:
     with connection() as conn:
         return conn.execute(
-            "SELECT id::text AS id, product_name, brand, barcode, source, verdict, health_score, created_at "
+            "SELECT id::text AS id, product_name, brand, barcode, source, verdict, health_score, created_at, "
+            # On the day of the scan; the app counts on from there
+            "(result #>> '{report,origin_and_freshness,days_remaining}')::int AS days_remaining "
             "FROM scanner.scans WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
             (user_id, limit),
         ).fetchall()

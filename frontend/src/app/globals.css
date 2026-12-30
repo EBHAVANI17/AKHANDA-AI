@@ -1,31 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-night: #070d1f;
-  --color-ink: #0c1428;
-  --color-body: #36405a;
-  --color-muted: #586380;
-  --color-mist: #f5f7fb;
-  --color-lilac: #e6ecf8;
-  --color-line: #e1e6ef;
-  --color-line-strong: #bcc5d6;
-  --color-brand: #15306f;
-  --color-brand-deep: #0b1a42;
+  /* One theme for every page: white, light grey, dark text and one blue. Red, amber and green only ever mean risk. */
+  --color-ink: #111827;
+  --color-body: #3b4559;
+  --color-muted: #5b6579;
+  --color-mist: #f7f8fa;
+  --color-lilac: #eef2fe;
+  --color-line: #e5e8ee;
+  --color-line-strong: #c3cad6;
   --color-cobalt: #2346e0;
-  --color-marigold: #ffb61f;
-  --color-leaf: #2cc487;
-  --color-rani: #ff6b9d;
-  --color-glow: #8fb2ff;
-  --color-ice: #86c5ff;
+  --color-brand: #2346e0;
+  --color-brand-deep: #1a35ad;
   --font-indic: var(--f-deva), var(--f-beng), var(--f-gujr), var(--f-guru), var(--f-knda), var(--f-mlym), var(--f-orya), var(--f-taml), var(--f-telu), var(--f-olck), var(--f-mtei), system-ui, "Noto Sans", "Nirmala UI", "Noto Nastaliq Urdu", sans-serif;
   --font-sans: var(--f-latin), var(--font-indic);
   --font-display: var(--f-display), var(--font-indic);
-  --shadow-soft: 0 1px 2px rgb(12 20 40 / 0.04), 0 8px 24px -16px rgb(12 20 40 / 0.16);
-  --shadow-lift: 0 32px 64px -28px rgb(5 10 26 / 0.55);
+  --shadow-soft: 0 1px 2px rgb(17 24 39 / 0.05);
+  --shadow-lift: 0 12px 32px -16px rgb(17 24 39 / 0.25);
 }
 
 body {
-  background: #f3f5fa;
+  background: var(--color-mist);
   color: var(--color-ink);
   color-scheme: light;
   overflow-wrap: anywhere;
@@ -48,25 +43,17 @@ h1, h2, h3 {
   background-color: var(--color-cobalt);
   transition: background-color 0.2s, transform 0.2s, border-color 0.2s;
   &:hover {
-    background-color: var(--color-ink);
+    background-color: var(--color-brand-deep);
   }
-}
-
-@utility night {
-  color: white;
-  background: var(--color-night);
 }
 
 @layer components {
   .card {
-    @apply rounded-3xl border border-white bg-white p-5 shadow-soft;
+    @apply rounded-3xl border border-line bg-white p-5;
   }
-  /* The blue panel used for titles */
+  /* The pale blue panel used for titles */
   .panel {
-    @apply relative isolate overflow-hidden rounded-3xl bg-cobalt text-white;
-  }
-  .glass {
-    @apply rounded-3xl bg-brand-deep/45;
+    @apply relative isolate overflow-hidden rounded-3xl bg-lilac text-ink;
   }
   /* A white paper label stuck on a picture */
   .tag {
@@ -79,17 +66,11 @@ h1, h2, h3 {
     animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .language-sheet::backdrop {
-    background: rgb(7 13 31 / 0.6);
+    background: rgb(17 24 39 / 0.5);
     backdrop-filter: blur(4px);
   }
   .btn-main {
     @apply btn navy text-white;
-  }
-  .btn-light {
-    @apply btn bg-white text-ink hover:bg-lilac;
-  }
-  .btn-ghost {
-    @apply btn border border-white/25 bg-white/5 text-white hover:border-white/50 hover:bg-white/10;
   }
   .btn-soft {
     @apply btn border border-line-strong bg-white text-ink hover:border-brand hover:bg-mist;
@@ -107,16 +88,10 @@ h1, h2, h3 {
   .chip-on {
     @apply navy border-brand text-white;
   }
-  :is(.night, .bg-cobalt) .chip-on {
-    @apply border-white bg-white text-ink;
-  }
-  :is(.night, .bg-cobalt) .chip:not(.chip-on) {
-    @apply border-white/15 bg-white/5 text-white/85 hover:border-white/40 hover:bg-white/10;
-  }
 }
 
 :focus-visible {
-  outline: 3px solid #5b8cff;
+  outline: 3px solid #7c97f5;
   outline-offset: 2px;
 }
 
@@ -127,9 +102,6 @@ h1, h2, h3 {
 }
 @keyframes glide {
   from { transform: translateY(70px) scale(0.96); }
-}
-@keyframes rise-in {
-  from { transform: translateY(40px) scale(0.85); }
 }
 @keyframes float {
   50% { transform: translateY(-10px); }
@@ -148,16 +120,9 @@ h1, h2, h3 {
   from { transform: translateX(-100%); }
   to { transform: translateX(200%); }
 }
-@keyframes trace {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(434%); }
-}
 @keyframes scan {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(var(--scan, 150px)); }
-}
-@keyframes slide {
-  to { transform: translateX(-50%); }
 }
 @keyframes grow-x {
   from { transform: scaleX(0); }
@@ -188,18 +153,7 @@ h1, h2, h3 {
 .ping-out { transform-box: fill-box; transform-origin: center; animation: ping-out 3.6s ease-out infinite; }
 .orbit { transform-box: fill-box; transform-origin: center; animation: orbit 26s linear infinite; }
 .flow { stroke-dasharray: 26 174; animation: flow 4s linear infinite; }
-/* A hairline with a light running along it, in the colour of the text */
-.trace { overflow: hidden; background: color-mix(in srgb, currentColor 18%, transparent); }
-.trace::after {
-  content: "";
-  display: block;
-  height: 100%;
-  width: 30%;
-  background: linear-gradient(90deg, transparent, currentColor, transparent);
-  animation: trace 4.5s ease-in-out infinite;
-}
 .sheen { animation: sheen 1.6s linear infinite; }
-.marquee { animation: slide 60s linear infinite; }
 .grow-x { transform-origin: left; animation: grow-x 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 [dir="rtl"] .grow-x { transform-origin: right; }
 .grow-y { transform-origin: bottom; animation: grow-y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
@@ -213,14 +167,9 @@ h1, h2, h3 {
     animation-timeline: view();
     animation-range: entry 0% entry 60%;
   }
-  .rise-in {
-    animation: rise-in linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 100%;
-  }
   .read-line {
     transform-origin: left;
-    background: linear-gradient(90deg, var(--color-cobalt), var(--color-rani), var(--color-marigold));
+    background: var(--color-cobalt);
     animation: grow-x linear both;
     animation-timeline: scroll(root);
   }
@@ -230,5 +179,19 @@ h1, h2, h3 {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- paper ---------- */
+
+@media print {
+  body {
+    background: white;
+  }
+  main :is(a, button) {
+    display: none;
+  }
+  @page {
+    margin: 14mm;
   }
 }

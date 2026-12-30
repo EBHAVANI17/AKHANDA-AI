@@ -87,8 +87,8 @@ export default function LoginPage() {
 
   const isNew = mode === "sign_up" || mode === "reset";
   return (
-    <div className="mx-auto grid max-w-5xl items-stretch lg:grid-cols-2 lg:overflow-hidden lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:shadow-lift" key={profile.language}>
-      <aside aria-hidden className="night hidden flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
+    <div className="mx-auto grid max-w-5xl items-stretch lg:grid-cols-2 lg:overflow-hidden lg:rounded-3xl lg:border lg:border-line lg:bg-white " key={profile.language}>
+      <aside aria-hidden className="hidden border-e border-line flex-col items-center justify-center gap-8 p-10 text-center lg:flex">
         <People className="h-96 w-full" />
         <p className="text-3xl font-semibold leading-tight">{t("home_title")}</p>
       </aside>
