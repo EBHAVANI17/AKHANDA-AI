@@ -8,6 +8,7 @@ from app.services.rule_engine import assess_product
 
 MOST = 3
 CLEARLY_BETTER = 10  # points; a smaller gap may only come from a gap in the data
+DRINK_SUGAR_MOST_G = 5  # in 100 ml: plain milk and coconut water pass, soft drinks do not
 WORTH_SUGGESTING = 60  # below this the verdict is "do not eat regularly" or worse
 
 # The first match in the product name wins, so the narrower words come first
@@ -65,6 +66,8 @@ async def healthier_packs(product: ProductData, profile: UserProfile) -> list[Al
             continue
         # Still high in sugar, fat or salt is not a healthier pack. No energy at all is water or an unfinished record.
         if any(w.startswith("High ") for w in result.warnings) or not result.nutrition.energy_kcal:
+            continue
+        if result.nutrition.basis == "per_100ml" and (result.nutrition.sugars_g or 0) > DRINK_SUGAR_MOST_G:
             continue
         name = " ".join(other.product_name.lower().split())
         if name == product.product_name.lower() or (name in found and found[name].health_score >= result.score):
