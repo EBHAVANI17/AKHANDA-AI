@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, History, Pencil, ScanLine, ShieldCheck, UserRound } from "@/components/icons";
+import { AlertTriangle, History, Pencil, Scale, ScanLine, ShieldCheck, UserRound } from "@/components/icons";
 import { Person, personaOf } from "@/components/FoodArc";
 import { ScoreBars, VerdictRing } from "@/components/charts";
 import { AGES, CONDITIONS } from "@/components/HealthFields";
@@ -18,7 +18,7 @@ const QUICK = [
   { href: "/app", label: "nav_scan", Icon: ScanLine },
   { href: "/history", label: "nav_history", Icon: History },
   { href: "/profile", label: "nav_profile", Icon: UserRound },
-  { href: "/privacy", label: "privacy", Icon: ShieldCheck },
+  { href: "/compare", label: "nav_compare", Icon: Scale },
 ] as const;
 const LIST_LIMIT = 100; // the server sends at most this many scans
 

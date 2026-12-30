@@ -7,7 +7,11 @@ import { useApp, useTranslated } from "@/lib/app-state";
 const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: "What stays on your phone",
-    points: ["Your age group, health conditions, goals, allergies, foods to avoid and language are saved on this phone, not in your account."],
+    points: [
+      "Your age group, health conditions, goals, allergies, foods to avoid and language are saved on this phone, not in your account.",
+      "If you scan without an account, your last 30 reports are saved on this phone. A saved report can show which of your allergies or health conditions matched. Anyone who uses this phone can open them.",
+      "The packs you mark as saved are remembered on this phone. You can delete all of this in your profile.",
+    ],
   },
   {
     title: "What is sent when you scan",

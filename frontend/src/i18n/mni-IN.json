@@ -226,5 +226,12 @@
   "name_meaning": "Akhanda means whole",
   "who_ask_title": "Who to ask",
   "ask_first": "What do you want to know about this pack?",
-  "ask_first_help": "Type or speak, if you like. We answer when the pack has been read. For a medicine, please ask a doctor or pharmacist."
+  "ask_first_help": "Type or speak, if you like. We answer when the pack has been read. For a medicine, please ask a doctor or pharmacist.",
+  "nav_compare": "Compare",
+  "compare_help": "Choose two packs to see them side by side.",
+  "search": "Search",
+  "share": "Share",
+  "saved": "Saved",
+  "drop_photo": "You can also drag a photo here.",
+  "scans_on_phone": "Scans made without an account are saved only on this phone."
 }

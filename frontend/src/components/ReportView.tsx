@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, CircleAlert } from "@/components/icons";
+import { AlertTriangle, Check, CircleAlert, Scale, Share } from "@/components/icons";
 import { useApp, useTranslated, type TextKey } from "@/lib/app-state";
 import type { AnalysisResponse, NutritionFacts, ProductData, Verdict } from "@/lib/types";
 import { ScoreGauge } from "./charts";
 import { AskBox, type First } from "./AskBox";
 import { ListenButton } from "./ListenButton";
 import { MedicineView } from "./MedicineView";
+import { NutrientBars } from "./NutrientBars";
 import { ReviewBox } from "./ReviewBox";
+import { SaveButton } from "./ScanRow";
 import { Unconfirmed, WhoToAsk } from "./WhoToAsk";
 import { Both, English, Notice, Section } from "./ui";
 
@@ -20,14 +23,14 @@ const VERDICTS: Record<Verdict, { label: TextKey; style: string }> = {
   insufficient_data: { label: "verdict_unknown", style: "border-slate-400 bg-slate-100 text-body" },
 };
 
-const RISKS = {
+export const RISKS = {
   low: { label: "risk_low", style: "bg-emerald-50 text-emerald-800" },
   moderate: { label: "risk_moderate", style: "bg-amber-50 text-amber-900" },
   high: { label: "risk_high", style: "bg-rose-50 text-rose-900" },
   unrated: { label: "risk_unrated", style: "bg-slate-100 text-body" },
 } as const;
 
-const NUTRITION: { field: keyof NutritionFacts; label: TextKey; unit: string }[] = [
+export const NUTRITION: { field: keyof NutritionFacts; label: TextKey; unit: string }[] = [
   { field: "energy_kcal", label: "energy", unit: "kcal" },
   { field: "protein_g", label: "protein", unit: "g" },
   { field: "carbohydrates_g", label: "carbohydrate", unit: "g" },
@@ -85,24 +88,61 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
   // The prepared voice text is in the language of the scan. After a language change, read the summary instead.
   const sameLanguage = report.language === language;
   const summary = tr(report.executive_summary);
+  const additives = report.preservatives_and_additives;
+  const stats: { label: TextKey; value: string }[] = [
+    { label: "additives", value: String(additives.length) },
+    ...(["added_sugars_g", "protein_g", "energy_kcal"] as const).flatMap((field) => {
+      const row = NUTRITION.find((n) => n.field === field)!;
+      const value = product.nutrition[field];
+      return typeof value === "number" ? [{ label: row.label, value: `${value} ${row.unit}` }] : [];
+    }),
+  ];
 
   return (
-    <article className="enter mx-auto max-w-4xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{product.product_name}</h1>
-        {product.brand && <p className="text-sm text-muted">{product.brand}</p>}
+    <article className="enter space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{product.product_name}</h1>
+          {product.brand && <p className="text-sm text-muted">{product.brand}</p>}
+        </div>
+        <div className="flex items-center gap-2">
+          {result.scan_id && (
+            <>
+              <SaveButton id={result.scan_id} name={product.product_name} className="border border-line-strong bg-white" />
+              <Link href={`/compare?b=${result.scan_id}`} aria-label={t("nav_compare")} className="btn-soft px-4">
+                <Scale className="h-5 w-5" aria-hidden />
+                <span className="hidden sm:inline">{t("nav_compare")}</span>
+              </Link>
+            </>
+          )}
+          <ShareButton result={result} />
+        </div>
       </header>
 
       <AllergyAlert alerts={report.allergen_alerts} tr={tr} />
 
-      <section className={`flex flex-col items-center justify-between gap-4 rounded-3xl border p-6 text-center sm:flex-row sm:p-8 sm:text-start ${verdict.style}`}>
-        <p className="text-3xl font-semibold leading-tight">
-          <Both k={verdict.label} />
-        </p>
+      <section className={`grid items-center gap-6 rounded-3xl border p-5 sm:p-8 lg:grid-cols-[1fr_auto] ${verdict.style}`}>
+        <div className="order-2 min-w-0 space-y-4 lg:order-1">
+          <p className="text-3xl font-semibold leading-tight sm:text-4xl sm:leading-tight">
+            <Both k={verdict.label} />
+          </p>
+          <p className="max-w-2xl text-base leading-relaxed text-body sm:text-lg sm:leading-relaxed">{summary}</p>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {stats.map(({ label, value }) => (
+              <div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-2xl bg-white/80 p-3 text-ink">
+                <dt className="text-xs font-medium leading-normal text-muted">{t(label)}</dt>
+                <dd className="font-display text-xl font-semibold tabular-nums">
+                  <bdi>{value}</bdi>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {stats.length > 1 && <p className="text-xs text-body">{t(product.nutrition.basis)}</p>}
+        </div>
         {report.health_score !== null && (
-          <div className="shrink-0 rounded-2xl bg-white p-4 text-center text-body shadow-soft">
+          <div className="order-1 mx-auto rounded-3xl bg-white p-5 text-center text-body shadow-soft lg:order-2">
             <p className="mb-1 text-sm font-semibold">{t("score")}</p>
-            <ScoreGauge score={report.health_score} verdict={report.overall_verdict} className="w-44" />
+            <ScoreGauge score={report.health_score} verdict={report.overall_verdict} className="w-48 lg:w-56" />
           </div>
         )}
       </section>
@@ -117,142 +157,177 @@ function FoodView({ result, photoUrl, onCorrect, first, onFirstSent }: Props) {
       {status === "failed" && <Notice>{t("translate_failed")}</Notice>}
       {!report.ai_explained && report.health_score !== null && <Notice>{t("rules_only")}</Notice>}
 
-      <p className="card text-base leading-relaxed text-body">{summary}</p>
+      <NutrientBars nutrition={product.nutrition} />
 
-      <AskBox product={product} first={first} onFirstSent={onFirstSent} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2">
+          <AskBox product={product} first={first} onFirstSent={onFirstSent} />
+          <AllergiesNotFound items={report.allergens_not_found} />
+          {report.personalized_recommendations.length > 0 && (
+            <Section title={t("tips")} open>
+              <ul className="list-disc space-y-1.5 ps-5">
+                {report.personalized_recommendations.map((tip) => (
+                  <li key={tip}>{tr(tip)}</li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </aside>
+        <div className="min-w-0 space-y-4">
+          <section className="card space-y-4 text-base leading-relaxed">
+            <PointList title={t("good_points")} items={report.diet_pros.map(tr)} good />
+            <PointList title={t("watch_points")} items={report.diet_cons.map(tr)} />
+            <p className="text-body">{tr(report.how_it_is_helpful)}</p>
+          </section>
 
-      <AllergiesNotFound items={report.allergens_not_found} />
+          <Section title={`${t("additives")} (${report.preservatives_and_additives.length})`} open>
+            {report.preservatives_and_additives.length === 0 && <p>{t("no_additives")}</p>}
+            <ul className="divide-y divide-line">
+              {report.preservatives_and_additives.map((a) => (
+                <li key={a.code ?? a.name} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-ink">{tr(a.name)}</h3>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${RISKS[a.risk_level].style}`}><Both k={RISKS[a.risk_level].label} /></span>
+                  </div>
+                  <p className="text-xs text-muted">
+                    <bdi>{[a.code, tr(a.name) === a.name ? null : a.name].filter(Boolean).join(" · ")}</bdi>
+                    {a.functional_role && ` · ${tr(a.functional_role)}`}
+                  </p>
+                  {a.why_used_in_food && (
+                    <p>
+                      <strong className="font-semibold text-muted">{t("additive_use")}: </strong>
+                      {tr(a.why_used_in_food)}
+                    </p>
+                  )}
+                  <p>
+                    <strong className="font-semibold text-muted">{t("additive_effect")}: </strong>
+                    {tr(a.effect_summary)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Section>
 
-      <section className="card space-y-4 text-base leading-relaxed">
-        <PointList title={t("good_points")} items={report.diet_pros.map(tr)} good />
-        <PointList title={t("watch_points")} items={report.diet_cons.map(tr)} />
-        <p className="text-body">{tr(report.how_it_is_helpful)}</p>
-      </section>
+          <Section title={t("nutrition")}>
+            <p className="text-muted">
+              {t(product.nutrition.basis)}
+              {product.nutrition.basis === "per_serving" && product.nutrition.serving_size && ` (${product.nutrition.serving_size})`}
+            </p>
+            <dl className="divide-y divide-line">
+              {NUTRITION.map(({ field, label, unit }) => (
+                <div key={field} className="flex items-baseline justify-between gap-4 py-2">
+                  <dt>{t(label)}</dt>
+                  <dd className="shrink-0 font-semibold text-ink">
+                    {typeof product.nutrition[field] === "number" ? (
+                      <bdi>
+                        {product.nutrition[field]} {unit}
+                      </bdi>
+                    ) : (
+                      <span className="font-normal text-muted">{t("not_read")}</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {report.ai_explained && <p>{tr(report.macro_breakdown_notes)}</p>}
+          </Section>
 
-      <Section title={`${t("additives")} (${report.preservatives_and_additives.length})`} open>
-        {report.preservatives_and_additives.length === 0 && <p>{t("no_additives")}</p>}
-        <ul className="divide-y divide-line">
-          {report.preservatives_and_additives.map((a) => (
-            <li key={a.code ?? a.name} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-ink">{tr(a.name)}</h3>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${RISKS[a.risk_level].style}`}><Both k={RISKS[a.risk_level].label} /></span>
-              </div>
-              <p className="text-xs text-muted">
-                <bdi>{[a.code, tr(a.name) === a.name ? null : a.name].filter(Boolean).join(" · ")}</bdi>
-                {a.functional_role && ` · ${tr(a.functional_role)}`}
-              </p>
-              {a.why_used_in_food && (
-                <p>
-                  <strong className="font-semibold text-muted">{t("additive_use")}: </strong>
-                  {tr(a.why_used_in_food)}
-                </p>
-              )}
-              <p>
-                <strong className="font-semibold text-muted">{t("additive_effect")}: </strong>
-                {tr(a.effect_summary)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Section>
+          {report.deterministic_rule_flags.length > 0 && (
+            <Section title={t("why_score")}>
+              <ul className="list-disc space-y-1.5 ps-5">
+                {report.deterministic_rule_flags.map((flag) => (
+                  <li key={flag}>{tr(flag)}</li>
+                ))}
+              </ul>
+            </Section>
+          )}
 
-      <Section title={t("nutrition")}>
-        <p className="text-muted">
-          {t(product.nutrition.basis)}
-          {product.nutrition.basis === "per_serving" && product.nutrition.serving_size && ` (${product.nutrition.serving_size})`}
-        </p>
-        <dl className="divide-y divide-line">
-          {NUTRITION.map(({ field, label, unit }) => (
-            <div key={field} className="flex items-baseline justify-between gap-4 py-2">
-              <dt>{t(label)}</dt>
-              <dd className="shrink-0 font-semibold text-ink">
-                {typeof product.nutrition[field] === "number" ? (
-                  <bdi>
-                    {product.nutrition[field]} {unit}
-                  </bdi>
-                ) : (
-                  <span className="font-normal text-muted">{t("not_read")}</span>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {report.ai_explained && <p>{tr(report.macro_breakdown_notes)}</p>}
-      </Section>
+          {report.ai_explained && (
+            <Section title={t("possible_effects")}>
+              {(
+                [
+                  ["effect_skin", report.skin_and_hormonal_impact],
+                  ["effect_future", report.future_health_risks],
+                  ["effect_gut", report.addiction_and_gut_microbiome_impact],
+                ] as const
+              ).map(([title, text]) => (
+                <div key={title}>
+                  <h3 className="font-semibold text-ink">{t(title)}</h3>
+                  <p>{tr(text)}</p>
+                </div>
+              ))}
+            </Section>
+          )}
 
-      {report.deterministic_rule_flags.length > 0 && (
-        <Section title={t("why_score")}>
-          <ul className="list-disc space-y-1.5 ps-5">
-            {report.deterministic_rule_flags.map((flag) => (
-              <li key={flag}>{tr(flag)}</li>
-            ))}
-          </ul>
-        </Section>
-      )}
+          {origin && (
+            <Section title={t("origin")}>
+              <p>{tr(origin.origin_summary)}</p>
+              <p className={origin.freshness_status === "expired" ? "font-semibold text-rose-700" : ""}>{tr(origin.freshness_note)}</p>
+            </Section>
+          )}
 
-      {report.ai_explained && (
-        <Section title={t("possible_effects")}>
-          {(
-            [
-              ["effect_skin", report.skin_and_hormonal_impact],
-              ["effect_future", report.future_health_risks],
-              ["effect_gut", report.addiction_and_gut_microbiome_impact],
-            ] as const
-          ).map(([title, text]) => (
-            <div key={title}>
-              <h3 className="font-semibold text-ink">{t(title)}</h3>
-              <p>{tr(text)}</p>
-            </div>
-          ))}
-        </Section>
-      )}
+          {report.evidence_citations.length > 0 && (
+            <Section title={t("sources")}>
+              <ul className="space-y-2">
+                {report.evidence_citations.map((c) => (
+                  <li key={c.source_name}>
+                    <bdi className="block font-semibold text-ink">
+                      {c.source_name} ({c.publication_year})
+                    </bdi>
+                    {tr(c.summary)}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
 
-      {report.personalized_recommendations.length > 0 && (
-        <Section title={t("tips")} open>
-          <ul className="list-disc space-y-1.5 ps-5">
-            {report.personalized_recommendations.map((tip) => (
-              <li key={tip}>{tr(tip)}</li>
-            ))}
-          </ul>
-        </Section>
-      )}
+        </div>
+      </div>
 
-      {origin && (
-        <Section title={t("origin")}>
-          <p>{tr(origin.origin_summary)}</p>
-          <p className={origin.freshness_status === "expired" ? "font-semibold text-rose-700" : ""}>{tr(origin.freshness_note)}</p>
-        </Section>
-      )}
-
-      {report.evidence_citations.length > 0 && (
-        <Section title={t("sources")}>
-          <ul className="space-y-2">
-            {report.evidence_citations.map((c) => (
-              <li key={c.source_name}>
-                <bdi className="block font-semibold text-ink">
-                  {c.source_name} ({c.publication_year})
-                </bdi>
-                {tr(c.summary)}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      <Unconfirmed
-        missing={[
-          ...(product.ingredients_text.trim() ? [] : [t("ingredients")]),
-          ...NUTRITION.filter(({ field }) => typeof product.nutrition[field] !== "number").map(({ label }) => t(label)),
-          ...(product.expiry_date ? [] : [t("expiry_date")]),
-          ...(product.manufacturer_company ? [] : [t("maker")]),
-        ]}
-      />
-      <WhoToAsk product={product} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+        <Unconfirmed
+          missing={[
+            ...(product.ingredients_text.trim() ? [] : [t("ingredients")]),
+            ...NUTRITION.filter(({ field }) => typeof product.nutrition[field] !== "number").map(({ label }) => t(label)),
+            ...(product.expiry_date ? [] : [t("expiry_date")]),
+            ...(product.manufacturer_company ? [] : [t("maker")]),
+          ]}
+        />
+        <WhoToAsk product={product} />
+      </div>
       {onCorrect && <CorrectionForm product={product} photoUrl={photoUrl} onCorrect={onCorrect} />}
       <ReviewBox product={product} />
       <p className="px-1 text-xs leading-relaxed text-muted">{t("ai_note")}</p>
     </article>
+  );
+}
+
+/** Opens the phone's own share sheet, or WhatsApp where there is none. Says nothing about the person: no allergies, no health advice. */
+function ShareButton({ result }: { result: AnalysisResponse }) {
+  const { t } = useApp();
+  const { product, report } = result;
+  const share = async () => {
+    const high = report.preservatives_and_additives.filter((a) => a.risk_level === "high").map((a) => a.code?.split(" /")[0] ?? a.name);
+    const text = [
+      `${product.product_name}: ${t(VERDICTS[report.overall_verdict].label)}`,
+      report.health_score !== null && `${t("score")}: ${report.health_score}/100`,
+      high.length > 0 && `${t("additives")}, ${t("risk_high")}: ${high.join(", ")}`,
+      t("ai_note"),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const url = `${location.origin}/app`;
+    if (!navigator.share) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, "_blank", "noopener");
+      return;
+    }
+    await navigator.share({ title: product.product_name, text, url }).catch(() => {}); // closed without sharing
+  };
+  return (
+    <button type="button" onClick={share} aria-label={t("share")} className="btn-main px-4">
+      <Share className="h-5 w-5" aria-hidden />
+      <span className="hidden sm:inline">{t("share")}</span>
+    </button>
   );
 }
 

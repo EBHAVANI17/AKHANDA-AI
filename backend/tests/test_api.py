@@ -302,6 +302,11 @@ class TestApi(ApiTestCase):
                 self.assertTrue(text.strip(), (code, key))
                 self.assertEqual(re.findall(r"\{\w+\}", text), re.findall(r"\{\w+\}", english[key]), (code, key))
 
+    def test_the_additive_page_shows_the_list_the_rules_use(self) -> None:
+        from scripts.export_additives import TARGET, build
+
+        self.assertEqual(json.loads(TARGET.read_text(encoding="utf-8")), build())  # else run scripts/export_additives.py
+
     def test_every_language_is_spoken_in_a_script_bulbul_accepts(self) -> None:
         bulbul_codes = {code for code in LANGUAGES if not uses_closest_voice(code)}
         client = MagicMock()

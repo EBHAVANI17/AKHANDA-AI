@@ -2,20 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, House, LogIn, ScanLine, UserRound } from "@/components/icons";
+import { Flask, History, House, LogIn, Scale, ScanLine, UserRound } from "@/components/icons";
 import { useApp } from "@/lib/app-state";
 import { Logo, LogoMark } from "./art";
+import { Person } from "./FoodArc";
 import { LanguagePicker } from "./LanguagePicker";
 
 const HOME = { href: "/home", label: "nav_home", Icon: House } as const;
 const TABS = [
   { href: "/app", label: "nav_scan", Icon: ScanLine },
   { href: "/history", label: "nav_history", Icon: History },
+  { href: "/compare", label: "nav_compare", Icon: Scale },
+  { href: "/additives", label: "additives", Icon: Flask },
   { href: "/profile", label: "nav_profile", Icon: UserRound },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { t, user } = useApp();
+  const { t, user, profile } = useApp();
   const path = usePathname();
   const landing = path === "/";
   const login = path.startsWith("/login");
@@ -25,7 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className={`sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-lg ${landing ? "border-line bg-white/90" : `border-line bg-white/85 ${menu ? "lg:ps-60" : ""}`}`}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
+        <div className={`mx-auto flex h-16 items-center gap-2 px-4 ${menu ? "max-w-[88rem] lg:px-8" : "max-w-6xl"}`}>
           <Link href="/" aria-label="Akhanda" className={`me-auto flex min-h-11 items-center gap-2.5 text-lg font-semibold tracking-tight ${menu ? "lg:invisible" : ""}`}>
             <span className="grid h-11 place-items-center rounded-xl bg-white px-1.5 sm:px-3">
               <LogoMark className="h-9 w-9 sm:hidden" />
@@ -51,7 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className={landing ? "overflow-x-clip" : menu ? "lg:ps-60" : ""}>
         {/* The key restarts the entrance animation on every page */}
-        <main key={path} className={landing ? "" : `mx-auto max-w-6xl px-4 pt-5 lg:px-8 lg:pb-12 lg:pt-8 ${menu ? "pb-32" : "pb-10"}`}>
+        <main key={path} className={landing ? "" : `mx-auto max-w-[88rem] px-4 pt-5 lg:px-8 lg:pb-12 lg:pt-8 ${menu ? "pb-32" : "pb-10"}`}>
           {children}
         </main>
       </div>
@@ -68,14 +71,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {tabs.map(({ href, label, Icon }) => {
               const active = path.startsWith(href);
               return (
-                <li key={href} className={active ? "min-w-0" : "flex flex-1 max-lg:justify-center"}>
-                  {/* On phones only the open page shows its name, so the bar stays small in every language */}
+                <li key={href} className={`${active ? "min-w-0" : "flex flex-1 max-lg:justify-center"} ${href === "/compare" ? "max-lg:hidden" : ""}`}>
+                  {/* A phone has no room for Compare: History and each report lead to it. On phones only the open page shows its name, so the bar stays small in every language */}
                   <Link
                     href={href}
                     aria-label={t(label)}
                     aria-current={active ? "page" : undefined}
                     className={`flex h-12 items-center gap-2.5 rounded-full text-sm font-semibold transition lg:w-full lg:px-4 ${
-                      active ? "navy px-5 text-white" : "min-w-12 hover:bg-lilac hover:text-brand-deep max-lg:justify-center lg:hover:bg-white/10 lg:hover:text-white"
+                      active ? "navy px-4 text-white" : "min-w-12 hover:bg-lilac hover:text-brand-deep max-lg:justify-center lg:hover:bg-white/10 lg:hover:text-white"
                     }`}
                   >
                     <Icon className="h-5 w-5 shrink-0" aria-hidden />
@@ -85,6 +88,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </ul>
+          {profile.sensitivities.length === 0 && (
+            <Link href="/profile" className="absolute inset-x-3 bottom-3 hidden overflow-hidden rounded-2xl bg-marigold px-4 pt-4 text-ink transition hover:-translate-y-1 [@media(min-width:64rem)_and_(min-height:46rem)]:block">
+              <span className="block font-display text-lg font-semibold leading-snug">{t("feature_allergy")}</span>
+              <Person persona="women" className="mx-auto -mb-2 mt-3 h-36 w-auto max-w-none" />
+            </Link>
+          )}
         </nav>
       )}
     </>

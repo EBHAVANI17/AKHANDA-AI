@@ -8,6 +8,7 @@ import { Notice } from "@/components/ui";
 import { deleteMyData, downloadJson, exportMyData, recordConsent } from "@/lib/api";
 import { DEFAULT_PROFILE, errorKey, useApp, type TextKey } from "@/lib/app-state";
 import { signOut } from "@/lib/auth";
+import { forgetAll } from "@/lib/phone-scans";
 
 export default function ProfilePage() {
   const { t, profile, updateProfile, user, refreshUser } = useApp();
@@ -80,13 +81,16 @@ export default function ProfilePage() {
         )}
       </section>
 
-      {user && (
+      {user !== undefined && (
         <section className="card space-y-3">
           <h2 className="text-lg font-semibold text-ink">{t("my_data")}</h2>
-          <button type="button" onClick={() => attempt(async () => downloadJson(await exportMyData(), "akhanda-data.json"))} className="btn-soft w-full">
-            <Download className="h-5 w-5" aria-hidden />
-            {t("download_data")}
-          </button>
+          <p className="text-sm text-muted">{t("scans_on_phone")}</p>
+          {user && (
+            <button type="button" onClick={() => attempt(async () => downloadJson(await exportMyData(), "akhanda-data.json"))} className="btn-soft w-full">
+              <Download className="h-5 w-5" aria-hidden />
+              {t("download_data")}
+            </button>
+          )}
           {confirming ? (
             <div className="space-y-3">
               <Notice tone="bad">{t("delete_question")}</Notice>
@@ -99,7 +103,8 @@ export default function ProfilePage() {
                   onClick={() => {
                     setConfirming(false);
                     void attempt(async () => {
-                      await deleteMyData();
+                      if (user) await deleteMyData();
+                      forgetAll();
                       // The answers on this phone go too; the language stays, and the questions are not asked again
                       updateProfile({ ...DEFAULT_PROFILE, language: profile.language, health_asked: true });
                     }, "data_deleted");

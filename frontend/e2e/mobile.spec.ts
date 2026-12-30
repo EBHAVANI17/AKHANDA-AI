@@ -62,7 +62,7 @@ test("every language fits the screen and keeps English beside the warnings", asy
     await expect(page.getByText("Allergy warning").first()).toBeVisible();
     await fits(page);
   }
-  for (const path of ["/", "/profile", "/login", "/history", "/privacy", "/home", "/login/done", "/welcome"]) {
+  for (const path of ["/", "/profile", "/login", "/history", "/privacy", "/home", "/login/done", "/welcome", "/compare", "/additives"]) {
     await page.goto(path);
     await fits(page);
   }
@@ -102,7 +102,7 @@ test("the landing page leads a guest to the scanner and to sign-in", async ({ pa
   await page.goBack();
   await page.getByRole("link", { name: "Start scanning" }).first().click();
   await expect(page.getByText("Take a photo", { exact: true })).toBeVisible();
-  await expect(page.locator("nav").getByRole("link")).toHaveCount(3);
+  await expect(page.locator("nav").getByRole("link")).toHaveCount(4);
 });
 
 test("the Google button opens Google", async ({ page }) => {
@@ -122,7 +122,7 @@ test("coming back from Google opens the user's home page", async ({ page }) => {
   await expect(page.locator("dl")).toContainText("Packs scanned4");
   await expect(page.locator("dl")).toContainText("High-risk packs2");
   await expect(page.locator("main li.card")).toHaveCount(3);
-  await expect(page.locator("nav").getByRole("link")).toHaveCount(4);
+  await expect(page.locator("nav").getByRole("link")).toHaveCount(5);
   await page.locator("main li.card").getByRole("link", { name: /Pack 1/ }).click();
   await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
   await page.goBack();
@@ -440,5 +440,132 @@ test("foods follow the finger round the chosen person", async ({ page }) => {
   await stage.dispatchEvent("pointermove", { clientX: box.x + box.width - 5, clientY: box.y + 20 });
   await expect.poll(async () => (await food.boundingBox())!.x - before.x).toBeGreaterThan(20);
   await expect(stage.locator("[data-person]")).toHaveAttribute("style", /rotate\([1-4]/);
+  await fits(page);
+});
+
+/** The report of another pack, better than the usual one. */
+const OATS = {
+  product: { ...report.product, product_name: "Plain oats", nutrition: { ...report.product.nutrition, sugars_g: 1, added_sugars_g: 0, sodium_mg: 5 } },
+  report: { ...report.report, health_score: 92, overall_verdict: "safe", allergen_alerts: [], preservatives_and_additives: [] },
+};
+
+test("a guest's scans stay on the phone, can be found, saved, compared and deleted", async ({ page }) => {
+  const routes: Record<string, unknown> = { "/api/analyze/label": report };
+  const requests = await mock(page, routes);
+  await page.goto("/app");
+  await scanPhoto(page);
+  await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
+  await page.getByRole("button", { name: "Scan another" }).click();
+  await expect(page.locator("aside li.card")).toHaveCount(1);
+  routes["/api/analyze/label"] = OATS;
+  await scanPhoto(page);
+  await expect(page.getByRole("heading", { name: "Plain oats" })).toBeVisible();
+  await page.getByRole("button", { name: "Save: Plain oats" }).click();
+
+  await page.locator("nav").getByRole("link", { name: "History" }).click();
+  const rows = page.locator("main li.card");
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText("saved only on this phone")).toBeVisible();
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await page.getByRole("button", { name: "High risk" }).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole("button", { name: "High risk" }).click();
+  await page.getByLabel("Search").fill("OATS");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Plain oats");
+  await page.getByLabel("Search").fill("");
+  await fits(page);
+
+  await page.getByRole("link", { name: "Compare" }).click();
+  const salt = page.locator("dl > div", { hasText: "Sodium" });
+  await expect(salt.locator("dd").first()).toContainText("5 mg"); // the newest pack is on the left
+  await expect(salt.locator("dd").first().getByLabel("Good points")).toBeVisible();
+  await expect(salt.locator("dd").last().getByLabel("Good points")).toHaveCount(0);
+  await fits(page);
+
+  await page.reload();
+  await page.locator("nav").getByRole("link", { name: "History" }).click();
+  await rows.first().getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "Plain oats" })).toBeVisible();
+  await page.locator("nav").getByRole("link", { name: "History" }).click();
+  await page.getByRole("button", { name: "Delete: Plain oats" }).click();
+  await expect(rows).toHaveCount(1);
+  await page.locator("nav").getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("button", { name: "Delete all my data" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Your data has been deleted.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("akhanda_scans"))).toBe("[]");
+  expect(requests.filter((r) => r.path.startsWith("/api/me"))).toHaveLength(0);
+});
+
+test("a scan kept by an account is not copied to the phone, and the example is not kept", async ({ page }) => {
+  await mock(page, { ...ACCOUNT, "/api/analyze/label": { ...report, scan_id: "s1" }, "/api/analyze/manual": report }, true);
+  await answered(page);
+  await page.goto("/app");
+  await scanPhoto(page);
+  await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
+  await page.getByRole("button", { name: "Scan another" }).click();
+  await page.getByRole("button", { name: "Example report" }).click();
+  await expect(page.getByRole("button", { name: "Listen to the report" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("akhanda_scans"))).toBeNull();
+});
+
+test("a corrected scan replaces the wrong one", async ({ page }) => {
+  await mock(page, { "/api/analyze/label": report, "/api/analyze/manual": OATS });
+  await page.goto("/app");
+  await scanPhoto(page);
+  await page.getByText("Correct what was read").click();
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByRole("heading", { name: "Plain oats" })).toBeVisible();
+  await page.locator("nav").getByRole("link", { name: "History" }).click();
+  await expect(page.locator("main li.card")).toHaveCount(1);
+});
+
+test("a photo can be dragged onto the page, and another kind of file is explained", async ({ page }) => {
+  await mock(page, { "/api/analyze/label": report });
+  await page.goto("/app");
+  const zone = page.locator("fieldset > header");
+  await expect(page.locator("fieldset")).toBeEnabled();
+  const file = (name: string, type: string, base64: string) =>
+    page.evaluateHandle(([n, t, b]) => {
+      const data = new DataTransfer();
+      data.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n, { type: t }));
+      return data;
+    }, [name, type, base64]);
+  await zone.dispatchEvent("drop", { dataTransfer: await file("a.txt", "text/plain", "aGk=") });
+  await expect(page.getByText("This photo could not be used")).toBeVisible();
+  await zone.dispatchEvent("drop", { dataTransfer: await file("label.png", "image/png", PHOTO.buffer.toString("base64")) });
+  await expect(page.getByRole("heading", { name: report.product.product_name })).toBeVisible();
+});
+
+test("sharing sends the result but nothing about the person", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: async (data: unknown) => void Object.assign(window, { shared: data }) });
+  });
+  await mock(page, { "/api/analyze/label": report });
+  await page.goto("/app");
+  await scanPhoto(page);
+  await page.getByRole("button", { name: "Share" }).click();
+  const { text } = await page.evaluate(() => (window as unknown as { shared: { text: string } }).shared);
+  expect(text).toContain(report.product.product_name);
+  expect(text).toContain("High risk");
+  for (const alert of report.report.allergen_alerts) expect(text).not.toContain(alert);
+});
+
+test("the additive guide finds a code however it is written", async ({ page }) => {
+  await mock(page);
+  await page.goto("/additives");
+  for (const query of ["102", "INS 102", "e102", "tartraz"]) {
+    await page.getByLabel("Search").fill(query);
+    await expect(page.locator("main li")).toHaveCount(1);
+    await expect(page.locator("main li")).toContainText("Tartrazine");
+  }
+  await page.locator("main summary").click();
+  await expect(page.locator("main li")).toContainText("Synthetic azo dye");
+  await page.getByLabel("Search").fill("");
+  await page.getByRole("button", { name: /^High concern/ }).click();
+  await expect(page.locator("main li")).toHaveCount(24);
   await fits(page);
 });

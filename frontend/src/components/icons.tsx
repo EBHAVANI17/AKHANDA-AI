@@ -79,3 +79,14 @@ export const Loader2 = (props: React.SVGProps<SVGSVGElement>) => (
     <path d="M12 2.5 20.5 7.2v9.6" />
   </Icon>
 );
+
+export const Scale = icon("M12 3v17M7 20h10M4 7h16M4 7l-2.5 7h5ZM20 7l-2.5 7h5Z", "M4 7l-2.5 7h5ZM20 7l-2.5 7h5Z");
+export const Flask = icon("M9 3h6M10 3v6L4 19l2 2h12l2-2-6-10V3M7 14.5h10", "M7 14.5h10L20 19l-2 2H6l-2-2Z");
+export const Share = icon("M12 15V3M7.5 7 12 3l4.5 4M5 11v8l2 2h10l2-2v-8", "M5 14h14v5l-2 2H7l-2-2Z");
+export const Search = icon("M10.5 3 16.5 6.4v7L10.5 17l-6-3.6v-7ZM15.5 15.5 21 21", "M10.5 3 16.5 6.4v7L10.5 17l-6-3.6v-7Z");
+export const Bookmark = icon("M6 3h12v18l-6-4.5L6 21Z", "M6 3h12v18l-6-4.5L6 21Z");
+export const BookmarkOn = (props: React.SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="M6 3h12v18l-6-4.5L6 21Z" fill="currentColor" />
+  </Icon>
+);
