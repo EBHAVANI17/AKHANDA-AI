@@ -564,6 +564,7 @@ class TestApi(ApiTestCase):
             {**base, "code": "10000004", "product_name": "No list", "ingredients_text": ""},
             {**base, "code": "10000005", "product_name": "Half read", "nutriments": {"sugars_100g": 1}},
             {**base, "code": "10000009", "product_name": "The same pack"},
+            {**base, "code": "10000010", "product_name": "Impossible", "additives_tags": ["x" * 400]},
         ]
         product = {"source": "sarvam_vision", "product_name": "Cashew Biscuits", "barcode": "10000009",
                    "ingredients_text": "Maida, sugar, INS 102", "nutrition": FULL_NUTRITION}
@@ -571,7 +572,7 @@ class TestApi(ApiTestCase):
         def ask(status: int = 200, payload: object = None, **changes) -> tuple[int, list[str], AsyncMock]:
             get = AsyncMock(return_value=httpx.Response(status, json=payload, request=httpx.Request("GET", "https://x.test")))
             profile = {"sensitivities": changes.pop("sensitivities", ["peanut"])}
-            with patch("httpx.AsyncClient.get", new=get):
+            with patch("httpx.AsyncClient.get", new=get), patch("asyncio.sleep", new=AsyncMock()):
                 resp = self.client.post("/api/alternatives", json={"product": {**product, **changes}, "profile": profile})
             return resp.status_code, [i["product_name"] for i in resp.json().get("items", [])], get
 

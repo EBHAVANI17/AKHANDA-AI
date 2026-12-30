@@ -1,5 +1,6 @@
 """Looks up products by barcode in Open Food Facts, the free public database (ODbL licence)."""
 
+import asyncio
 import re
 from typing import Any
 
@@ -60,21 +61,31 @@ async def fetch_category(category: str) -> list[ProductData]:
         return [ProductData(**p) for p in fresh]
     try:
         async with httpx.AsyncClient(timeout=12.0) as client:
-            resp = await client.get(
-                OFF_SEARCH_URL,
-                params={
-                    "categories_tags": category, "countries_tags": "en:india", "sort_by": "popularity_key",
-                    "page_size": "100", "fields": f"code,{FIELDS}",
-                },
-                headers={"User-Agent": USER_AGENT},
-            )
+            for wait in (1.5, 0):
+                resp = await client.get(
+                    OFF_SEARCH_URL,
+                    params={
+                        "categories_tags": category, "countries_tags": "en:india", "sort_by": "popularity_key",
+                        "page_size": "100", "fields": f"code,{FIELDS}",
+                    },
+                    headers={"User-Agent": USER_AGENT},
+                )
+                if resp.status_code < 500:
+                    break
+                await asyncio.sleep(wait)  # it is often busy for a moment
         resp.raise_for_status()
         found = resp.json()["products"]
-        products = [_to_product(p["code"], p) for p in found if re.fullmatch(r"\d{8,14}", str(p.get("code")))]
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
         if old := (await cache.get_many("category", [category], max_age_days=365)).get(category):
             return [ProductData(**p) for p in old]
         raise RuntimeError(f"Open Food Facts search failed: {type(exc).__name__}") from exc
+    products = []
+    for p in found:
+        try:
+            if re.fullmatch(r"\d{8,14}", str(p.get("code"))):
+                products.append(_to_product(p["code"], p))
+        except (ValueError, TypeError, AttributeError):
+            continue  # anyone can edit the list: one impossible value must not lose the rest
     # A record without ingredients cannot be checked for allergens, so it is never suggested
     products = [p for p in products if p.ingredients_text.strip()]
     if products:
