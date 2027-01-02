@@ -58,26 +58,28 @@ export default function LandingPage() {
               <span className="absolute bottom-[-18%] left-1/2 -z-10 aspect-square h-[95%] -translate-x-1/2 rounded-full bg-[#1c4186]" />
               <span className="absolute bottom-[-6%] left-1/2 -z-10 aspect-square h-[72%] -translate-x-1/2 rounded-full bg-[#2a56a8]" />
               <div className="absolute inset-0 flex justify-center overflow-hidden">
-                <Person persona="women" eager className="h-[103%] w-auto max-w-none self-start" />
-              </div>
-              {/* Packs standing in front of her, on the lower edge of the card */}
-              <Food name="drink" eager className="absolute bottom-3 left-[17%] h-[37%] w-auto sm:bottom-5" />
-              <Food name="chips" eager className="absolute bottom-2 left-[1%] h-[32%] w-auto sm:bottom-4" />
-              <div className="absolute bottom-5 right-[5%] w-[35%] sm:bottom-9 sm:w-[34%]">
-                <Food name="biscuit" eager className="h-auto w-full" />
-                {/* The scan frame: this is the pack being read */}
-                <span className="absolute -inset-2.5 sm:-inset-4">
-                  {["left-0 top-0 rounded-tl-2xl border-l-[3px] border-t-[3px]", "right-0 top-0 rounded-tr-2xl border-r-[3px] border-t-[3px]", "bottom-0 left-0 rounded-bl-2xl border-b-[3px] border-l-[3px]", "bottom-0 right-0 rounded-br-2xl border-b-[3px] border-r-[3px]"].map((corner) => (
-                    <span key={corner} className={`absolute h-7 w-7 border-white ${corner}`} />
-                  ))}
-                  <span className="scan absolute inset-x-2 top-0 h-0.5 rounded-full bg-ice" />
-                </span>
-                <div className="absolute -right-2.5 bottom-full mb-5 flex flex-col items-end gap-2 sm:-right-4 sm:mb-8">
-                  <Reading value="19.72 g" label={t("added_sugar")} delay={0} />
-                  <span className="hidden min-[360px]:block">
-                    <Reading value="INS 102" label={t("risk_high")} delay={1.4} />
+                <div className="relative h-[103%] shrink-0 self-start">
+                  <Person persona="women" eager className="h-full w-auto max-w-none" />
+                  {/* The scan frame: this is the pack being read */}
+                  <span className="absolute left-[58.5%] top-[42%] h-[20%] w-[18%]">
+                    {["left-0 top-0 rounded-tl-xl border-l-[3px] border-t-[3px]", "right-0 top-0 rounded-tr-xl border-r-[3px] border-t-[3px]", "bottom-0 left-0 rounded-bl-xl border-b-[3px] border-l-[3px]", "bottom-0 right-0 rounded-br-xl border-b-[3px] border-r-[3px]"].map((corner) => (
+                      <span key={corner} className={`absolute h-4 w-4 border-[#2a5bb8] sm:h-6 sm:w-6 ${corner}`} />
+                    ))}
+                    <span className="absolute inset-0 overflow-hidden">
+                      <span className="scan absolute inset-x-1 top-0 h-0.5 [--scan:72px] sm:[--scan:112px] rounded-full bg-[#2a5bb8]" />
+                    </span>
                   </span>
                 </div>
+              </div>
+              {/* Packs standing in front of her, on the lower edge of the card */}
+              <Food name="drink" eager className="absolute bottom-3 left-[15%] h-[31%] w-auto sm:bottom-5" />
+              <Food name="chips" eager className="absolute bottom-2 left-[1%] h-[27%] w-auto sm:bottom-4" />
+              <Food name="biscuit" eager className="absolute bottom-3 right-[3%] h-auto w-[31%] sm:bottom-5" />
+              <div className="absolute bottom-[58%] right-2 sm:bottom-[60%] flex flex-col items-end gap-2 sm:right-0">
+                <Reading value="19.72 g" label={t("added_sugar")} delay={0} />
+                <span className="hidden sm:block">
+                  <Reading value="INS 102" label={t("risk_high")} delay={1.4} />
+                </span>
               </div>
             </div>
           </div>
@@ -199,7 +201,7 @@ function Who() {
 /** A value read from the example pack. The same facts are in the example report below. */
 function Reading({ value, label, delay }: { value: string; label: string; delay: number }) {
   return (
-    <div className="paper float w-max max-w-32 rounded-2xl px-4 py-2.5 sm:max-w-40 shadow-lift" style={{ animationDelay: `${delay}s` }}>
+    <div className="paper float w-max max-w-28 rounded-2xl min-[360px]:max-w-32 px-3 py-2 sm:px-4 sm:py-2.5 sm:max-w-40 shadow-lift" style={{ animationDelay: `${delay}s` }}>
       <bdi dir="ltr" className="block font-display text-lg font-semibold tabular-nums">
         {value}
       </bdi>
