@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { useApp, type TextKey } from "@/lib/app-state";
 import type { UserProfile } from "@/lib/types";
 
+/** Photo-like pictures made by AI, cut out, without brands. Their files are in public/food. */
+export type FoodName =
+  | "apple" | "banana" | "biscuit" | "bowl" | "bread" | "chips" | "cookies" | "drink" | "egg" | "leaf" | "milk" | "noodles" | "nuts" | "salt" | "shaker" | "tea";
 export type Persona = "gym" | "women" | "senior" | "youth";
 
 /** What each person's report looks at first on a label, with foods they often buy. The people are made by AI and do not exist. */
-export const PERSONAS: { id: Persona; label: TextKey; checks: TextKey[]; foods: string[] }[] = [
+export const PERSONAS: { id: Persona; label: TextKey; checks: TextKey[]; foods: FoodName[] }[] = [
   { id: "gym", label: "goal_general", checks: ["protein", "energy", "added_sugar", "fat"], foods: ["banana", "egg", "shaker", "nuts", "milk"] },
-  { id: "women", label: "goal_low_sugar", checks: ["added_sugar", "carbohydrate", "fibre", "additives"], foods: ["leaf", "apple", "bowl", "nuts", "biscuit"] },
+  { id: "women", label: "goal_low_sugar", checks: ["added_sugar", "carbohydrate", "fibre", "additives"], foods: ["leaf", "apple", "bowl", "nuts", "milk"] },
   { id: "senior", label: "who_senior", checks: ["sodium", "sugar", "saturated_fat", "fibre"], foods: ["bread", "salt", "tea", "apple", "milk"] },
-  { id: "youth", label: "who_adult", checks: ["added_sugar", "energy", "additives", "fat"], foods: ["biscuit", "drink", "chips", "banana", "egg"] },
+  { id: "youth", label: "who_adult", checks: ["added_sugar", "energy", "additives", "fat"], foods: ["cookies", "drink", "chips", "noodles", "biscuit"] },
 ];
 
 export function personaOf(profile: UserProfile): Persona {
@@ -20,7 +23,7 @@ export function personaOf(profile: UserProfile): Persona {
   return profile.age_group === "child" || profile.age_group === "teen" ? "youth" : "gym";
 }
 
-const RADIUS = 122;
+const RADIUS = 114;
 const COUNT = 5;
 // From left to right over the top, in the order of the foods
 const OFFSETS = Array.from({ length: COUNT }, (_, i) => {
@@ -88,7 +91,7 @@ export function FoodArc({ persona, className = "" }: { persona: Persona; classNa
     const glances = [-0.7, 0.6, 0, 0.8, -0.4, 0];
     let turn = 0;
     const idle = setInterval(() => {
-      if (seen && Date.now() - held > 4000) go(glances[turn++ % glances.length] * Math.min(room(), 120), 0);
+      if (seen && Date.now() - held > 4000) go(glances[turn++ % glances.length] * 45, 0);
     }, 2600);
     const watch = new IntersectionObserver(([entry]) => (seen = entry.isIntersecting));
     watch.observe(box);
@@ -113,10 +116,9 @@ export function FoodArc({ persona, className = "" }: { persona: Persona; classNa
           <path d={`M${-RADIUS} 0A${RADIUS} ${RADIUS} 0 0 1 ${RADIUS} 0`} strokeOpacity=".55" strokeDasharray="2 8" strokeLinecap="round" />
         </svg>
         {OFFSETS.map(({ x, y }, i) => (
-          <span key={i} data-follow className="absolute" style={{ left: x - 32, top: y - 32 }}>
+          <span key={i} data-follow className="absolute" style={{ left: x - 36, top: y - 36 }}>
             <span className="float block" style={{ animationDelay: `${i * -1.3}s` }}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- already the size it is shown at */}
-              <img key={foods[i]} src={`/people/f_${foods[i]}.webp`} alt="" width={160} height={160} loading="lazy" draggable={false} className="pop h-16 w-16 max-w-none drop-shadow-[0_8px_8px_rgb(0_0_0/0.28)]" style={{ animationDelay: `${i * 60}ms` }} />
+              <Food key={foods[i]} name={foods[i]} className="pop h-18 w-18 max-w-none object-contain" style={{ animationDelay: `${i * 60}ms` }} />
             </span>
           </span>
         ))}
@@ -129,7 +131,15 @@ export function FoodArc({ persona, className = "" }: { persona: Persona; classNa
   );
 }
 
-/** A picture of one of the four people, cut out like a sticker. */
+/** One cut-out food or pack. Decoration only. */
+export function Food({ name, eager, className = "", style }: { name: FoodName; eager?: boolean; className?: string; style?: React.CSSProperties }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- already small, and the same file is used at every size
+    <img src={`/food/${name}.webp`} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} style={style} className={`drop-shadow-[0_10px_12px_rgb(7_25_55/0.35)] ${className}`} />
+  );
+}
+
+/** A picture of one of the four people, cut out. */
 export function Person({ persona, eager, className = "" }: { persona: Persona; eager?: boolean; className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- already small, and the same file is used at every size

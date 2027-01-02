@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AlertTriangle, ArrowRight, Check, Flask, Mic, ScanLine, Stethoscope } from "@/components/icons";
 import { Logo } from "@/components/art";
 import { ScoreGauge } from "@/components/charts";
-import { FoodArc, Person, PERSONAS, type Persona } from "@/components/FoodArc";
+import { Food, FoodArc, Person, PERSONAS, type Persona } from "@/components/FoodArc";
 import { Words } from "@/components/motion";
 import ClickSpark from "@/components/vendor/ClickSpark";
 import { useApp, type TextKey } from "@/lib/app-state";
@@ -18,14 +18,6 @@ const FEATURES: { Icon: typeof Mic; title: TextKey; text: TextKey }[] = [
   { Icon: Stethoscope, title: "feature_medicine", text: "feature_medicine_text" },
 ];
 const HEADING = "text-2xl font-semibold leading-snug tracking-tight sm:text-[2.1rem] sm:leading-tight";
-/** Foods round the person in the title card */
-const FOODS = [
-  ["banana", "start-[4%] top-[12%]"],
-  ["biscuit", "end-[3%] top-[34%]"],
-  ["milk", "start-[-2%] top-[46%] max-sm:hidden"],
-  ["apple", "end-[12%] top-[4%]"],
-] as const;
-
 /** Indian scripts have marks above and below the line, so they need more room; long titles get smaller letters. */
 function titleSize(title: string, language: string) {
   if (language === "en-IN") return "text-[2.7rem] leading-[1.06] sm:text-6xl sm:leading-[1.06]";
@@ -65,19 +57,28 @@ export default function LandingPage() {
             <div aria-hidden className="relative mx-auto h-[23rem] w-full max-w-xl sm:h-[32rem] lg:h-[36rem]">
               <span className="absolute bottom-[-18%] left-1/2 -z-10 aspect-square h-[95%] -translate-x-1/2 rounded-full bg-[#1c4186]" />
               <span className="absolute bottom-[-6%] left-1/2 -z-10 aspect-square h-[72%] -translate-x-1/2 rounded-full bg-[#2a56a8]" />
-              {FOODS.map(([food, place], i) => (
-                <span key={food} className={`absolute ${place}`}>
-                  <span className="float grid h-16 w-16 place-items-center rounded-full bg-white shadow-lift sm:h-20 sm:w-20" style={{ animationDelay: `${i * -1.4}s` }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- already the size it is shown at */}
-                    <img src={`/people/f_${food}.webp`} alt="" width={160} height={160} className="h-11 w-11 sm:h-14 sm:w-14" />
-                  </span>
-                </span>
-              ))}
               <div className="absolute inset-0 flex justify-center overflow-hidden">
                 <Person persona="women" eager className="h-[103%] w-auto max-w-none self-start" />
               </div>
-              <Reading className="bottom-8 start-3 sm:bottom-12 sm:start-0" value="INS 102" label={t("risk_high")} delay={0} />
-              <Reading className="bottom-24 end-3 sm:bottom-36 sm:end-2" value="19.72 g" label={t("added_sugar")} delay={1.4} />
+              {/* Packs standing in front of her, on the lower edge of the card */}
+              <Food name="drink" eager className="absolute bottom-3 left-[17%] h-[37%] w-auto sm:bottom-5" />
+              <Food name="chips" eager className="absolute bottom-2 left-[1%] h-[32%] w-auto sm:bottom-4" />
+              <div className="absolute bottom-5 right-[5%] w-[35%] sm:bottom-9 sm:w-[34%]">
+                <Food name="biscuit" eager className="h-auto w-full" />
+                {/* The scan frame: this is the pack being read */}
+                <span className="absolute -inset-2.5 sm:-inset-4">
+                  {["left-0 top-0 rounded-tl-2xl border-l-[3px] border-t-[3px]", "right-0 top-0 rounded-tr-2xl border-r-[3px] border-t-[3px]", "bottom-0 left-0 rounded-bl-2xl border-b-[3px] border-l-[3px]", "bottom-0 right-0 rounded-br-2xl border-b-[3px] border-r-[3px]"].map((corner) => (
+                    <span key={corner} className={`absolute h-7 w-7 border-white ${corner}`} />
+                  ))}
+                  <span className="scan absolute inset-x-2 top-0 h-0.5 rounded-full bg-ice" />
+                </span>
+                <div className="absolute -right-2.5 bottom-full mb-5 flex flex-col items-end gap-2 sm:-right-4 sm:mb-8">
+                  <Reading value="19.72 g" label={t("added_sugar")} delay={0} />
+                  <span className="hidden min-[360px]:block">
+                    <Reading value="INS 102" label={t("risk_high")} delay={1.4} />
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -196,15 +197,13 @@ function Who() {
 }
 
 /** A value read from the example pack. The same facts are in the example report below. */
-function Reading({ value, label, delay, className }: { value: string; label: string; delay: number; className: string }) {
+function Reading({ value, label, delay }: { value: string; label: string; delay: number }) {
   return (
-    <div className={`pointer-events-none absolute z-10 ${className}`}>
-      <div className="paper float rounded-2xl px-4 py-2.5 shadow-lift" style={{ animationDelay: `${delay}s` }}>
-        <bdi dir="ltr" className="block font-display text-lg font-semibold tabular-nums">
-          {value}
-        </bdi>
-        <span className="block text-sm text-muted">{label}</span>
-      </div>
+    <div className="paper float w-max max-w-32 rounded-2xl px-4 py-2.5 sm:max-w-40 shadow-lift" style={{ animationDelay: `${delay}s` }}>
+      <bdi dir="ltr" className="block font-display text-lg font-semibold tabular-nums">
+        {value}
+      </bdi>
+      <span className="block text-sm leading-snug text-muted">{label}</span>
     </div>
   );
 }
@@ -215,7 +214,10 @@ function Example() {
   return (
     <figure className="card p-6 sm:p-10">
       <figcaption className="border-b border-line pb-4 text-sm font-medium text-muted">{t("example_report")}</figcaption>
-      <ScoreGauge score={11} verdict="high_risk" className="mx-auto my-6 w-52" />
+      <div className="my-6 flex items-center justify-between gap-4">
+        <ScoreGauge score={11} verdict="high_risk" className="w-44 min-w-0 sm:w-52" />
+        <Food name="biscuit" className="h-auto w-[42%] max-w-48" />
+      </div>
       <p className="text-xl font-semibold tracking-tight">{t("example_name")}</p>
       <p className="font-semibold text-rose-700">{t("verdict_high")}</p>
       <p className="mt-3 leading-relaxed text-body">{t("example_text")}</p>

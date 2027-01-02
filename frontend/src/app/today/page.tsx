@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ScanLine, Trash2 } from "@/components/icons";
 import { Expiring } from "@/components/Expiring";
+import { Food } from "@/components/FoodArc";
 import { useApp } from "@/lib/app-state";
 import { DAILY, sameDay } from "@/lib/daily";
 import { removeEaten, useEaten } from "@/lib/phone-scans";
@@ -63,6 +64,7 @@ export default function TodayPage() {
         </ul>
       ) : (
         <div className="card space-y-4 py-8 text-center">
+          <Food name="bowl" className="mx-auto h-auto w-36" />
           <p className="text-body">{t("today_empty")}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link href="/app" className="btn-main">

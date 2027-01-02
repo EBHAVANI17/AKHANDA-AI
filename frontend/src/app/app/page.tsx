@@ -9,7 +9,7 @@ import { BarcodeCamera } from "@/components/BarcodeCamera";
 import { Expiring } from "@/components/Expiring";
 import { foodLabel, ReportView, RISKS } from "@/components/ReportView";
 import { ScanRow } from "@/components/ScanRow";
-import { Person, personaOf } from "@/components/FoodArc";
+import { Food, Person, personaOf } from "@/components/FoodArc";
 import { Both, Notice, Scanning } from "@/components/ui";
 import { analyzeBarcode, analyzeLabel, analyzeManual } from "@/lib/api";
 import { errorKey, useApp, type TextKey } from "@/lib/app-state";
@@ -243,7 +243,10 @@ export default function ScanPage() {
                     </span>
                   ))}
                 </span>
-                <span className="leading-relaxed text-body">{t("example_text")}</span>
+                <span className="flex w-full items-center gap-4">
+                  <span className="min-w-0 flex-1 leading-relaxed text-body">{t("example_text")}</span>
+                  <Food name="biscuit" className="h-auto w-28 shrink-0" />
+                </span>
               </button>
             </div>
           </fieldset>
